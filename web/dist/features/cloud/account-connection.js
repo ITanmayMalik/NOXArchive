@@ -70,9 +70,9 @@ export function createAccountConnection(host) {
       field.dataset.code = String(error?.code || "");
       field.textContent = authError(error);
       const target =
-        document.querySelector('#modal input[aria-invalid="true"]') ||
+        document.querySelector('[data-auth-screen] input[aria-invalid="true"], #modal input[aria-invalid="true"]') ||
         document.querySelector(
-          '#modal input[name="code"],#modal input[name="password"]',
+          '#modal input[name="code"],[data-auth-screen] input[name="password"],#modal input[name="password"]',
         );
       if (target) {
         target.setAttribute("aria-invalid", "true");
@@ -246,6 +246,7 @@ export function createAccountConnection(host) {
         notice: host.onNotice,
         dialog: host.openDialog,
       });
+      window.dispatchEvent(new CustomEvent("nox-signed-in"));
       if (document.querySelector("#modal .cloud-auth"))
         document.querySelector("#modal").close();
       paintStatus();

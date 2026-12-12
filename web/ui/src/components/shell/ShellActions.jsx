@@ -23,9 +23,11 @@ export default function ShellActions() {
 
   useEffect(() => { account.current?.paintStatus?.(); account.current?.routeChanged?.(); }, [pathname]);
 
+  const go = useRef(navigate);
+  go.current = navigate; // the router hands out a new function on every page change
   useEffect(() => {
     let lastOrigin = null; // where the Appearance card was pressed, so the theme reveal starts there
-    const goto = (hash) => navigate("/" + String(hash).replace(/^#?\/?/, ""));
+    const goto = (hash) => go.current("/" + String(hash).replace(/^#?\/?/, ""));
     const drive = createDriveSettings({ getState: getWorkspace, onImport: () => goto("docs?import=1"), onReopen: () => settings("connections"), onNotice: toast });
     const settings = (tab) => openAccountSettings({ state: getWorkspace(), openDialog, save: () => { touch(); return true; }, onChange: () => { touch(); const t = getWorkspace().theme; if (t === "dark" || t === "light") useTheme.getState().setTheme(t, lastOrigin || undefined); }, connectionsHtml: () => drive.markup(), onConnectionsOpen: () => drive.prepare() }, tab);
     palette.current = bindCommandPalette({ getState: getWorkspace, openDialog, onCommand: (command) => {
@@ -41,7 +43,13 @@ export default function ShellActions() {
     centers.current = bindNotificationCenter({ getState: getWorkspace, save: persist, render: touch, onNotice: toast, openTask: (id) => { const t = getWorkspace().tasks.find((x) => x.id === id); if (t) goto(`project/${t.project}/backlog`); } });
     // Sign in / sync: the same Firebase-backed controller the old app used, given React-side callbacks.
     account.current = createAccountConnection(accountWorkspaceHost({
-      getState: getWorkspace, ui: {}, refreshChat() {}, refreshInbox: () => centers.current?.refresh?.(), openDialog, openSettings: settings,
+      getState: getWorkspace, ui: {}, refreshChat() {}, refreshInbox: () => centers.current?.refresh?.(), openSettings: settings,
+      // Sign in and create account are pages; every other account step stays a popup.
+      openDialog: (title, body) => {
+        if (!body.includes("data-auth-screen")) return openDialog(title, body);
+        const m = document.getElementById("modal"); if (m?.open) m.close();
+        goto(body.includes('data-auth-mode="signup"') ? "signup" : "login");
+      },
       onNotice: toast, onChange: touch, flush: () => true, lock() {}, lockIfChanged() {},
       replaceState(next, reset) { replaceWorkspace(next); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
     }));
@@ -62,7 +70,8 @@ export default function ShellActions() {
     };
     document.addEventListener("click", click);
     return () => { document.removeEventListener("click", click); stop(); centers.current?.cleanup?.(); };
-  }, [navigate]);
+    // Mounted once: these legacy modules add document listeners that cannot all be removed again.
+  }, []);
 
   if (!task) return null;
   const workspace = getWorkspace(), currentId = here.current.match(/^\/project\/([^/]+)/)?.[1];
