@@ -58,15 +58,18 @@ export const useTheme = create((set) => {
   };
 });
 
-/* While a transition runs the page under it cannot be clicked (the click lands on <html>),
-   so presses on the theme button are matched by position. */
+/* While a transition runs the page under it cannot be clicked (the click lands outside the control),
+   so presses on the theme button and the Appearance cards are matched by position. */
 addEventListener("click", (e) => {
-  if (!run || e.target !== document.documentElement) return;
-  const hit = [...document.querySelectorAll("#theme-toggle")].some((b) => {
-    const r = b.getBoundingClientRect();
-    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  if (!run || e.target.closest?.("#theme-toggle, .account-theme-card")) return;
+  const hit = [...document.querySelectorAll("#theme-toggle, .account-theme-card")].find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   });
-  if (hit) useTheme.getState().toggle({ x: e.clientX, y: e.clientY });
+  if (!hit) return;
+  e.stopPropagation();
+  if (hit.id === "theme-toggle") useTheme.getState().toggle({ x: e.clientX, y: e.clientY });
+  else hit.querySelector("input")?.click(); // runs the normal Appearance flow, which starts the wave
 }, true);
 
 apply(read());
