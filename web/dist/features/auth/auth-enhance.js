@@ -1,9 +1,9 @@
-import { AUTH_LIMITS, USERNAME_RULES, PASSWORD_RULES } from "./auth-markup.js";
+import { authScreen, AUTH_LIMITS, USERNAME_RULES, PASSWORD_RULES } from "./auth-markup.js";
 
 /* Behaviour for the sign-in / create-account screen. UI only: it never touches Firebase, endpoints or sessions. */
 const CONTROL = /[\u0000-\u001F\u007F-\u009F]/g, ANGLE = /[<>]/;
 let carryEmail = "", seen = null;
-const screen = () => document.querySelector("#modal [data-auth-screen]");
+const screen = () => document.querySelector("[data-auth-screen]");
 const trimmed = new Set(["email", "username", "displayName"]);
 
 /** Strips control characters (and trims on commit) from one field. @param {HTMLInputElement} input Field. @param {boolean} commit Whether to trim. */
@@ -69,10 +69,18 @@ function fit() {
   const asideNatural = aside.offsetHeight;
   aside.style.alignSelf = ""; aside.style.minHeight = "";
   if (!stacked && asideNatural > innerHeight) { aside.style.zoom = String(Math.max(MIN_SCALE, innerHeight / asideNatural)); aside.style.minHeight = `${asideNatural}px`; }
-  card.style.height = "auto";
-  const natural = card.offsetHeight, room = innerHeight - (stacked ? asideNatural : 0) - 24;
+  // Size from the taller screen (create account), so switching between the two never changes the form's size.
+  const probe = document.createElement("div");
+  probe.innerHTML = authScreen("signup");
+  const tall = probe.querySelector(".auth-card");
+  tall.setAttribute("aria-hidden", "true"); tall.inert = true;
+  tall.style.cssText = "position:absolute;visibility:hidden;height:auto";
+  tall.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  card.parentElement.append(tall);
+  const natural = tall.offsetHeight, room = innerHeight - (stacked ? asideNatural : 0) - 24;
+  tall.remove();
   if (natural > room) card.style.zoom = String(Math.max(MIN_SCALE, room / natural));
-  else card.style.height = `${Math.max(natural, Math.min(660, room))}px`;
+  card.style.height = `${natural > room ? natural : Math.max(natural, Math.min(660, room))}px`;
 }
 let width = innerWidth;
 addEventListener("resize", () => {

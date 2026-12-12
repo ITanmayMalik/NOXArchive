@@ -8,5 +8,7 @@ export const routes = [
   { path: "chats/*", el: lazy(() => import("./pages/Chats.jsx")) },
   { path: "project/:id/*", el: lazy(() => import("./pages/Project.jsx")) },
   { path: "plans", el: lazy(() => import("./pages/Plans.jsx")) },
+  { path: "login", el: lazy(() => import("./pages/Auth.jsx")) },
+  { path: "signup", el: lazy(() => import("./pages/Auth.jsx")) },
   { path: "calendar", el: lazy(() => import("./pages/Calendar.jsx")) },
 ];
