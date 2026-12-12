@@ -15,22 +15,18 @@ const GOOGLE = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="tru
 function rules(list, id, label) {
   return `<ul class="auth-rules" id="${id}" aria-label="${esc(label)}">${list.map(r => `<li data-rule="${r.id}" data-met="false"><span class="auth-tick" aria-hidden="true"></span><span>${esc(r.text)}</span><span class="auth-sr"> (not met)</span></li>`).join("")}</ul>`;
 }
-/* The brand side from the original site: name, pitch, product preview and card pattern. */
-const ASIDE = `<aside class="auth-aside"><div class="nox-auth-brand"><img src="./brand/nox-compact-sage.svg" alt="NOX Archive" width="116" height="48"><span>by The NOX Projects</span></div>
-  <div class="auth-pitch"><p class="auth-eyebrow">Projects · Docs · Chat</p><h2>A clear place for the work ahead.</h2><p>Tasks, documents and conversations in one calm workspace that stays in sync with the Android app.</p>
-  <div class="auth-preview" aria-hidden="true"><div class="auth-preview-bar"><i></i><i></i><i></i><span>Website relaunch · Sprint 2</span></div>
-    <div class="auth-preview-board"><div><b>Not started</b><span class="ap-card"><em class="ap-bug"></em>Fix mobile nav</span><span class="ap-card"><em class="ap-story"></em>Pricing page</span></div><div><b>In progress</b><span class="ap-card ap-hot"><em class="ap-story"></em>Landing page</span><span class="ap-card"><em class="ap-task"></em>Write the story</span></div><div><b>Done</b><span class="ap-card ap-done"><em class="ap-task"></em>Audit content</span></div></div>
-    <div class="auth-preview-foot"><span>Sprint progress</span><span class="ap-bar"><i></i></span><strong>64%</strong></div></div>
-  <ul><li><span aria-hidden="true">✓</span>Boards, sprints, epics and insights</li><li><span aria-hidden="true">✓</span>Notes and docs that stay in context</li><li><span aria-hidden="true">✓</span>An encrypted vault for secrets</li><li><span aria-hidden="true">✓</span>One account on every device</li></ul></div>
-  <small class="auth-aside-foot">Free to start. No card needed.</small></aside>`;
+/* Backdrop: a softly blurred task board, so the form takes the focus. Decorative only. */
+const CARDS = ["Pricing page", "Landing page", "Write the story", "Audit content", "Fix mobile nav", "Release notes", "Invite the team"];
+const BOARD = `<div class="auth-board" aria-hidden="true">${["Not started", "In progress", "Review", "Done"].map((c, i) => `<div class="auth-col"><b>${c}</b>${CARDS.slice(i % 3, (i % 3) + 4).map(t => `<span class="auth-task">${t}</span>`).join("")}</div>`).join("")}</div><div class="auth-veil" aria-hidden="true"></div>`;
 /** Renders the clean sign-in / create-account screen. All strings are static; nothing user-supplied is interpolated. */
 export function authScreen(mode = "login") {
   const signup = mode === "signup", L = AUTH_LIMITS;
   const username = signup ? `<label for="auth-username">Username</label><input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[a-z0-9][a-z0-9_]{2,23}" minlength="3" maxlength="${L.username}" required aria-describedby="auth-username-rules" placeholder="yourname">${rules(USERNAME_RULES, "auth-username-rules", "Username requirements")}` : "";
   const password = `<div class="auth-label-row"><label for="auth-password">Password</label>${signup ? "" : '<button type="button" class="auth-link" data-cloud-action="reset">Forgot password?</button>'}</div><span class="auth-password"><input id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" ${signup ? 'minlength="12" aria-describedby="auth-password-rules"' : ""} maxlength="${L.password}" required placeholder="${signup ? "At least 12 characters" : "Your password"}"><button type="button" class="auth-reveal" data-auth-reveal aria-label="Show password" aria-pressed="false">Show</button></span>${signup ? rules(PASSWORD_RULES, "auth-password-rules", "Password requirements") : ""}`;
   return `<section class="cloud-auth cloud-auth-screen auth-clean" data-auth-screen data-auth-mode="${mode}">
-    ${ASIDE}
+    ${BOARD}
     <div class="auth-panel"><div class="auth-card">
+      <div class="auth-logo-row"><img class="auth-logo auth-logo-light" src="./brand/nox-compact-on-light.svg" alt="NOX Archive" width="96" height="40"><img class="auth-logo auth-logo-dark" src="./brand/nox-compact-sage.svg" alt="NOX Archive" width="96" height="40"></div>
       <h3 class="auth-title" tabindex="-1">${signup ? "Create your account" : "Sign in"}</h3>
       <button class="button secondary cloud-google" type="button" data-cloud-action="google">${GOOGLE}${signup ? "Sign up with Google" : "Sign in with Google"}</button>
       <div class="cloud-divider"><span>or</span></div>

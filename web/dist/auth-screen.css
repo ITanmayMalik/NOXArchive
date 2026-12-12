@@ -10,7 +10,7 @@ html:has(#modal[open] [data-auth-screen]), html:has(#modal[open] [data-auth-scre
 #modal:has([data-auth-screen]) .modal-heading .icon-button { position: absolute; top: 14px; right: 14px; pointer-events: auto; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 999px !important; background: color-mix(in srgb, var(--ink, #111) 7%, transparent); color: var(--ink, #111); box-shadow: none !important; }
 #modal:has([data-auth-screen]) .modal-heading .icon-button:hover { background: color-mix(in srgb, var(--ink, #111) 13%, transparent); }
 
-.cloud-auth-screen { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1fr); width: 100%; max-width: none; min-height: 100dvh; margin: 0; padding: 0; }
+.cloud-auth-screen { display: block; position: relative; width: 100%; max-width: none; min-height: 100dvh; margin: 0; padding: 0; }
 .auth-panel { position: relative; display: grid; place-items: center; min-height: 100dvh; padding: 16px; background: var(--surface, #fff); overflow: hidden; }
 .auth-card { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; width: min(100%, 400px); height: 660px; padding: 0 4px; }
 .auth-title, .auth-card h3.auth-title { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0 0 6px; font-size: 1.9rem; letter-spacing: -.02em; outline: none; }
@@ -58,59 +58,13 @@ html:has(#modal[open] [data-auth-screen]), html:has(#modal[open] [data-auth-scre
 @media (max-height: 740px) { .auth-card { height: 640px; } }
 @media (prefers-reduced-motion: no-preference) { .auth-card { transition: opacity .4s cubic-bezier(.2,.8,.2,1), transform .4s cubic-bezier(.2,.8,.2,1); } @starting-style { .auth-card { opacity: 0; transform: translateY(10px); } } }
 
-/* Brand side: flat Forest hero, the NOX name, a product preview and the quiet card pattern. */
-.auth-aside { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-height: 100dvh; padding: 48px; background: var(--nox-forest, #1f4a33); color: var(--nox-mist, #eef1ee); }
-.auth-aside::before { content: ""; position: absolute; inset: auto 0 0 auto; width: min(420px, 90%); height: 60%; pointer-events: none; opacity: .55; background: url("./brand/pattern-cards-dark.svg") right bottom / 420px auto no-repeat; -webkit-mask-image: radial-gradient(ellipse at bottom right, #000 15%, transparent 72%); mask-image: radial-gradient(ellipse at bottom right, #000 15%, transparent 72%); }
-.auth-aside > * { position: relative; z-index: 1; }
-.auth-aside .nox-auth-brand { display: flex; align-items: center; gap: 14px; }
-.auth-aside .nox-auth-brand img { height: 48px; width: auto; border-radius: 0; box-shadow: none; }
-.auth-aside .nox-auth-brand span, .auth-aside-foot { color: var(--nox-sage, #ffffffb3); font-size: .85rem; }
-.auth-eyebrow { margin: 0 0 10px; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #bfe7cf; }
-.auth-pitch h2 { margin: 0 0 14px; font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; color: inherit; }
-.auth-pitch > p:not(.auth-eyebrow) { margin: 0 0 24px; max-width: 38ch; line-height: 1.6; color: #ffffffcc; }
-.auth-pitch ul { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; font-size: .9rem; }
-.auth-pitch li { display: flex; align-items: center; gap: 12px; }
-.auth-pitch li span { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffffff26; font-size: .8rem; }
-.auth-preview { max-width: 460px; border-radius: 18px; background: #ffffff1c; border: 1px solid #ffffff33; box-shadow: 0 24px 48px #00000040; overflow: hidden; transform: rotate(-1.5deg); }
-.auth-preview-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid #ffffff22; font-size: .75rem; color: #ffffffcc; }
-.auth-preview-bar i { width: 9px; height: 9px; border-radius: 50%; background: #ffffff55; }
-.auth-preview-bar span { margin-left: 8px; }
-.auth-preview-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 14px; }
-.auth-preview-board b { display: block; margin-bottom: 6px; font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: #ffffffa6; }
-.ap-card { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 7px 8px; border-radius: 8px; background: #ffffffee; color: #1c2b21; font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.ap-card em { flex: none; width: 8px; height: 8px; border-radius: 2px; }
-.ap-bug { background: #e5484d; } .ap-story { background: #22a06b; } .ap-task { background: #388bff; }
-.ap-hot { box-shadow: 0 0 0 2px #9be0b8; }
-.ap-done { opacity: .75; text-decoration: line-through; }
-.auth-preview-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px 14px; font-size: .72rem; color: #ffffffcc; }
-.ap-bar { flex: 1; height: 6px; border-radius: 99px; background: #ffffff2e; overflow: hidden; }
-.ap-bar i { display: block; width: 64%; height: 100%; border-radius: inherit; background: #9be0b8; }
-@media (prefers-reduced-motion: no-preference) { .auth-preview { animation: auth-float 7s ease-in-out infinite; } @keyframes auth-float { 50% { transform: rotate(-1.5deg) translateY(-6px); } } }
-:root[data-theme="dark"] .auth-aside { background-color: #202722; box-shadow: inset -1px 0 0 var(--border-strong, #3a4143); }
-@media (max-width: 860px) {
-  .cloud-auth-screen { grid-template-columns: 1fr; }
-  .auth-aside { min-height: 0; gap: 14px; padding: 20px; }
-  .auth-aside::before { height: 100%; }
-  .auth-preview, .auth-eyebrow, .auth-pitch ul, .auth-aside-foot, .auth-pitch > p:not(.auth-eyebrow) { display: none; }
-  .auth-pitch h2 { margin: 0; font-size: 1.45rem; }
-  .auth-panel { min-height: 0; }
-}
-@media (max-width: 860px) { #modal:has([data-auth-screen]) .modal-heading .icon-button { background: #ffffffd9; color: #1c2b21; } }
-
-/* No scrolling: the screen is exactly one window tall (auth-enhance.js scales the content to fit). */
-.cloud-auth-screen { height: 100dvh; min-height: 0; overflow: hidden; }
-.auth-panel { min-height: 0; padding: 12px 16px; }
-.auth-aside { min-height: 0; }
-@media (max-width: 860px) { .cloud-auth-screen { grid-template-rows: auto minmax(0, 1fr); } .auth-aside { gap: 8px; padding: 14px 20px; } .auth-panel { place-items: start center; } }
-@media (max-width: 860px) and (max-height: 760px) { .auth-pitch { display: none; } }
-
 /* Sign in and create account as their own pages: the workspace is not shown behind them. */
 body:is([data-view="login"], [data-view="signup"]) :is(.skip, #sidebar-toggle, .sidebar, .panel-resizer, .workspace-shell, .mobile-nav) { display: none !important; }
 body:is([data-view="login"], [data-view="signup"]) { overflow: hidden; }
 .auth-page { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--surface, #fff); color: var(--ink, #111); }
 :root[data-theme="dark"] .auth-page { background: var(--bg, #141617); }
 .auth-page-close { position: absolute; top: 14px; right: 14px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; min-width: 40px; padding: 0; border: 0; border-radius: 999px; font-size: 1.5rem; line-height: 1; cursor: pointer; background: color-mix(in srgb, var(--ink, #111) 7%, transparent); color: var(--ink, #111); }
-@media (max-width: 860px) { .auth-page-close { background: #ffffffd9; color: #1c2b21; } }
+
 
 /* Tighter rows so create account fits at the same size as sign in. */
 .auth-card { gap: 8px; }
@@ -126,3 +80,30 @@ body:is([data-view="login"], [data-view="signup"]) { overflow: hidden; }
 .auth-label-row .auth-link { font-size: .78rem; font-weight: 500; min-height: 0; line-height: 1.2; }
 .auth-card input { padding-left: 14px; padding-right: 14px; font-size: 1rem; }
 .auth-password input { padding-right: 64px; }
+
+/* Design 12: a blurred task board behind one focused card. */
+.auth-board { position: absolute; inset: -16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; padding: 30px; overflow: hidden; background: #eef3ec; filter: blur(3.5px); pointer-events: none; user-select: none; }
+.auth-col { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 22px; background: #e2eadd; }
+.auth-col b { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #5d6b61; }
+.auth-task { display: block; min-height: 96px; padding: 16px; border-radius: 14px; background: #fff; color: #202923; font-size: 14px; font-weight: 600; }
+.auth-task::after { content: ""; display: block; width: 60%; height: 8px; margin-top: 18px; border-radius: 8px; background: #b6d8a8; }
+.auth-veil { position: absolute; inset: 0; background: rgb(238 243 236 / 12%); }
+.auth-panel, :root[data-theme="dark"] .auth-panel { position: relative; z-index: 1; height: 100%; place-items: center; background: transparent; }
+.auth-card { width: min(100%, 480px); padding: 22px 40px 20px; border-radius: 28px; border-top: 8px solid #6fa35f; background: #fff; box-shadow: 0 30px 90px rgb(20 42 29 / 30%); }
+.auth-logo-row { display: flex; justify-content: center; height: 38px; flex: none; }
+:root[data-theme="dark"] .auth-board { background: #0f2116; }
+:root[data-theme="dark"] .auth-col { background: #173022; }
+:root[data-theme="dark"] .auth-col b { color: #9fb3a3; }
+:root[data-theme="dark"] .auth-task { background: #23432f; color: #eef3ec; }
+:root[data-theme="dark"] .auth-task::after { background: #6fa35f; }
+:root[data-theme="dark"] .auth-veil { background: rgb(8 20 13 / 25%); }
+:root[data-theme="dark"] .auth-card { background: #1c3627; border: 1px solid #3b5645; border-top: 8px solid #b6d8a8; box-shadow: 0 30px 90px rgb(0 0 0 / 60%); --muted: #d6e4d9; }
+:root[data-theme="dark"] .auth-card input { background: #0f2116; border-color: #6f9079; }
+@media (max-width: 860px) { .auth-board { grid-template-columns: 1fr 1fr; gap: 12px; padding: 24px; } .auth-col:nth-child(n+3) { display: none; } .auth-card { width: min(calc(100% - 4px), 440px); padding: 18px 20px 16px; } }
+.auth-logo { height: 100%; width: auto; border-radius: 0; box-shadow: none; }
+.auth-logo-dark { display: none; }
+:root[data-theme="dark"] .auth-logo-light { display: none; }
+:root[data-theme="dark"] .auth-logo-dark { display: block; }
+.auth-panel { box-sizing: border-box; }
+/* clip (not hidden) so focusing a field can never scroll the page under the card. */
+.auth-page, .cloud-auth-screen, .auth-panel, .auth-board { overflow: clip; }

@@ -24,3 +24,31 @@ html.theme-waving::view-transition-new(root) { mask-image: var(--wave-mask); mas
 .nox-toast { animation: nox-toast-in .35s var(--ease-nox) both, nox-toast-out .6s ease-in 4.4s forwards; }
 @keyframes nox-toast-in { from { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes nox-toast-out { to { opacity: 0; transform: translateX(.75rem); } }
+
+/* Splash: the logo rises on the card pattern, then the screen opens into the app (transform/opacity/clip only). */
+.nox-splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #142a1d url("/brand/pattern-tile-dark.svg") center / 280px 240px; color: #b6d8a8; cursor: pointer; animation: nox-open .55s cubic-bezier(.7,0,.3,1) 1.65s forwards; }
+.nox-splash img { width: min(360px, 70vw); animation: nox-rise .7s var(--ease-nox) both; }
+.nox-splash p { font-size: 1.05rem; margin: 0; animation: nox-rise .7s var(--ease-nox) .2s both; }
+.nox-splash span { width: 180px; height: 4px; border-radius: 9px; background: #ffffff22; overflow: hidden; }
+.nox-splash span i { display: block; height: 100%; background: #b6d8a8; transform-origin: left; animation: nox-load 1.55s var(--ease-nox) both; }
+@keyframes nox-rise { from { opacity: 0; transform: translateY(22px) scale(.92); } }
+@keyframes nox-load { from { transform: scaleX(0); } }
+@keyframes nox-open { from { clip-path: circle(150% at 50% 50%); } to { clip-path: circle(0 at 50% 50%); } }
+/* Guest notice and plan choice. */
+.nox-popup { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 28px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 90px rgb(0 0 0 / 35%); }
+.nox-popup[open] { display: grid; gap: 12px; animation: nox-rise .3s var(--ease-nox) both; }
+.nox-popup::backdrop { background: rgb(12 24 17 / 55%); backdrop-filter: blur(3px); }
+.nox-popup h2 { margin: 0; font-size: 1.4rem; }
+.nox-popup p { margin: 0; line-height: 1.55; }
+.nox-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nox-plans section { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 18px; }
+.nox-plans section.best { border: 2px solid var(--accent); background: var(--accent-soft); }
+.nox-plans h3 { margin: 0; font-size: 1rem; }
+.nox-plans strong { font-size: 1.6rem; } .nox-plans small { font-size: .8rem; font-weight: 500; }
+.nox-plans ul { flex: 1; margin: 0; padding-left: 18px; font-size: .9rem; line-height: 1.7; }
+.nox-popup .nox-fine { font-size: .8rem; color: var(--muted); text-align: center; }
+@media (max-width: 480px) { .nox-plans { grid-template-columns: 1fr; } }
+.nox-upsell { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 10px 10px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--accent-soft); font-size: .9rem; }
+.nox-upsell span { flex: 1; }
+.nox-upsell-x { flex: none; width: 32px; height: 32px; min-height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+@media (max-width: 600px) { .nox-upsell { flex-wrap: wrap; } .nox-upsell span { flex-basis: 100%; } }

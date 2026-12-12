@@ -7,6 +7,8 @@ import { routes } from "./routes.jsx";
 import { useTheme } from "./core/theme.js";
 import LegacyShell from "./components/shell/LegacyShell.jsx";
 import { destinations } from "./components/shell/ShellParts.jsx";
+import Welcome from "./components/welcome/Welcome.jsx";
+import Upsell from "./components/welcome/Upsell.jsx";
 import Toasts from "./components/shell/Toasts.jsx";
 import ShellActions from "./components/shell/ShellActions.jsx";
 /** Old /note/:id links open the document editor inside Docs. */
@@ -28,10 +30,11 @@ function Shell() {
   const crumb = { href: page === "project" ? "#/projects" : "#/home", parent: page === "project" ? "Projects" : "Workspace", name: destinations.find((d) => d[0] === active)?.[1] || "Projects" };
   return (
     <LegacyShell crumb={crumb} theme={theme} toggleTheme={toggle} active={active}>
+      <Upsell key={page} page={page} />
       <Suspense fallback={null}>
         <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<Navigate to="/home" replace />} /></Routes>
       </Suspense>
-      <Toasts /><ShellActions />
+      <Toasts /><ShellActions /><Welcome />
     </LegacyShell>
   );
 }
