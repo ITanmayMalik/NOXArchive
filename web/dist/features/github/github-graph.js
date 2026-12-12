@@ -1,6 +1,6 @@
 import { esc } from "../../store.js";
 
-const COL = 64, ROW = 58, PAD_X = 168, PAD_TOP = 44, PAD_BOTTOM = 40, R = 13;
+const COL = 46, ROW = 42, PAD_X = 150, PAD_TOP = 32, PAD_BOTTOM = 32, R = 10;
 const seenAuthors = new Map();
 /** Stable author colour class (a0..a7), assigned in order of first appearance. @param {string} login Author login. @returns {string} Class name. */
 export function authorClass(login) { const key = String(login); if (!seenAuthors.has(key)) seenAuthors.set(key, seenAuthors.size % 8); return `a${seenAuthors.get(key)}`; }
@@ -21,10 +21,10 @@ export function renderGraph(data) {
   if (!data.commits.length) return '<p class="gh-empty">This repository has no commits yet.</p>';
   const g = layoutGraph(data), main = data.repo.defaultBranch;
   const bands = g.lanes.map((name, i) => `<rect class="gh-band${i % 2 ? " gh-band-alt" : ""}" x="0" y="${PAD_TOP + i * ROW - ROW / 2}" width="${g.width}" height="${ROW}"/>`).join("");
-  const lines = g.lanes.map((_, i) => `<line class="gh-laneline" x1="150" x2="${g.width - 20}" y1="${PAD_TOP + i * ROW}" y2="${PAD_TOP + i * ROW}"/>`).join("");
+  const lines = g.lanes.map((_, i) => `<line class="gh-laneline" x1="132" x2="${g.width - 20}" y1="${PAD_TOP + i * ROW}" y2="${PAD_TOP + i * ROW}"/>`).join("");
   const edges = g.edges.map(e => { const mid = (e.from.x + e.to.x) / 2; return `<path class="gh-edge ${authorClass(g.commits.find(c => c.sha === e.child).author.login)}${e.merge ? " gh-edge-merge" : ""}" data-gh-edge="${esc(e.child)}" pathLength="1" d="M${e.from.x} ${e.from.y}${e.from.y === e.to.y ? ` H${e.to.x}` : ` C${mid} ${e.from.y} ${mid} ${e.to.y} ${e.to.x} ${e.to.y}`}"/>`; }).join("");
-  const dots = g.commits.map((c, i) => { const p = g.pos.get(c.sha), direct = c.branch === main && c.direct, label = i % 2 === 0 ? `<text class="gh-date" x="${p.x}" y="${g.height - 12}" text-anchor="middle">${esc(short(c.date))}</text>` : "";
-    return `${label}<g class="gh-commit ${authorClass(c.author.login)}${direct ? " gh-direct" : ""}${c.merge ? " gh-merge" : ""}" data-gh-commit="${esc(c.sha)}" tabindex="0" role="button" aria-label="${esc(c.message)} by ${esc(c.author.name)}, ${esc(short(c.date))}${direct ? ", pushed directly to " + esc(main) : ""}">${direct ? `<circle class="gh-ring" cx="${p.x}" cy="${p.y}" r="${R + 6}"/>` : ""}<circle class="gh-dot" cx="${p.x}" cy="${p.y}" r="${R}"/><text class="gh-initials" x="${p.x}" y="${p.y + 4}" text-anchor="middle">${esc(initials(c.author.name))}</text><title>${esc(c.message)} · ${esc(c.author.name)}</title></g>`; }).join("");
+  const dots = g.commits.map((c, i) => { const p = g.pos.get(c.sha), direct = c.branch === main && c.direct, label = i % 2 === 0 ? `<text class="gh-date" x="${p.x}" y="${g.height - 9}" text-anchor="middle">${esc(short(c.date))}</text>` : "";
+    return `${label}<g class="gh-commit ${authorClass(c.author.login)}${direct ? " gh-direct" : ""}${c.merge ? " gh-merge" : ""}" data-gh-commit="${esc(c.sha)}" tabindex="0" role="button" aria-label="${esc(c.message)} by ${esc(c.author.name)}, ${esc(short(c.date))}${direct ? ", pushed directly to " + esc(main) : ""}">${direct ? `<circle class="gh-ring" cx="${p.x}" cy="${p.y}" r="${R + 4}"/>` : ""}<circle class="gh-dot" cx="${p.x}" cy="${p.y}" r="${R}"/><text class="gh-initials" x="${p.x}" y="${p.y + 3.2}" text-anchor="middle">${esc(initials(c.author.name))}</text><title>${esc(c.message)} · ${esc(c.author.name)}</title></g>`; }).join("");
   const names = g.lanes.map((name, i) => `<div class="gh-lane-name${i === 0 ? " gh-lane-main" : ""}" data-lane="${i}">${esc(name)}</div>`).join("");
   const authors = [...new Map(g.commits.map(c => [c.author.login, c.author])).values()];
   const legend = `<ul class="gh-legend">${authors.map(a => `<li class="${authorClass(a.login)}"><i></i>${esc(a.name)}</li>`).join("")}<li class="gh-legend-direct"><i></i>Pushed directly to ${esc(main)}</li></ul>`;

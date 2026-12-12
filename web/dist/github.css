@@ -53,3 +53,5 @@
 .gh-merge .gh-dot { fill: var(--surface); stroke: var(--gh-c); stroke-width: 4; } .gh-merge .gh-initials { fill: var(--ink); }
 .gh-commit-detail { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--wash); font-size: var(--fs-s); }
 .gh-graph { max-width: none; }
+.gh-more { display: flex; margin: 12px auto 0; } .gh-more span { opacity: .75; margin-left: 6px; }
+.gh-initials { font-size: 8.5px; letter-spacing: -.2px; }
