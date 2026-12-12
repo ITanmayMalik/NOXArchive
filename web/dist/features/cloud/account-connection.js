@@ -10,7 +10,6 @@ import { firestoreWorkspace } from "./firestore-workspace.js";
 import { createWorkspaceSync } from "./workspace-sync.js";
 import { toNative, importGuestWorkspace } from "./workspace-adapter.js";
 import {
-  signInView,
   factorView,
   verifyView,
   usernameView,
@@ -18,6 +17,8 @@ import {
   guestImportView,
 } from "./auth-view.js";
 import { authError } from "./auth-errors.js";
+import "../auth/auth-enhance.js";
+import { authScreen as signInView } from "../auth/auth-markup.js";
 import { createSocialController } from "../social/social-controller.js";
 import { createCloudChat } from "./cloud-chat.js";
 import { sameData } from "./workspace-merge.js";
@@ -66,6 +67,7 @@ export function createAccountConnection(host) {
   function report(error) {
     const field = document.querySelector("#cloud-auth-error");
     if (field) {
+      field.dataset.code = String(error?.code || "");
       field.textContent = authError(error);
       const target =
         document.querySelector('#modal input[aria-invalid="true"]') ||

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { bindCommandPalette } from "../../../../dist/features/command-palette.js";
+import { createDriveSettings } from "../../../../dist/features/drive-settings.js";
 import { openAccountSettings } from "../../../../dist/features/account-settings.js";
 import { bindNotificationCenter } from "../../../../dist/features/notification-center.js";
 import { enterDemo, exitDemo } from "../../../../dist/features/demo-mode.js";
@@ -25,7 +26,8 @@ export default function ShellActions() {
   useEffect(() => {
     let lastOrigin = null; // where the Appearance card was pressed, so the theme reveal starts there
     const goto = (hash) => navigate("/" + String(hash).replace(/^#?\/?/, ""));
-    const settings = (tab) => openAccountSettings({ state: getWorkspace(), openDialog, save: () => { touch(); return true; }, onChange: () => { touch(); const t = getWorkspace().theme; if ((t === "dark" || t === "light") && t !== document.documentElement.dataset.theme) useTheme.getState().setTheme(t, lastOrigin || undefined); }, connectionsHtml: () => "", onConnectionsOpen() {} }, tab);
+    const drive = createDriveSettings({ getState: getWorkspace, onImport: () => goto("docs?import=1"), onReopen: () => settings("connections"), onNotice: toast });
+    const settings = (tab) => openAccountSettings({ state: getWorkspace(), openDialog, save: () => { touch(); return true; }, onChange: () => { touch(); const t = getWorkspace().theme; if ((t === "dark" || t === "light") && t !== document.documentElement.dataset.theme) useTheme.getState().setTheme(t, lastOrigin || undefined); }, connectionsHtml: () => drive.markup(), onConnectionsOpen: () => drive.prepare() }, tab);
     palette.current = bindCommandPalette({ getState: getWorkspace, openDialog, onCommand: (command) => {
       if (command === "demo") { if (!demoActive() || confirm("Reset the demo workspace to its starting data?")) enterDemo(); }
       else if (command === "demo-exit") { if (demoActive() && confirm("Exit the demo and restore your own workspace?")) exitDemo(); else if (!demoActive()) toast("Demo mode is not on."); }

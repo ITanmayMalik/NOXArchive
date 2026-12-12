@@ -7,20 +7,25 @@ import { usageBytes, limitsFor, meterLabel } from "./docs/storage-limits.js";
 import { listDocuments, libraryTitle, TITLE_MAX } from "./docs/library.js";
 import Icon from "../components/docs/Icon.jsx";
 import Modal from "../components/docs/Modal.jsx";
-import ImportDialog from "../components/docs/ImportDialog.jsx";
+// SHEETS HOOK: NOX Sheets editor, its import dialog (CSV as sheet or mapped tasks) and icon.
+import ImportDialog from "../components/sheets/SheetsImportDialog.jsx";
+import SheetEditor from "../components/sheets/SheetEditor.jsx";
+import SheetIcon from "../components/sheets/SheetIcon.jsx";
+import { newSheetNote } from "./sheets/create.js";
 import { Breadcrumbs, NoteDialog } from "../components/docs/NoteDialog.jsx";
 import DocEditor from "../components/docs/DocEditor.jsx";
 
 export default function Docs() {
   const [params, setParams] = useSearchParams();
-  const noteId = params.get("note");
+  const noteId = params.get("note") || params.get("sheet"); // SHEETS HOOK: #/docs?sheet=ID
   const note = useWorkspace((s) => (noteId ? s.notes.find((n) => n.id === noteId) : null));
-  const open = (id) => setParams(id ? { note: id } : {});
+  const open = (id, kind) => setParams(id ? { [kind === "sheet" ? "sheet" : "note"]: id } : {}); // SHEETS HOOK: kind
   useEffect(() => {
     if (!note) return;
     update((d) => { d.recent = [{ kind: "note", id: note.id, openedAt: Date.now() }, ...(d.recent || []).filter((r) => !(r.kind === "note" && r.id === note.id))].slice(0, 50); });
   }, [note?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (noteId && !note) return <><Breadcrumbs items={[{ label: "Home", href: "#/home" }, { label: "Docs", href: "#/docs" }, { label: "Document" }]} /><section className="empty-state"><h1>Document not found</h1><a href="#/docs">Back to documents</a></section></>;
+  if (note?.kind === "sheet") return <SheetEditor key={note.id} note={note} onBack={() => open(null)} />; // SHEETS HOOK
   if (note) return <DocEditor key={note.id} note={note} onBack={() => open(null)} />;
   return <Library open={open} />;
 }
@@ -38,6 +43,7 @@ function Library({ open }) {
     update((d) => { d.notes.push({ id, clientMutationId: id, project: "", author: d.profile?.displayName || "You", title: "", body: "", createdAt: Date.now(), updatedAt: Date.now() }); });
     open(id);
   };
+  const createSheet = () => { const id = crypto.randomUUID(); update((d) => { d.notes.push(newSheetNote(d, id)); }); open(id, "sheet"); }; // SHEETS HOOK
   const importing = (files = []) => { setDrop(files); setDialog({ type: "import" }); };
   const newButton = (cls) => <button className={`button ${cls}`} onClick={create}>{cls === "primary" ? <><Icon name="plus" /> New document</> : "Create a document"}</button>;
   return (
@@ -47,18 +53,18 @@ function Library({ open }) {
         <div className="document-library-actions">
           <span className="docs-meter" data-high={totalBytes ? usage / totalBytes > 0.9 : false}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>
             <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes ?? Math.max(usage, 1)} aria-valuenow={usage}><i style={{ transform: `scaleX(${totalBytes ? Math.max(usage / totalBytes, 0.01) : 0.04})` }} /></span></span>
-          <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button>{newButton("primary")}</div></div></header>
+          <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button><button className="button secondary sx-new-sheet" aria-label="New sheet" title="New sheet" onClick={createSheet}><SheetIcon /><span>New sheet</span></button>{newButton("primary")}</div></div></header>
       <label className="search-field"><Icon name="search" /><input id="docs-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={120} placeholder="Find a document" aria-label="Search documents" /></label>
       <section className="document-library-list" aria-label="Documents">
         {docs.length ? docs.map((n) => (
           <article key={n.id}>
-            <button data-action="open-note" onClick={() => open(n.id)}><Icon name={n.kind === "sheet" ? "work" : "note"} /><span><strong>{libraryTitle(n)}</strong><small>{n.author || "You"}{n.visited ? " · Recently opened" : ""}</small></span></button>
+            <button data-action="open-note" onClick={() => open(n.id, n.kind)}>{n.kind === "sheet" ? <SheetIcon className="sx-library-icon" /> : <Icon name="note" />}<span><strong>{libraryTitle(n)}</strong><small>{n.author || "You"}{n.visited ? " · Recently opened" : ""}</small></span></button>
             {n.project ? <a href={`#/project/${encodeURIComponent(n.project)}/docs`}>{n.projectName}</a> : <span className="document-personal-scope">Personal</span>}
             <button className="icon-button note-manage-button" type="button" aria-label={`Actions for ${libraryTitle(n).slice(0, 90)}`} title="Document actions" onClick={() => setDialog({ type: "options", id: n.id })}><Icon name="more" /></button>
           </article>
         )) : <div className="empty-state"><h2>No documents yet</h2><p>Create a personal document here. A project is optional.</p>{newButton("secondary")}</div>}
       </section>
-      {dialog?.type === "import" && <ImportDialog plan={plan} initialFiles={drop} onClose={() => setDialog(null)} onOpen={(id) => { setDialog(null); open(id); }} />}
+      {dialog?.type === "import" && <ImportDialog plan={plan} initialFiles={drop} onClose={() => setDialog(null)} onOpen={(id) => { setDialog(null); open(id, state.notes.find((n) => n.id === id)?.kind); }} />}
       {dialog && dialog.type !== "import" && <NoteDialog dialog={dialog} setDialog={setDialog} />}
     </div>
   );

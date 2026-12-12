@@ -51,11 +51,13 @@ export async function readFile({ file, kind }) {
   return { type: "doc", title, body: checkedText(text), html: plainDocumentHtml(text) };
 }
 
-/** Parsed CSV rows for a sheet document (header + records, bounded by the shared CSV parser). */
+// SHEETS HOOK: sheets use the NOX Sheets CSV parser (5,000 rows x 100 columns) instead of the 500-record task parser.
+import { parseDelimited } from "../sheets/csv.js";
+/** Parsed CSV rows for a sheet document (bounded: 5,000 rows, 100 columns, 5,000 characters per cell). */
 export function sheetFromCsv(text) {
-  const { rows, overflow } = csvRecords(String(text).replace(/^﻿/, ""));
+  const { rows, overflowRows } = parseDelimited(String(text).replace(/^﻿/, ""));
   if (!rows.length) throw Error("The CSV is empty.");
-  return { rows, overflow };
+  return { rows, overflow: overflowRows };
 }
 export { parseTaskCsv };
 
