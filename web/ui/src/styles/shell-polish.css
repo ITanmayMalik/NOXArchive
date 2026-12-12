@@ -59,3 +59,5 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .nox-locked h1 { margin: 6px 0 0; }
 .nox-locked p { margin: 0; max-width: 44ch; line-height: 1.6; color: var(--muted); }
 .nox-locked > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+/* The chats view lays #main out as columns; the lock screen spans all of them. */
+.nox-locked { grid-column: 1 / -1; grid-row: 1 / -1; flex: 1 1 100%; width: 100%; box-sizing: border-box; }
