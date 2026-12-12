@@ -96,3 +96,10 @@ html:has(#modal[open] [data-auth-screen]), html:has(#modal[open] [data-auth-scre
   .auth-panel { min-height: 0; }
 }
 @media (max-width: 860px) { #modal:has([data-auth-screen]) .modal-heading .icon-button { background: #ffffffd9; color: #1c2b21; } }
+
+/* No scrolling: the screen is exactly one window tall (auth-enhance.js scales the content to fit). */
+.cloud-auth-screen { height: 100dvh; min-height: 0; overflow: hidden; }
+.auth-panel { min-height: 0; padding: 12px 16px; }
+.auth-aside { min-height: 0; }
+@media (max-width: 860px) { .cloud-auth-screen { grid-template-rows: auto minmax(0, 1fr); } .auth-aside { gap: 8px; padding: 14px 20px; } .auth-panel { place-items: start center; } }
+@media (max-width: 860px) and (max-height: 760px) { .auth-pitch { display: none; } }

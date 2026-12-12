@@ -58,6 +58,27 @@ function notFound(out) {
   const go = document.createElement("button"); go.type = "button"; go.className = "auth-link"; go.dataset.cloudAction = "signup"; go.textContent = "Create an account to get started";
   out.replaceChildren(msg, go);
 }
+/* The account screen never scrolls: each side is scaled down when the window is too short for it. */
+const MIN_SCALE = 0.6;
+function fit() {
+  const s = screen(); if (!s) return;
+  const card = s.querySelector(".auth-card"), aside = s.querySelector(".auth-aside"); if (!card || !aside) return;
+  const stacked = innerWidth <= 860;
+  for (const el of [card, aside]) { el.style.zoom = ""; el.style.height = ""; el.style.minHeight = ""; }
+  aside.style.minHeight = "0"; aside.style.alignSelf = "start";
+  const asideNatural = aside.offsetHeight;
+  aside.style.alignSelf = ""; aside.style.minHeight = "";
+  if (!stacked && asideNatural > innerHeight) { aside.style.zoom = String(Math.max(MIN_SCALE, innerHeight / asideNatural)); aside.style.minHeight = `${asideNatural}px`; }
+  card.style.height = "auto";
+  const natural = card.offsetHeight, room = innerHeight - (stacked ? asideNatural : 0) - 24;
+  if (natural > room) card.style.zoom = String(Math.max(MIN_SCALE, room / natural));
+  else card.style.height = `${Math.max(natural, Math.min(660, room))}px`;
+}
+let width = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === width && document.activeElement?.matches?.("[data-auth-screen] input")) return; // phone keyboard opening
+  width = innerWidth; fit();
+});
 new MutationObserver(() => {
   const s = screen();
   if (!s) { seen = null; return; }
@@ -68,5 +89,6 @@ new MutationObserver(() => {
   const email = s.querySelector('input[name="email"]'), first = s.querySelector("input");
   if (carryEmail && email) email.value = carryEmail;
   carryEmail = "";
-  requestAnimationFrame(() => first?.focus({ preventScroll: true }));
+  requestAnimationFrame(() => { fit(); first?.focus({ preventScroll: true }); });
+  document.fonts?.ready.then(fit);
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-code"] });
