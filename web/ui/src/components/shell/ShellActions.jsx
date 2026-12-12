@@ -23,8 +23,9 @@ export default function ShellActions() {
   useEffect(() => { account.current?.paintStatus?.(); account.current?.routeChanged?.(); }, [pathname]);
 
   useEffect(() => {
+    let lastOrigin = null; // where the Appearance card was pressed, so the theme reveal starts there
     const goto = (hash) => navigate("/" + String(hash).replace(/^#?\/?/, ""));
-    const settings = (tab) => openAccountSettings({ state: getWorkspace(), openDialog, save: () => { touch(); return true; }, onChange: touch, connectionsHtml: () => "", onConnectionsOpen() {} }, tab);
+    const settings = (tab) => openAccountSettings({ state: getWorkspace(), openDialog, save: () => { touch(); return true; }, onChange: () => { touch(); const t = getWorkspace().theme; if ((t === "dark" || t === "light") && t !== document.documentElement.dataset.theme) useTheme.getState().setTheme(t, lastOrigin || undefined); }, connectionsHtml: () => "", onConnectionsOpen() {} }, tab);
     palette.current = bindCommandPalette({ getState: getWorkspace, openDialog, onCommand: (command) => {
       if (command === "demo") { if (!demoActive() || confirm("Reset the demo workspace to its starting data?")) enterDemo(); }
       else if (command === "demo-exit") { if (demoActive() && confirm("Exit the demo and restore your own workspace?")) exitDemo(); else if (!demoActive()) toast("Demo mode is not on."); }
@@ -46,6 +47,7 @@ export default function ShellActions() {
     const stop = subscribe(() => { centers.current?.refresh?.(); account.current?.paintStatus?.(); });
     centers.current?.refresh?.();
     const click = (e) => {
+      const card = e.target.closest(".account-theme-card"); if (card) { const r = card.getBoundingClientRect(); lastOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
       const el = e.target.closest("[data-action]"); if (!el) return;
       const action = el.dataset.action, inChrome = el.closest(".topbar, .sidebar, .mobile-nav");
       if (action === "close-modal") document.getElementById("modal")?.close();

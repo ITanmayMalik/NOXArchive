@@ -63,45 +63,21 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
       <main id="main" tabIndex="-1">{children}</main>
 
       <footer className="app-footer" aria-label="Site footer">
-        <div className="app-footer-inner">
-          <div className="app-footer-brand">
-            <a className="app-footer-logo" href="#/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
-            <p>A software branch of The NOX Projects.</p>
-            <p>Calgary, Alberta, Canada</p>
-          </div>
-          <nav aria-labelledby="app-footer-product">
-            <h2 id="app-footer-product">Product</h2>
+        <div className="app-footer-bar">
+          <a className="app-footer-logo" href="#/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
+          <nav aria-label="Legal and company">
             <ul>
-              <li><a href="#/home">Home</a></li>
-              <li><a href="#/projects">Projects</a></li>
-              <li><a href="#/docs">Docs</a></li>
-              <li><a href="#/insights">Insights</a></li>
-              <li><a href="#/chats">Chats</a></li>
-              <li><a href="#/plans">Plans &amp; pricing</a></li>
-            </ul>
-          </nav>
-          <nav aria-labelledby="app-footer-legal">
-            <h2 id="app-footer-legal">Legal &amp; trust</h2>
-            <ul>
-              <li><a href="legal/index.html">Legal overview</a></li>
-              <li><a href="legal/terms.html">Terms of Service</a></li>
-              <li><a href="legal/privacy.html">Privacy Policy</a></li>
-              <li><a href="legal/cookies.html">Cookies &amp; Local Storage</a></li>
-              <li><a href="legal/billing.html">Subscriptions &amp; Refunds</a></li>
-              <li><a href="legal/acceptable-use.html">Acceptable Use</a></li>
-              <li><a href="legal/security.html">Security Overview</a></li>
-            </ul>
-          </nav>
-          <nav aria-labelledby="app-footer-company">
-            <h2 id="app-footer-company">Company</h2>
-            <ul>
-              <li><a href="https://www.noxstdio.com/" rel="noopener">The NOX Projects ↗</a></li>
-              <li><a href="mailto:info@noxstdio.com">info@noxstdio.com</a></li>
-              <li><a href="#main" data-footer-top>Back to top ↑</a></li>
+              <li><a href="legal/terms.html">Terms</a></li>
+              <li><a href="legal/privacy.html">Privacy</a></li>
+              <li><a href="legal/cookies.html">Cookies</a></li>
+              <li><a href="legal/billing.html">Billing</a></li>
+              <li><a href="legal/security.html">Security</a></li>
+              <li><a href="legal/index.html">All policies</a></li>
+              <li><a href="mailto:info@noxstdio.com">Contact</a></li>
             </ul>
           </nav>
         </div>
-        <p className="app-footer-legal">© 2026 The NOX Projects. Mandatory legal rights are not waived by these policies.</p>
+        <p className="app-footer-legal">© 2026 The NOX Projects · Calgary, Alberta, Canada. Mandatory legal rights are not waived by these policies.</p>
       </footer>
 
     </div>
