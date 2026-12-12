@@ -1,3 +1,5 @@
+import Locked from "./chats/Locked.jsx";
+import { audience } from "../components/welcome/plan.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useWorkspace, update } from "../core/workspace.js";
@@ -18,7 +20,7 @@ import "./chats/chats.css";
 
 const none = [];
 /** Chats page: conversation directory, thread, composer and search, using the legacy markup and classes. */
-export default function Chats() {
+function ChatScreen() {
   const [chId, msgId] = (useParams()["*"] || "").split("/").map((p) => (p ? decodeURIComponent(p) : ""));
   const nav = useNavigate();
   const projects = useWorkspace((s) => s.projects), groups = useWorkspace((s) => s.groupChats) || none;
@@ -100,4 +102,11 @@ export default function Chats() {
       <DialogHost />
     </>
   );
+}
+
+/** Chats are a paid feature (the demo stays unlocked). */
+export default function Chats() {
+  useWorkspace((w) => w.messages); // re-check when signing in or out replaces the workspace
+  const who = audience();
+  return who === "guest" || who === "free" ? <Locked /> : <ChatScreen />;
 }

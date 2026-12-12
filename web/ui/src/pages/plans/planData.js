@@ -28,7 +28,7 @@ export function planFeatures(plan) {
     { name: "People", label: plan.perSeat ? "2–99 paid seats · 10% off at 11+" : plan.members === null ? "Unlimited people per project" : plan.members === 1 ? "One person" : `Up to ${plan.members} people per project`, included: true },
     { name: "Per note & imported file", label: `${plan.noteBytes / 1_000_000} MB per note & imported file`, included: true },
     { name: "Documents & tasks", label: "Documents, tasks & sprints", included: true },
-    { name: "Project chats", label: "Project chats", included: plan.chats },
+    { name: "Project chats", label: "Project chats", included: plan.chats && plan.monthlyCents > 0 },
     { name: "Direct messages", label: "Direct messages", included: plan.directMessages },
     { name: "Send invitations", label: "Send project invitations", included: plan.invitations },
     { name: "Standalone group chats", label: "Standalone group chats", included: plan.standaloneGroups },

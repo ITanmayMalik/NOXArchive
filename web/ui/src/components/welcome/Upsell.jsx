@@ -9,7 +9,6 @@ const MESSAGES = {
   home: ["Your work only lives in this browser. A free account backs it up and syncs it with Android.", "Keep secrets with your work: the encrypted vault comes with Premium."],
   projects: ["Guests get 1 project. A free account gives you 3.", "Free stops at 3 projects. Premium gives you 10, with 25 people."],
   docs: ["Sync your documents to your phone with a free account.", "Writing something big? Premium documents can be 4× larger."],
-  chats: ["Chat with your team by creating a free account.", "Message people directly and send invitations with Premium."],
 };
 
 /** A small, dismissible nudge about what the person doesn't have yet. Hidden for paid plans and the demo. */
