@@ -62,13 +62,8 @@ function notFound(out) {
 const MIN_SCALE = 0.6;
 function fit() {
   const s = screen(); if (!s) return;
-  const card = s.querySelector(".auth-card"), aside = s.querySelector(".auth-aside"); if (!card || !aside) return;
-  const stacked = innerWidth <= 860;
-  for (const el of [card, aside]) { el.style.zoom = ""; el.style.height = ""; el.style.minHeight = ""; }
-  aside.style.minHeight = "0"; aside.style.alignSelf = "start";
-  const asideNatural = aside.offsetHeight;
-  aside.style.alignSelf = ""; aside.style.minHeight = "";
-  if (!stacked && asideNatural > innerHeight) { aside.style.zoom = String(Math.max(MIN_SCALE, innerHeight / asideNatural)); aside.style.minHeight = `${asideNatural}px`; }
+  const card = s.querySelector(".auth-card"); if (!card) return;
+  card.style.zoom = ""; card.style.height = "";
   // Size from the taller screen (create account), so switching between the two never changes the form's size.
   const probe = document.createElement("div");
   probe.innerHTML = authScreen("signup");
@@ -77,10 +72,10 @@ function fit() {
   tall.style.cssText = "position:absolute;visibility:hidden;height:auto";
   tall.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
   card.parentElement.append(tall);
-  const natural = tall.offsetHeight, room = innerHeight - (stacked ? asideNatural : 0) - 24;
+  const natural = tall.offsetHeight, room = innerHeight - 24;
   tall.remove();
+  card.style.height = `${natural}px`;
   if (natural > room) card.style.zoom = String(Math.max(MIN_SCALE, room / natural));
-  card.style.height = `${natural > room ? natural : Math.max(natural, Math.min(660, room))}px`;
 }
 let width = innerWidth;
 addEventListener("resize", () => {
