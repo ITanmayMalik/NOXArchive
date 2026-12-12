@@ -118,7 +118,7 @@ internal fun ChatThreadPage(
 }
 
 /**
- * Renders an OliveBranch-style safe messenger thread with replies, unsend, and per-user archive/delete.
+ * Renders a member-only messenger thread with replies, unsend, and per-user archive/delete.
  * @param repository Chat transport.
  * @param identity Signed-in sender.
  * @param link Member's chat link with project title and ownership.
@@ -252,13 +252,14 @@ private fun ChatThread(
 
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().imePadding().semantics { if (showChatInfo) hideFromAccessibility() },
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).imePadding().semantics { if (showChatInfo) hideFromAccessibility() },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ThreadTopBar(
                 title = heading,
                 subtitle = subtitle,
                 isGroup = directId == null,
+                photo = if (directId != null) members.firstOrNull { it.uid != identity.uid && it.uid in directId.split('~') }?.photo else null,
                 busy = manageTask.busy,
                 back = back,
                 openInfo = openInfo,
@@ -288,7 +289,7 @@ private fun ChatThread(
             LazyColumn(
                 Modifier.weight(1f).widthIn(max = 800.dp).fillMaxWidth(),
                 reverseLayout = true,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
             ) {
                 items(visible.asReversed().withIndex().toList(), key = { "msg-${it.value.id}" }) { indexed ->
                     val reverseIndex = indexed.index
@@ -316,6 +317,7 @@ private fun ChatThread(
                         SafeMessageRow(
                             message = message,
                             sender = senderName,
+                            senderPhoto = members.firstOrNull { it.uid == message.sender }?.photo,
                             own = own,
                             isGroup = directId == null,
                             showSenderName = directId == null && !own && isFirstInRun && !message.unsent,
@@ -327,6 +329,7 @@ private fun ChatThread(
                             resolveSender = { uid -> if (uid == identity.uid) "You" else names[uid] ?: "Project member" },
                             isReplyTargetUnsent = { id -> allLoaded.firstOrNull { it.id == id }?.unsent == true },
                             onLongPress = { if (!message.unsent && !manageTask.busy) selectedMessage = message },
+                            onSwipeReply = { if (!manageTask.busy) replyingTo = message },
                         )
                     }
                 }
@@ -362,10 +365,10 @@ private fun ChatThread(
                 val typingLabel = formatTypingLabel(typers, directId == null) { uid -> names[uid] ?: "Someone" }
                 TypingIndicatorBubble(typingLabel)
             }
-            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(
-                        Modifier.widthIn(max = 800.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        Modifier.widthIn(max = 800.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         val failed = failedDraft
@@ -399,8 +402,8 @@ private fun ChatThread(
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 state = composer,
-                                placeholder = { Text("Message") },
-                                modifier = Modifier.weight(1f),
+                                placeholder = { Text(if (directId == null) "Message the team…" else "Write a message…") },
+                                modifier = Modifier.weight(1f).accessibleLabel("Message text"),
                                 lineLimits = TextFieldLineLimits.MultiLine(1, 4),
                                 shape = RoundedCornerShape(24.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -576,307 +579,5 @@ private fun ChatThread(
             },
         )
         null -> Unit
-    }
-}
-
-@Composable
-private fun ThreadTopBar(
-    title: String, subtitle: String, isGroup: Boolean, busy: Boolean,
-    back: () -> Unit, openInfo: () -> Unit, actions: List<MenuAction>,
-) {
-    TopAppBar(
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-        navigationIcon = {
-            IconButton(onClick = back, modifier = Modifier.accessibleLabel("Back")) { TldrIcon(AppIcon.Back) }
-        },
-        title = {
-            Row(
-                Modifier
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable(role = Role.Button, onClickLabel = "Open chat information", onClick = openInfo)
-                    .testTag("open_chat_info")
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ) {
-                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        if (isGroup) TldrIcon(AppIcon.Drafts, Modifier.size(19.dp))
-                        else Text(title.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-                Column(Modifier.weight(1f, fill = false)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
-        actions = { ActionMenu("Chat actions", !busy, actions) },
-    )
-}
-
-@Composable
-private fun DateDividerPill(date: LocalDate) {
-    val zone = remember { ZoneId.systemDefault() }
-    val today = LocalDate.now(zone)
-    val label = when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
-        else -> remember(date) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date) }
-    }
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {
-            Text(label, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun ReplyComposerBanner(author: String, preview: String, dismiss: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp, end = 4.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(Modifier.width(3.dp).height(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Replying to $author", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(preview.trim().replace('\n', ' '), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            IconButton(onClick = dismiss, modifier = Modifier.accessibleLabel("Cancel reply")) {
-                Text("×", style = MaterialTheme.typography.titleLarge)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TypingIndicatorBubble(label: String) {
-    val transition = rememberInfiniteTransition(label = "typing-dots")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
-        label = "typing-phase",
-    )
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        ) {
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(3) { index ->
-                    val wave = sin(phase - index * 0.9f)
-                    val offsetY = -wave * 2.5f
-                    val alpha = 0.45f + 0.55f * ((wave + 1f) / 2f)
-                    Box(
-                        Modifier
-                            .offset(y = offsetY.dp)
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = alpha)),
-                    )
-                }
-            }
-        }
-        if (label.isNotBlank()) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/**
- * Renders one OliveBranch-style message bubble with reply quote, unsent state, and delivery/read receipts.
- */
-@Composable
-private fun SafeMessageRow(
-    message: ChatMessage, sender: String, own: Boolean, isGroup: Boolean,
-    showSenderName: Boolean, showAvatar: Boolean, isLastInRun: Boolean,
-    receipt: MessageReceipt?, showReceiptLabel: Boolean, receiptLabel: String,
-    resolveSender: (String) -> String, isReplyTargetUnsent: (String) -> Boolean,
-    onLongPress: () -> Unit,
-) {
-    val timeFormatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()) }
-    val stamp = if (message.pending) "Sending…" else message.time?.let(timeFormatter::format)
-    val bubbleShape = RoundedCornerShape(
-        topStart = 20.dp,
-        topEnd = 20.dp,
-        bottomStart = if (!own && isLastInRun) 6.dp else 20.dp,
-        bottomEnd = if (own && isLastInRun) 6.dp else 20.dp,
-    )
-
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = if (own) Arrangement.End else Arrangement.Start,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            if (isGroup && !own) {
-                if (showAvatar) {
-                    Surface(
-                        Modifier.padding(end = 8.dp).size(28.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(sender.trim().take(1).uppercase(), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                } else {
-                    Spacer(Modifier.width(36.dp))
-                }
-            }
-            BoxWithConstraints(
-                Modifier.weight(1f, fill = false),
-                contentAlignment = if (own) Alignment.CenterEnd else Alignment.CenterStart,
-            ) {
-                val bubbleMax = minOf(520.dp, maxWidth * 0.84f)
-                if (message.unsent) {
-                    Surface(
-                        Modifier.widthIn(max = bubbleMax),
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                    ) {
-                        Text(
-                            "Message unsent",
-                            Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontStyle = FontStyle.Italic,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    val container = if (own) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                    val content = if (own) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                    val border = if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    Surface(
-                        Modifier.widthIn(max = bubbleMax).clip(bubbleShape)
-                            .combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = "Message actions"),
-                        shape = bubbleShape,
-                        color = container,
-                        contentColor = content,
-                        border = BorderStroke(1.dp, border),
-                    ) {
-                        Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (showSenderName) {
-                                Text(sender, style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                            }
-                            message.replyTo?.let { reply ->
-                                val replySender = resolveSender(reply.sender)
-                                val previewText = if (isReplyTargetUnsent(reply.messageId)) "Original message unsent" else reply.preview
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                                    contentColor = MaterialTheme.colorScheme.onSurface,
-                                ) {
-                                    Row(
-                                        Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Box(Modifier.width(3.dp).height(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                            Text(replySender, style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(previewText, style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                }
-                            }
-                            Text(message.body, style = MaterialTheme.typography.bodyLarge)
-                            if (stamp != null || receipt != null) {
-                                Row(
-                                    Modifier.align(Alignment.End),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    if (stamp != null) {
-                                        Text(
-                                            stamp,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (own) content.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    if (receipt != null) {
-                                        AnimatedContent(
-                                            targetState = receipt,
-                                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-                                            label = "receipt-icon",
-                                        ) { current ->
-                                            when (current) {
-                                                MessageReceipt.Sending -> Unit
-                                                MessageReceipt.Sent -> CompositionLocalProvider(
-                                                    LocalContentColor provides content.copy(alpha = 0.7f),
-                                                ) { TldrIcon(AppIcon.Check, Modifier.size(14.dp)) }
-                                                is MessageReceipt.ReadSome, is MessageReceipt.ReadAll -> CompositionLocalProvider(
-                                                    LocalContentColor provides MaterialTheme.colorScheme.primary,
-                                                ) { TldrIcon(AppIcon.DoubleCheck, Modifier.size(15.dp)) }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (own && showReceiptLabel && receiptLabel.isNotBlank()) {
-            Box(Modifier.fillMaxWidth().padding(top = 3.dp, end = 4.dp), contentAlignment = Alignment.CenterEnd) {
-                AnimatedContent(
-                    targetState = receiptLabel,
-                    transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
-                    label = "receipt-label",
-                ) { text ->
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (receipt is MessageReceipt.ReadSome || receipt is MessageReceipt.ReadAll) {
-                            MaterialTheme.colorScheme.primary
-                        } else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
     }
 }

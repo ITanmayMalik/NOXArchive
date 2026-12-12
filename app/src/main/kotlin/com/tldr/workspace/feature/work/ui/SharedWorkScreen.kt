@@ -118,7 +118,7 @@ private fun SharedWorkBoard(chat: ChatRepository, identity: ChatIdentity, link: 
         ) {
             item {
                 ActionHeading("Shared work", link.title) {
-                    Button({ creatingIssue = WorkType.Task }, enabled = !task.busy) { Text("Add task") }
+                    Button({ creatingIssue = WorkType.Task }, enabled = !task.busy) { Text("Add work item") }
                     ActionMenu("Shared work actions", !task.busy, buildList {
                         add(MenuAction("New sprint") { creatingSprint = true })
                         add(MenuAction("Report bug") { creatingIssue = WorkType.Bug })
@@ -186,7 +186,7 @@ private fun SharedWorkBoard(chat: ChatRepository, identity: ChatIdentity, link: 
     }
     if (selected != null && removal == null && !estimatingIssue) SharedIssueSheet(
         selected, sprintRecords, roster, rosterMessage, { retry++ }, identity.uid, task, { issueId = null },
-        label(if (selected.type == WorkType.Bug) "bug report" else "task"),
+        label(if (selected.type == WorkType.Bug) "bug report" else "work item"),
         destructive = link.owner,
         move = { move(selected.id, it) },
         assign = { destination ->
@@ -202,7 +202,7 @@ private fun SharedWorkBoard(chat: ChatRepository, identity: ChatIdentity, link: 
         setCompletedOn = { date ->
             task.run("Could not update the completion date.") { repository.setCompletedOn(link.id, selected.id, date) }
         },
-        remove = { removal = Removal(if (selected.type == WorkType.Bug) "bug report" else "task", selected.title, selected.id) },
+        remove = { removal = Removal(if (selected.type == WorkType.Bug) "bug report" else "work item", selected.title, selected.id) },
     )
     if (selected != null && estimatingIssue) {
         StoryPointsDialog(selected.storyPoints, task.busy, { estimatingIssue = false }, task.error) { points ->

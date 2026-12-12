@@ -1,0 +1,66 @@
+/* WCAG 2.1 AA: readable solid content, strong control boundaries and visible keyboard focus. */
+:root { --control-border:#737d89; --error:#a82222; }
+:root[data-theme="dark"] { --control-border:#8c8f97; --error:#ffb4ab; }
+body { background-image:none; }
+body .topbar { background:var(--glass-fill); }
+:root:not([data-material="solid"]) body .topbar { background:var(--glass-fill); }
+body #main-nav a[aria-current="page"] { background:var(--accent-soft); }
+body .plan-card.plan-recommended { background:var(--surface); }
+body :is(.panel,.project-card,.project-workspace-panel,.summary-strip,.jira-issue-card) { background:var(--surface); }
+body :is(.button.secondary,.icon-button,.global-search,.search-field),
+body .project-work-search .search-field,
+body :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { border-color:var(--control-border); }
+body .search-field input,body .search-field input:focus { border:0; }
+body:is([data-view="work"],[data-view="project"]) :is(.jira-inline-status,.project-task-sprint,.task-assignee-select) { border-color:var(--control-border); }
+body .search-field:focus-within { outline:2px solid var(--focus); outline-offset:2px; }
+body :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible,
+body[data-view="note"] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+body .search-field input:focus-visible { outline:none; }
+body :is(button,a,input,select,textarea,summary,[tabindex]) { scroll-margin-block:100px 120px; }
+body .skip { z-index:1000; }
+body .skip:focus-visible { background:var(--surface); color:var(--accent); padding:12px 18px; border:2px solid var(--focus); }
+.field-error { display:block; margin:6px 0; font-size:13px; line-height:1.5; color:var(--error); }
+body [aria-invalid="true"] { border-color:var(--error); }
+body .toast-dismiss { display:inline-grid; place-items:center; min-width:36px; min-height:40px; padding:4px; }
+body :is(#toast,.work-bulk-actions) { max-height:calc(100dvh - 100px); overflow:auto; }
+body #toast:not(.visible) { visibility:hidden; }
+body .task-sort-indicator { opacity:1; }
+body .task-sort-button { min-height:36px; }
+body .doc-menu summary,body .doc-tool,body .item-star { min-height:36px; }
+body .doc-toolbar { overflow:visible; }
+body .doc-more-panel { max-height:60dvh; overflow:auto; }
+body .task-estimate { color:var(--ink); }
+body:is([data-view="work"],[data-view="project"]) :is(.jira-inline-status,.project-task-sprint,.task-assignee-select) { height:auto; line-height:1.5; }
+/* Relative table dimensions expand with user text sizing instead of overlapping columns. */
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table { min-width:64em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) { min-width:86em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):first-child { width:4em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):nth-child(2) { width:6em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):nth-child(3) { width:8em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table th:nth-child(5) { width:15em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table th:nth-last-child(2) { width:17em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) th:nth-child(6) { width:16em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):last-child { width:8em; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(.jira-inline-status,.project-task-sprint) { min-width:0; width:100%; max-width:none; }
+body .project-title-row h1,body .page-heading h1 { overflow-wrap:anywhere; }
+body .project-heading-actions,body .project-title-row { min-width:0; }
+body button:disabled,body .button:disabled { opacity:1; color:var(--muted); background:var(--wash); border-color:var(--border); cursor:not-allowed; }
+body .project-mark { border:1px solid transparent; }
+body:is([data-view="work"],[data-view="project"]) .jira-type { width:1.4em; height:1.4em; min-width:1.4em; min-height:1.4em; }
+body .account-theme-preview { border:1px solid var(--control-border); }
+@media(max-width:600px) {
+  body input,body textarea,body select { font-size:16px; }
+  body .work-bulk-actions { left:8px; right:8px; bottom:calc(74px + env(safe-area-inset-bottom,0px)); justify-content:flex-start; max-height:45dvh; }
+  body .work-bulk-actions .bulk-action-options { flex-basis:100%; }
+  body .work-bulk-actions :is(.button,select,input) { min-height:44px; }
+  body dialog { max-height:calc(100dvh - 24px); overflow:auto; }
+  body .billing-floating-bar { position:relative; top:auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *,*::before,*::after { scroll-behavior:auto!important; }
+}
+@media(forced-colors:active) {
+  body :is(.button.secondary,.icon-button,.global-search,.search-field,input,select,textarea) { border-color:ButtonText; }
+  body :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline-color:Highlight; }
+}

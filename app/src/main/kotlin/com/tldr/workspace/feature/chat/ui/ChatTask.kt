@@ -28,7 +28,7 @@ internal class ChatTask(private val scope: CoroutineScope) {
                 action()
             } catch (cause: Exception) {
                 if (cause is CancellationException) throw cause
-                error = failure
+                error = if (cause is IllegalArgumentException) cause.message?.take(240) ?: failure else failure
             } finally {
                 busy = false
             }

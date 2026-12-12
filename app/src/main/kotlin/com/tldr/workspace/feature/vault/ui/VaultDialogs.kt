@@ -163,7 +163,7 @@ internal fun TransferDialog(
         title = { Text("Receive encrypted secret") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Receive one secret shared using Bulletin’s Share encrypted action. Paste its encrypted text and enter the transfer password from the sender. It will be added to ${environment.label}.")
+                Text("Receive one secret shared using NOX Archive’s Share encrypted action. Paste its encrypted text and enter the transfer password from the sender. It will be added to ${environment.label}.")
                 OutlinedTextField(
                     state = ciphertext, enabled = !busy, modifier = Modifier.fillMaxWidth(),
                     label = { Text("Encrypted text") }, lineLimits = TextFieldLineLimits.MultiLine(2, 4),

@@ -1,0 +1,59 @@
+/* NOX Archive identity: purposeful green, quiet materials and compact editorial branding. */
+/* Logos are used as supplied: no recolouring, radius, shadow or effects. */
+.brand { top: 8px; height: 40px; }
+.brand img { border-radius: 0; box-shadow: none; }
+.brand img.brand-logo { width: auto; height: 40px; }
+.brand img.brand-icon { display: none; width: 32px; height: 32px; }
+@media (max-width: 480px) {
+  .brand img.brand-logo, :root[data-theme="dark"] .brand img.brand-logo { display: none; }
+  .brand img.brand-icon { display: block; }
+}
+.account-tabs-foot { font-size: 11px; letter-spacing: .3px; }
+.nox-auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.nox-auth-brand img { border-radius: 0; }
+.nox-auth-brand strong { display: block; color: var(--ink); font-size: 16px; letter-spacing: -.2px; }
+.nox-auth-brand span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.nox-parent { color: var(--muted); font-size: 11px; letter-spacing: .06em; }
+.nox-first-workspace { max-width: 860px; padding: 28px; border: 1px solid var(--border); border-radius: 24px; background: var(--glass-raised); box-shadow: none; }
+.nox-start-heading { display: flex; align-items: center; gap: 16px; }
+.nox-start-heading img { border-radius: 0; flex-shrink: 0; }
+.nox-start-heading h2 { margin: 4px 0; font-size: 20px; letter-spacing: -.4px; }
+.nox-start-heading p:not(.nox-parent), .nox-start-features p { color: var(--muted); font-size: 14px; }
+.nox-start-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; margin: 28px 0; padding-block: 22px; border-block: 1px solid var(--border); }
+.nox-start-features svg { display: block; color: var(--accent); margin-bottom: 10px; }
+.nox-start-features strong { font-size: 14px; }
+.nox-start-features p { margin-top: 4px; }
+.nox-start-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+body[data-view="home"] .page-heading h1 { font-size: clamp(22px, 2.2vw, 30px); letter-spacing: -.8px; }
+body[data-view="home"] .page-heading .eyebrow { margin-bottom: 8px; }
+body[data-view="home"] .page-heading { margin-bottom: 20px; }
+:root body[data-view] .global-search { border-radius: 14px; }
+:root body[data-view] .global-search:hover { border-color: var(--accent); }
+@media (min-width: 761px) {
+  .brand { gap: 9px; }
+}
+@media (max-width: 760px) {
+  .nox-auth-brand { margin-bottom: 14px; }
+  .nox-first-workspace { padding: 20px; }
+  .nox-start-heading { align-items: flex-start; gap: 12px; }
+  .nox-start-heading h2 { font-size: 18px; }
+  .nox-start-features { grid-template-columns: 1fr; gap: 18px; margin: 20px 0; padding-block: 20px; }
+  .nox-start-features > div { display: grid; grid-template-columns: 22px 1fr; column-gap: 12px; }
+  .nox-start-features svg { grid-row: span 2; margin-top: 2px; }
+}
+@media (forced-colors: active) {
+  .brand img { outline: 1px solid CanvasText; box-shadow: none; }
+  .nox-first-workspace { background: Canvas; box-shadow: none; }
+}
+
+/* Card pattern: a quiet, faded corner on hero and empty states only; it never sits behind body text. */
+.nox-first-workspace, .empty-state { position: relative; isolation: isolate; }
+.nox-first-workspace::before, .empty-state::before {
+  content: ""; position: absolute; top: 0; right: 0; z-index: -1; pointer-events: none;
+  width: min(300px, 45%); height: 96px; border-top-right-radius: inherit; opacity: .8;
+  background: url("./brand/pattern-cards-light.svg") right top / 300px auto no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse at top right, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at top right, #000 20%, transparent 75%);
+}
+:root[data-theme="dark"] :is(.nox-first-workspace, .empty-state)::before { background-image: url("./brand/pattern-cards-dark.svg"); }
+@media (prefers-contrast: more), (forced-colors: active) { .nox-first-workspace::before, .empty-state::before { display: none; } }

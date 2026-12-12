@@ -21,6 +21,6 @@ internal fun JSONObject.toProject(): Project {
     return Project(
         value("id"), value("name"), readNotes(), tasks, readSprints(tasks), readConversations(),
         value("vault").isNotEmpty(), readWorkActivity(), optBoolean("demo") || value("id") == DEMO_ID,
-        revision,
+        revision, value("kind").ifBlank { "project" }, value("calendarEndpoint"),
     )
 }

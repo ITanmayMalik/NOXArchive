@@ -10,9 +10,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
@@ -22,14 +24,14 @@ internal val workspaceTypography = Typography(
     displayLarge = defaults.displayLarge.balanced(),
     displayMedium = defaults.displayMedium.balanced(),
     displaySmall = defaults.displaySmall.balanced(),
-    headlineLarge = defaults.headlineLarge.balanced(),
-    headlineMedium = defaults.headlineMedium.balanced(),
-    headlineSmall = defaults.headlineSmall.balanced(),
+    headlineLarge = defaults.headlineLarge.balanced().copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
+    headlineMedium = defaults.headlineMedium.balanced().copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp),
+    headlineSmall = defaults.headlineSmall.balanced().copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
     titleLarge = defaults.titleLarge.balanced(),
     titleMedium = defaults.titleMedium.balanced(),
     titleSmall = defaults.titleSmall.balanced(),
-    bodyLarge = defaults.bodyLarge.tabular(),
-    bodyMedium = defaults.bodyMedium.tabular(),
+    bodyLarge = defaults.bodyLarge.tabular().copy(lineHeight = 26.sp),
+    bodyMedium = defaults.bodyMedium.tabular().copy(lineHeight = 22.sp),
     bodySmall = defaults.bodySmall.tabular(),
     labelLarge = defaults.labelLarge.tabular(),
     labelMedium = defaults.labelMedium.tabular(),

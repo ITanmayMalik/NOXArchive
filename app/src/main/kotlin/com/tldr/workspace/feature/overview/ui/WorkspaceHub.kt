@@ -12,23 +12,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.tldr.workspace.core.design.ActionMenu
 import com.tldr.workspace.core.design.AppIcon
 import com.tldr.workspace.core.design.EmptyPanel
 import com.tldr.workspace.core.design.EntryCard
-import com.tldr.workspace.core.design.MenuAction
 import com.tldr.workspace.core.design.TldrIcon
 import com.tldr.workspace.core.design.WorkspaceSearchField
 import com.tldr.workspace.core.design.accessibleLabel
 import com.tldr.workspace.core.design.headingLabel
-import com.tldr.workspace.core.workspace.Workspace
 import com.tldr.workspace.data.WorkStatus
 import com.tldr.workspace.feature.projects.data.Project
-import com.tldr.workspace.feature.work.data.Sprint
 import com.tldr.workspace.feature.work.data.WorkActivity
 import com.tldr.workspace.feature.work.data.WorkItem
 import com.tldr.workspace.feature.work.data.issueKey
@@ -89,42 +84,23 @@ internal fun WorkspaceHub(
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 880.dp).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(if (tab == HubTab.Work) 6.dp else 12.dp)) {
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (tab == HubTab.Work) 8.dp else 16.dp)) {
             when (tab) {
                 HubTab.Home -> {
                     item {
-                        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("Your workspace", Modifier.headingLabel(), style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.SemiBold)
-                                    if (projects.isNotEmpty()) {
-                                        Text(
-                                            "${projects.size} ${if (projects.size == 1) "project" else "projects"} · $openCount open",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
-                                    }
-                                }
-                                HubSearch(query, onAccent = true)
-                            }
-                        }
+                        WorkspaceWelcome(actor, projects.size, openCount, assignments.size, showAllWork)
+                    }
+                    item {
+                        HubSearch(query)
                     }
                     if (search.isNotBlank()) {
                         val matches = issues.filter { it.issue.matchesIssueQuery(search, it.project.issuePrefix()) }
                         val projectMatches = projects.filter { it.title.contains(search, ignoreCase = true) }
                         items(projectMatches, key = { "project-${it.id}" }) { project ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f)) {
-                                    EntryCard(project.title, "${project.notes.size} notes · ${project.tasks.size} issues", AppIcon.Projects,
-                                        longPress = { projectActions(project.id) }) {
-                                        openProject(project.id, null)
-                                    }
-                                }
-                                ActionMenu("Actions for ${project.title}", true, listOf(
-                                    MenuAction("Open board") { openProject(project.id, WorkView.Board) },
-                                ))
+                            EntryCard(project.title, "${project.notes.size} notes · ${project.tasks.size} work items", AppIcon.Projects,
+                                longPress = { projectActions(project.id) }) {
+                                openProject(project.id, null)
                             }
                         }
                         items(matches, key = { "issue-${it.project.id}-${it.issue.id}" }) { HubIssue(it, pick) }
@@ -140,7 +116,7 @@ internal fun WorkspaceHub(
                             EmptyPanel("No projects yet", "Open the demo or create a project.", "Browse projects", showProjects)
                         }
                         items(projectOrder.take(4), key = { it.id }) { project ->
-                            EntryCard(project.title, "${project.notes.size} notes · ${project.tasks.size} issues", AppIcon.Projects,
+                            EntryCard(project.title, "${project.notes.size} notes · ${project.tasks.size} work items", AppIcon.Projects,
                                 longPress = { projectActions(project.id) }) {
                                 openProject(project.id, null)
                             }
@@ -194,7 +170,7 @@ internal fun WorkspaceHub(
                         }
                     }
                 }
-                HubTab.Projects, HubTab.Chats -> Unit
+                HubTab.Projects, HubTab.Chats, HubTab.Docs -> Unit
             }
         }
     }
@@ -205,13 +181,7 @@ internal fun WorkspaceHub(
  * @param query Search text and selection.
  */
 @Composable
-private fun HubSearch(query: TextFieldState, onAccent: Boolean = false) {
-    WorkspaceSearchField(
-        query,
-        "Search",
-        containerColor = if (onAccent) MaterialTheme.colorScheme.surface else Color.Unspecified,
-    )
-}
+private fun HubSearch(query: TextFieldState) { WorkspaceSearchField(query, "Search") }
 
 /**
  * Displays an issue with its project context.
@@ -233,10 +203,10 @@ private fun HubEvent(item: ProjectEvent, open: (ProjectIssue) -> Unit) {
     val event = item.event
     val issue = item.item.issue
     val project = item.item.project
-    Card(onClick = { open(item.item) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Card(onClick = { open(item.item) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             WorkIndicators(event.status ?: issue.status, issue.type)
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("${event.actor} ${event.action}", style = MaterialTheme.typography.bodyMedium)
                 Text("${issue.issueKey(project.issuePrefix())} · ${issue.title}",
                     style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -255,7 +225,7 @@ private fun HubEvent(item: ProjectEvent, open: (ProjectIssue) -> Unit) {
  */
 @Composable
 private fun HubHeading(title: String, action: String? = null, open: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).headingLabel(), style = MaterialTheme.typography.titleMedium)
         if (action != null) TextButton(onClick = open) { Text(action) }
     }
@@ -271,17 +241,16 @@ private fun HubHeading(title: String, action: String? = null, open: () -> Unit =
 @Composable
 internal fun WorkListRow(issue: WorkItem, key: String, context: String, open: () -> Unit) {
     Card(onClick = open, shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             WorkIndicators(issue.status, issue.type)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(issue.title, style = MaterialTheme.typography.titleSmall, overflow = TextOverflow.Ellipsis, maxLines = 2)
                 Text(listOfNotNull(key, context.takeIf(String::isNotBlank), issue.storyPoints?.let { "$it pts" }).joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, overflow = TextOverflow.Ellipsis, maxLines = 1)
             }
-            TldrIcon(AppIcon.Arrow)
         }
     }
 }
@@ -308,13 +277,13 @@ internal fun StatusBreakdown(title: String, issues: List<WorkItem>) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, Modifier.headingLabel(), style = MaterialTheme.typography.titleMedium)
-            Text("${issues.size} issues · ${counts[WorkStatus.Done] ?: 0} done",
+            Text("${issues.size} work items · ${counts[WorkStatus.Done] ?: 0} done",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             WorkStatus.entries.forEach { status ->
                 val count = counts[status] ?: 0
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(status.storedValue, style = MaterialTheme.typography.labelLarge)
-                    Text(count.toString(), style = MaterialTheme.typography.labelLarge)
+                    Text(count.toString(), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
                 }
                 LinearProgressIndicator(
                     progress = { count.toFloat() / issues.size.coerceAtLeast(1) },

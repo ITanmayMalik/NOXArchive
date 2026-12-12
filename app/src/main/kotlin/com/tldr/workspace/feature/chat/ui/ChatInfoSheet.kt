@@ -1,5 +1,7 @@
 package com.tldr.workspace.feature.chat.ui
 
+import com.tldr.workspace.feature.account.ui.ProfileAvatar
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -86,35 +88,37 @@ private data class ChatInfoPalette(
 @Composable
 private fun rememberChatInfoPalette(): ChatInfoPalette {
     val scheme = MaterialTheme.colorScheme
-    val isDark = scheme.surface.luminance() < 0.45f
-    return if (isDark) {
-        ChatInfoPalette(
-            sheetBackground = scheme.surface,
-            cardBackground = scheme.surfaceContainer,
-            onSurface = scheme.onSurface,
-            accent = scheme.primary,
-            onAccent = scheme.onPrimary,
-            muted = scheme.onSurfaceVariant,
-            border = scheme.outlineVariant,
-            danger = scheme.error,
-        )
-    } else {
-        ChatInfoPalette(
-            sheetBackground = Color(0xFFF8F7F1),
-            cardBackground = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF202319),
-            accent = Color(0xFF354E2C),
-            onAccent = Color.White,
-            muted = Color(0xFF39492D),
-            border = Color(0xFF75816A),
-            danger = Color(0xFF9D3E37),
-        )
-    }
+    return ChatInfoPalette(
+        sheetBackground = scheme.surface,
+        cardBackground = scheme.surfaceContainer,
+        onSurface = scheme.onSurface,
+        accent = scheme.primary,
+        onAccent = scheme.onPrimary,
+        muted = scheme.onSurfaceVariant,
+        border = scheme.outlineVariant,
+        danger = scheme.error,
+    )
 }
 
 /**
- * Displays the OliveBranch-style in-window Chat Info overlay with participant management,
+ * Displays the adaptive in-window conversation information overlay with participant management,
  * inline teammate invitation, and project/chat tools.
+ * @param visible Whether the overlay is open.
+ * @param link Authorized project membership.
+ * @param directId Private conversation identifier, or null for a group.
+ * @param title Conversation name.
+ * @param identity Signed-in member.
+ * @param members Current authorized participant roster.
+ * @param membersLoading Whether the roster is loading.
+ * @param isArchived Whether this account archived the thread.
+ * @param task Conversation management state.
+ * @param repository Authorized chat transport.
+ * @param openWork Opens the project board.
+ * @param showDrafts Opens local saved drafts when available.
+ * @param onToggleArchive Updates this account's archive setting.
+ * @param onDeleteForMe Clears conversation history for this account.
+ * @param onLeaveChat Revokes this account's membership.
+ * @param dismiss Closes the overlay.
  */
 @Composable
 internal fun ChatInfoSheet(
@@ -420,15 +424,19 @@ private fun ChatInfoDetailsList(
     ) {
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(
-                    Modifier.size(72.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    color = palette.accent,
-                    contentColor = palette.onAccent,
-                    shadowElevation = 5.dp,
-                ) {
-                    Box(Modifier.padding(20.dp), contentAlignment = Alignment.Center) {
-                        TldrIcon(if (directId == null) AppIcon.Group else AppIcon.Account, Modifier.size(32.dp))
+                if (directId != null) ProfileAvatar(title,
+                    members.firstOrNull { it.uid != identity.uid && it.uid in directId.split('~') }?.photo, size = 72.dp)
+                else {
+                    Surface(
+                        Modifier.size(72.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = palette.accent,
+                        contentColor = palette.onAccent,
+                        shadowElevation = 5.dp,
+                    ) {
+                        Box(Modifier.padding(20.dp), contentAlignment = Alignment.Center) {
+                            TldrIcon(AppIcon.Group, Modifier.size(32.dp))
+                        }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -463,20 +471,7 @@ private fun ChatInfoDetailsList(
                         supportingColor = palette.muted),
                     supportingContent = roleLabel?.let { { Text(it) } },
                     leadingContent = {
-                        Surface(
-                            Modifier.size(42.dp),
-                            shape = CircleShape,
-                            color = palette.accent.copy(alpha = 0.14f),
-                            contentColor = palette.accent,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    member.name.trim().take(1).uppercase().ifEmpty { "?" },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
+                        ProfileAvatar(member.name, member.photo, size = 42.dp)
                     },
                     trailingContent = if (link.owner && !member.owner && member.uid != identity.uid) {
                         {
@@ -610,7 +605,7 @@ private fun InlineInviteView(
     ) {
         if (generated == null) {
             Text(
-                "Enter your teammate's Bulletin sign-in email. They can join the project chat and shared work with this single-use invite.",
+                "Enter your teammate's NOX Archive sign-in email. They can join the project chat and shared work with this single-use invite.",
                 color = palette.muted,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -684,7 +679,7 @@ private fun InlineInviteView(
             OutlinedButton(
                 onClick = {
                     context.getSystemService(ClipboardManager::class.java)
-                        ?.setPrimaryClip(ClipData.newPlainText("Bulletin invite", generated))
+                        ?.setPrimaryClip(ClipData.newPlainText("NOX Archive invite", generated))
                     copied = true
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -696,7 +691,7 @@ private fun InlineInviteView(
                 onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "Join my project in Bulletin. ${inviteLink(generated)}")
+                        putExtra(Intent.EXTRA_TEXT, "Join my project in NOX Archive. ${inviteLink(generated)}")
                     }
                     shareFailed = runCatching { context.startActivity(Intent.createChooser(send, null)) }.isFailure
                 },

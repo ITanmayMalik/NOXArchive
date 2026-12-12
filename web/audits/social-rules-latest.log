@@ -1,0 +1,21 @@
+i  emulators: Starting emulators: firestore
+i  emulators: Detected demo project ID "demo-bulletin-social", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  firestore: Firestore Emulator logging to firestore-debug.log
++  firestore: Firestore Emulator was started in standard edition.
++  firestore: Firestore Emulator UI websocket is running on 9150.
+i  Running script: node scripts/social-rules-check.mjs
+[2026-12-07T18:21:04.482Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x21f5a1ca error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L319:24 for 'update' @ L319, false for 'update' @ L319
+[2026-12-07T18:21:04.512Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x21f5a1cb error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L387:26 for 'create' @ L387, evaluation error at L396:26 for 'create' @ L396, evaluation error at L398:26 for 'update' @ L398, false for 'create' @ L387, false for 'create' @ L396
+[2026-12-07T18:21:05.210Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x21f5a1e1 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L296:32 for 'update' @ L296, false for 'update' @ L296
+[2026-12-07T18:21:05.218Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x21f5a1e6 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L333:24 for 'create' @ L333, Null value error. for 'create' @ L333
+PASS: username lookup, DM consent, private messages, independent groups, cancellation and outsider denial
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  firestore: Stopping Firestore Emulator
+!  Firestore Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

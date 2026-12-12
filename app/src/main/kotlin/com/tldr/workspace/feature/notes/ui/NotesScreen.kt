@@ -124,6 +124,9 @@ internal fun NotesPage(project: Project, actions: AppActions, model: WorkspaceMo
                         actions.importFiles(project.id)
                     }))
                 }
+                if (folder.isEmpty()) Text("Ideas, decisions, and everything worth keeping.",
+                    Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (folder.isNotEmpty() && text.isEmpty()) TextButton(onClick = browseParent) {
                     TldrIcon(AppIcon.Back)
                     Text("Parent folder", Modifier.padding(start = 8.dp))
@@ -148,13 +151,10 @@ internal fun NotesPage(project: Project, actions: AppActions, model: WorkspaceMo
                 else -> items(relevant, key = Note::id) { note ->
                     val preview = remember(note.body) { notePreview(note.body) }
                         .trimStart('#', ' ').take(120)
-                    val detail = listOfNotNull(
-                        note.attribution(),
-                        note.folderPath.takeIf { text.isNotEmpty() && it.isNotEmpty() },
-                        if (note.usesWriterName) null else preview.ifBlank { "Empty note" },
-                    ).joinToString(" · ")
                     val label = if (note.usesWriterName) preview.ifBlank { "Empty note" } else note.title
-                    EntryCard(label, detail, AppIcon.Notes, longPress = { if (!busy && !sharing) menu = "note:${note.id}" }) {
+                    NoteDocumentRow(label, if (note.usesWriterName) null else preview, note.attribution(),
+                        note.folderPath.takeIf { text.isNotEmpty() && it.isNotEmpty() }, note.comments.count { !it.resolved },
+                        enabled = !busy, actions = { if (!busy && !sharing) menu = "note:${note.id}" }) {
                         if (!busy) actions.open(NoteRoute(project.id, note.id))
                     }
                 }
@@ -283,7 +283,7 @@ internal fun NotePage(
                 if (note.usesWriterName) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            note.attribution(), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                            note.attribution(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         TextButton(onClick = edit, enabled = !saving) { Text("Edit note") }
@@ -303,7 +303,7 @@ internal fun NotePage(
             item {
                 Box(
                     Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)
-                        .height(2.5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                        .height(1.dp).background(MaterialTheme.colorScheme.outlineVariant)
                 )
             }
             item {

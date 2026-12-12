@@ -38,6 +38,17 @@ internal class Transaction(private val projects: JSONArray) {
         projects.removeItem(id)
     }
 
+    /**
+     * Renames a project in this account's workspace.
+     * @param id Stable project ID.
+     * @param name New title, trimmed and limited to 80 characters.
+     */
+    fun renameProject(id: String, name: String) {
+        val title = name.trim()
+        require(title.isNotEmpty() && title.length <= 80) { "Enter a project name of 1–80 characters." }
+        project(id).put("name", title)
+    }
+
     /** @return The existing sample project's ID, including the original sample format. */
     fun demoId(): String? = projects.objects().firstOrNull {
         it.optBoolean("demo") || it.value("id") == com.tldr.workspace.feature.projects.data.DEMO_ID

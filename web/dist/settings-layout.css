@@ -1,0 +1,581 @@
+/* Compact, independently scrolling settings preserve the navigation and primary actions. */
+.account-settings-dialog .surface-setting > label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.account-settings-dialog .surface-setting > label > span {
+  flex: 1;
+  min-width: 0;
+}
+.account-settings-dialog .surface-setting input#surface-glass {
+  appearance: none;
+  position: relative;
+  display: block;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.account-settings-dialog .surface-setting input#surface-glass::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--muted);
+  border-radius: 50%;
+  transition: transform 150ms ease;
+}
+.account-settings-dialog .surface-setting input#surface-glass:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.account-settings-dialog .surface-setting input#surface-glass:checked::after {
+  transform: translateX(16px);
+  background: var(--on-accent);
+}
+.account-settings-dialog .surface-setting p:empty {
+  display: none;
+}
+.account-settings-dialog .account-tabs [aria-selected="true"],
+.account-settings-dialog .account-tabs [aria-selected="true"]:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-settings-dialog .surface-setting input#surface-glass::after {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .account-settings-dialog .surface-setting input#surface-glass {
+    appearance: auto;
+    width: 22px;
+    flex-basis: 22px;
+    background: Canvas;
+  }
+  .account-settings-dialog .surface-setting input#surface-glass::after {
+    display: none;
+  }
+}
+dialog.account-settings-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.account-settings-dialog > .modal-heading {
+  flex-shrink: 0;
+}
+.account-settings-dialog .account-tabs {
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  border-bottom: 0;
+}
+.account-settings-dialog .account-tabs [role="tab"] {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+}
+.account-settings-dialog .account-tabs-foot {
+  display: block;
+}
+.account-settings-dialog #account-profile-form {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.account-profile-field {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.account-settings-dialog .account-form-footer {
+  grid-column: 1 / -1;
+}
+@media (max-width: 650px) {
+  .account-settings-dialog #account-profile-form {
+    grid-template-columns: 1fr;
+  }
+}
+dialog.account-settings-dialog {
+  width: min(820px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 32px));
+  max-height: min(680px, calc(100dvh - 32px));
+  overflow: hidden;
+}
+.account-settings-dialog > .modal-heading {
+  padding: 12px 20px;
+  min-height: 60px;
+}
+.account-settings-dialog .modal-heading h2 {
+  font-size: 17px;
+}
+.account-settings-shell {
+  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+.account-settings-dialog .account-tabs {
+  gap: 3px;
+  padding: 14px 10px;
+  overflow-y: auto;
+}
+.account-settings-dialog .account-tabs [role="tab"] {
+  gap: 9px;
+  padding: 9px 10px;
+  min-height: 40px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.account-settings-dialog .account-tabs [role="tab"] svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.account-settings-dialog .account-tabs-foot {
+  padding: 18px 10px 0;
+  font-size: 11px;
+}
+.account-settings-dialog .account-panel {
+  min-height: 0;
+  padding: 18px 20px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  box-shadow: none;
+}
+.account-settings-dialog .account-panel-heading {
+  margin-bottom: 16px;
+}
+.account-settings-dialog .account-panel-heading h3 {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.account-settings-dialog .account-panel-heading p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.account-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.account-settings-dialog .account-local-badge {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.account-settings-dialog .cloud-account-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  border-radius: 14px;
+  background: var(--wash);
+  box-shadow: none;
+}
+.account-settings-dialog .cloud-account-card .cloud-account-summary {
+  flex: 1 1 210px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cloud-account-summary strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.cloud-account-summary > span,
+.account-settings-dialog .cloud-account-card p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.account-settings-dialog .cloud-account-card .cloud-account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.account-settings-dialog .cloud-account-card .button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.account-settings-dialog .cloud-account-connected .cloud-account-summary {
+  flex-basis: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.cloud-account-connected .cloud-account-summary > strong {
+  grid-column: 1;
+}
+.cloud-account-connected .cloud-account-summary > span {
+  grid-column: 1;
+}
+.cloud-account-connected .cloud-account-summary > p {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  text-align: right;
+}
+.account-settings-dialog .profile-photo-settings {
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 14px;
+  margin: 0 0 14px;
+}
+.account-settings-dialog .profile-photo-preview {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  font-size: 15px;
+}
+.account-settings-dialog .profile-photo-settings > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.account-settings-dialog .profile-photo-settings strong {
+  flex: 1;
+  min-width: 110px;
+  font-size: 12px;
+}
+.account-settings-dialog .profile-photo-settings p {
+  display: none;
+}
+.account-settings-dialog
+  .profile-photo-settings
+  #profile-photo-status:not(:empty) {
+  display: block;
+  flex-basis: 100%;
+}
+.account-settings-dialog .profile-photo-actions {
+  gap: 7px;
+}
+.account-settings-dialog .profile-photo-actions :is(.button, .text-link) {
+  min-height: 36px;
+  padding: 8px 11px;
+  font-size: 11px;
+}
+.account-settings-dialog .profile-photo-settings small {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.account-settings-dialog #account-profile-form {
+  gap: 7px;
+}
+.account-settings-dialog #account-profile-form label {
+  font-size: 12px;
+  gap: 6px;
+}
+.account-settings-dialog #account-profile-form input {
+  min-height: 40px;
+  padding: 9px 11px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.account-settings-dialog #account-profile-form textarea {
+  min-height: 70px;
+  padding: 9px 11px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.account-settings-dialog .account-field-help {
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.account-optional {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 10px;
+}
+.account-settings-dialog .account-bio-help {
+  align-items: baseline;
+  gap: 10px;
+}
+.account-settings-dialog .account-bio-help .account-field-help {
+  margin: 0;
+}
+.account-settings-dialog #account-bio-count {
+  font-size: 11px;
+}
+.account-settings-dialog .account-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 12px 0 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+  gap: 10px;
+}
+.account-settings-dialog .account-form-footer .button {
+  pointer-events: auto;
+  width: auto;
+  margin-left: auto;
+  min-height: 38px;
+  padding: 8px 15px;
+  font-size: 12px;
+}
+.account-settings-dialog .account-form-footer p {
+  font-size: 11px;
+  line-height: 1.5;
+  flex: 0 1 auto;
+  margin-right: auto;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.account-settings-dialog .account-form-footer p:empty { display: none; }
+.account-preference-grid,
+.account-secondary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.account-secondary-grid {
+  margin-top: 16px;
+}
+.account-settings-dialog .account-appearance legend {
+  font-size: 13px;
+}
+.account-settings-dialog .account-appearance > p {
+  font-size: 11px;
+  margin: 4px 0 12px;
+}
+.account-settings-dialog .account-theme-options {
+  gap: 10px;
+  margin-bottom: 0;
+}
+.account-settings-dialog .account-theme-card {
+  padding: 9px;
+  border-radius: 12px;
+}
+.account-settings-dialog .account-theme-preview {
+  min-height: 44px;
+  padding: 8px;
+  gap: 4px;
+  border-left-width: 10px;
+}
+.account-settings-dialog .account-theme-preview i {
+  height: 4px;
+}
+.account-settings-dialog .account-theme-card strong {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.account-settings-dialog .account-theme-card > span:last-child {
+  font-size: 10px;
+  line-height: 1.4;
+}
+.account-settings-dialog .account-theme-card input[type="radio"] {
+  top: 12px;
+  right: 12px;
+  width: 16px;
+  min-height: 16px;
+}
+.account-settings-dialog .surface-setting {
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+}
+.account-settings-dialog .surface-setting strong {
+  font-size: 12px;
+}
+.account-settings-dialog .surface-setting small,
+.account-settings-dialog .surface-setting p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.account-settings-dialog .account-storage-note {
+  margin: 0;
+  padding: 12px;
+  gap: 9px;
+  border-radius: 14px;
+}
+.account-settings-dialog .account-storage-note svg {
+  width: 17px;
+  height: 17px;
+}
+.account-settings-dialog .account-storage-note h4 {
+  font-size: 12px;
+}
+.account-settings-dialog .account-storage-note p {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.account-settings-dialog .app-download-card {
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+}
+.account-settings-dialog .app-download-identity {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.account-settings-dialog .app-download-identity img {
+  width: 28px;
+  height: 28px;
+}
+.account-settings-dialog .app-download-identity h4 {
+  font-size: 12px;
+}
+.account-settings-dialog .app-download-identity p,
+.account-settings-dialog .app-download-size {
+  font-size: 10px;
+  line-height: 1.5;
+}
+.account-settings-dialog .app-download-card .button {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 11px;
+}
+.account-settings-dialog .app-download-card summary {
+  font-size: 11px;
+  padding-top: 8px;
+}
+.account-settings-dialog .plan-usage {
+  gap: 6px;
+  margin-block: 14px;
+  padding: 14px;
+}
+.account-settings-dialog .plan-usage strong {
+  font-size: 17px;
+}
+.account-settings-dialog .plan-usage span,
+.account-settings-dialog #account-panel-plan > p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.account-settings-dialog .drive-settings {
+  padding: 14px;
+  border-radius: 14px;
+}
+.account-settings-dialog .connection-heading {
+  margin-bottom: 12px;
+}
+.account-settings-dialog .connection-actions {
+  margin-block: 12px;
+}
+.account-settings-dialog .connection-privacy {
+  margin-top: 14px;
+}
+@media (max-width: 650px) {
+  dialog.account-settings-dialog {
+    width: calc(100vw - 16px);
+    height: min(680px, calc(100dvh - 16px));
+    max-height: calc(100dvh - 16px);
+  }
+  .account-settings-dialog > .modal-heading {
+    padding: 10px 14px;
+    min-height: 60px;
+  }
+  .account-settings-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: none;
+  }
+  .account-settings-dialog .account-tabs {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    gap: 2px;
+    padding: 5px 8px;
+    overflow: visible;
+  }
+  .account-settings-dialog .account-tabs-foot {
+    display: none;
+  }
+  .account-settings-dialog .account-tabs [role="tab"] {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+  .account-settings-dialog .account-panel {
+    padding: 16px;
+  }
+  .account-settings-dialog .account-panel-heading {
+    margin-bottom: 14px;
+  }
+  .account-settings-dialog .cloud-account-card {
+    padding: 11px;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .account-settings-dialog .cloud-account-card .cloud-account-summary {
+    flex-basis: 100%;
+  }
+  .account-settings-dialog .cloud-account-card .button {
+    min-height: 40px;
+  }
+  .account-settings-dialog .cloud-account-connected .cloud-account-summary {
+    grid-template-columns: 1fr;
+  }
+  .cloud-account-connected .cloud-account-summary > p {
+    grid-column: 1;
+    grid-row: auto;
+    text-align: left;
+  }
+  .account-settings-dialog #account-profile-form :is(input, textarea) {
+    font-size: 16px;
+  }
+  .account-settings-dialog .account-form-footer {
+    margin-inline: 0;
+    margin-bottom: 0;
+    padding-inline: 0;
+    bottom: 0;
+  }
+  .account-settings-dialog .account-form-footer .button {
+    min-height: 44px;
+  }
+  .account-settings-dialog .account-form-footer p:empty {
+    display: none;
+  }
+  .account-settings-dialog .account-form-footer p:not(:empty) {
+    flex-basis: 100%;
+  }
+  .account-preference-grid,
+  .account-secondary-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+@media (hover: none) {
+  .account-settings-dialog .account-tabs [role="tab"],
+  .account-settings-dialog .cloud-account-card .button,
+  .account-settings-dialog .profile-photo-actions :is(.button, .text-link),
+  .account-settings-dialog .app-download-card .button {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .account-settings-dialog .cloud-account-card {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+}

@@ -12,6 +12,11 @@ internal data class Project(
     val workActivity: List<WorkActivity> = emptyList(),
     val demo: Boolean = id == DEMO_ID,
     val vaultRevision: String = "",
+    val kind: String = "project",
+    val calendarEndpoint: String = "",
 )
 
 internal const val DEMO_ID = "demo-apollo"
+
+/** @return Whether the record is personal document storage rather than a shared project. */
+internal fun Project.isPersonalDocuments(): Boolean = id == PERSONAL_DOCUMENTS_ID && kind == "personal-documents"

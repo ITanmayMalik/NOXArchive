@@ -1,0 +1,28 @@
+/* Free fonts, self-hosted so documents look the same everywhere. */
+@font-face { font-family:"Inter"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Inter"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Open Sans"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/open-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Open Sans"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/open-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Roboto"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/roboto-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Roboto"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/roboto-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lato"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/lato-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lato"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/lato-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Merriweather"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/merriweather-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Merriweather"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/merriweather-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lora"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/lora-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lora"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/lora-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Playfair Display"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/playfair-display-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Playfair Display"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/playfair-display-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Source Code Pro"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/source-code-pro-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Source Code Pro"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/source-code-pro-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Caveat"; font-weight:400; font-style:normal; font-display:swap; src:url("fonts/caveat-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Caveat"; font-weight:700; font-style:normal; font-display:swap; src:url("fonts/caveat-latin-700-normal.woff2") format("woff2"); }
+body[data-view="note"] #note-body .doc-font-inter { font-family:"Inter", sans-serif; }
+body[data-view="note"] #note-body .doc-font-opensans { font-family:"Open Sans", sans-serif; }
+body[data-view="note"] #note-body .doc-font-roboto { font-family:"Roboto", sans-serif; }
+body[data-view="note"] #note-body .doc-font-lato { font-family:"Lato", sans-serif; }
+body[data-view="note"] #note-body .doc-font-merriweather { font-family:"Merriweather", serif; }
+body[data-view="note"] #note-body .doc-font-lora { font-family:"Lora", serif; }
+body[data-view="note"] #note-body .doc-font-playfair { font-family:"Playfair Display", serif; }
+body[data-view="note"] #note-body .doc-font-sourcecode { font-family:"Source Code Pro", monospace; }
+body[data-view="note"] #note-body .doc-font-caveat { font-family:"Caveat", cursive; }

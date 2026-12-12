@@ -32,8 +32,8 @@ android {
         applicationId = "com.tldr.workspace"
         minSdk = 28
         targetSdk = 37
-        versionCode = 30
-        versionName = "0.3.18"
+        versionCode = 37
+        versionName = "0.3.25"
         resValue("string", "context_version", requireNotNull(versionName))
         resValue("string", "context_google_web_client_id", contextWebClientId)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -66,7 +66,7 @@ android {
 room { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
@@ -75,7 +75,7 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
     implementation("androidx.fragment:fragment:1.9.1")
     implementation("androidx.graphics:graphics-shapes:1.1.0")
     implementation("androidx.core:core:1.19.1")
@@ -88,9 +88,9 @@ dependencies {
     implementation("androidx.navigation3:navigation3-ui:1.2.2")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.sqlite:sqlite-bundled:2.7.1")
-    implementation("com.google.dagger:hilt-android:2.60.1")
+    implementation("com.google.dagger:hilt-android:2.61")
     ksp("androidx.room:room-compiler:2.8.5")
-    ksp("com.google.dagger:hilt-compiler:2.60.1")
+    ksp("com.google.dagger:hilt-compiler:2.61")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
     androidTestImplementation("androidx.test:core:1.7.0")

@@ -264,9 +264,9 @@ private fun LockedVault(project: Project, busy: Boolean, failure: VaultFailure?,
         Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
             PageHeading("Vault")
-            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.extraLarge) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(Modifier.size(44.dp), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
+                    Surface(Modifier.size(48.dp), color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                         Box(contentAlignment = Alignment.Center) { TldrIcon(AppIcon.Vault) }
                     }
                     Text(if (creating) "Set up your vault" else "Vault locked",

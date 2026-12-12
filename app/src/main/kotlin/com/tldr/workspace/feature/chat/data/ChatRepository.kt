@@ -10,6 +10,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.tldr.workspace.core.sync.ContextFirestore
+import com.tldr.workspace.feature.account.data.profilePhotoDocument
 import com.tldr.workspace.feature.projects.data.ProjectAccessRepository
 import java.time.Instant
 import java.util.Date
@@ -24,6 +25,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -32,7 +35,8 @@ private const val PAGE_SIZE = 40
 
 /** Drives project membership and real-time conversations through Firestore. */
 @Singleton
-internal class ChatRepository @Inject constructor(private val access: ProjectAccessRepository) {
+internal class ChatRepository @Inject constructor(private val access: ProjectAccessRepository,
+    private val accountPlans: com.tldr.workspace.feature.account.data.AccountPlanRepository) {
     private val database get() = ContextFirestore.database
 
     /**
@@ -136,8 +140,11 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
         database.runTransaction { transaction ->
             require(!transaction.get(access.closure(id)).exists()) { "This project was deleted." }
             if (!transaction.get(link).exists()) {
+                val photo = transaction.get(profilePhotoDocument(identity.uid)).getString("photo")
+                val writeSlot = accountPlans.projectSlotWrite(transaction, identity.uid, id)
+                writeSlot()
                 transaction.set(space(id), mapOf("title" to name, "ownerUid" to identity.uid, "createdAt" to FieldValue.serverTimestamp()))
-                transaction.set(member(id, identity.uid), memberRecord(identity, true, null))
+                transaction.set(member(id, identity.uid), memberRecord(identity, true, null, photo))
                 transaction.set(link, linkRecord(name, true))
             }
             id
@@ -152,6 +159,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @return Single-use invite code.
      */
     suspend fun createInvite(spaceId: String, email: String): String {
+        accountPlans.requireFeature("invitations")
         val address = email.trim().lowercase(Locale.ROOT)
         require(address.length in 3..254 && address.contains('@')) { "Enter the teammate's sign-in email." }
         val title = requireNotNull(space(spaceId).get(Source.SERVER).await().getString("title"))
@@ -167,11 +175,14 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * Redeems a target-bound code and creates membership and the account's chat link atomically.
      * @param identity The invitee's authenticated account.
      * @param code Invitation code received from the owner.
+     * @param ownedIds Private projects already owned by this account.
      * @return Joined chat ID.
      */
-    suspend fun join(identity: ChatIdentity, code: String): String {
+    suspend fun join(identity: ChatIdentity, code: String, ownedIds: List<String>): String {
         val normalized = requireNotNull(parseInviteCode(code)) { "Enter a valid invite code or link." }
         val reference = invite(normalized)
+        val target = requireNotNull(reference.get(Source.SERVER).await().getString("spaceId"))
+        accountPlans.requireProjectCapacity(ownedIds, target)
         return database.runTransaction { transaction ->
             val current = transaction.get(reference)
             val id = requireNotNull(current.getString("spaceId")) { "That invitation is unavailable." }
@@ -180,8 +191,11 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
             require(current.getString("usedBy") == null) { "That code has already been used." }
             require(current.getTimestamp("expiresAt")?.toDate()?.after(Date()) == true) { "That invitation expired." }
             val title = requireNotNull(current.getString("title"))
+            val photo = transaction.get(profilePhotoDocument(identity.uid)).getString("photo")
+            val writeSlot = accountPlans.projectSlotWrite(transaction, identity.uid, id)
+            writeSlot()
             transaction.update(reference, "usedBy", identity.uid)
-            transaction.set(member(id, identity.uid), memberRecord(identity, false, normalized))
+            transaction.set(member(id, identity.uid), memberRecord(identity, false, normalized, photo))
             transaction.set(link, linkRecord(title, false))
             id
         }.await()
@@ -208,7 +222,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
         }.observe { it }.flatMapLatest { result ->
             val documents = result.getOrElse { return@flatMapLatest flowOf(Result.failure(it)) }
             val members = documents.mapNotNull { member ->
-                member.getString("name")?.let { ChatMember(member.id, it, member.getBoolean("owner") == true) }
+                member.getString("name")?.let { ChatMember(member.id, it, member.getBoolean("owner") == true, member.getString("photo")) }
             }
             if (documents.size < 100) flowOf(Result.success(members))
             else memberPages(spaceId, documents.last()).map { later -> later.map { members + it } }
@@ -237,14 +251,14 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @return Direct chats visible to this member.
      */
     fun directs(spaceId: String, uid: String): Flow<Result<List<DirectChat>>> =
-        space(spaceId).collection("direct").whereArrayContains("participants", uid).limit(100).observe { documents ->
+        paidMessages("direct", space(spaceId).collection("direct").whereArrayContains("participants", uid).limit(100).observe { documents ->
             documents.mapNotNull { document ->
                 val other = (document.get("participants") as? List<*>)?.firstOrNull { it != uid } as? String
                 val at = document.getTimestamp("lastMessageAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toDate()?.toInstant()
                 val sender = document.getString("lastSender")
                 other?.let { DirectChat(document.id, it, at, sender) }
             }
-        }
+        })
 
     /**
      * Observes per-user archive and delete-for-me timestamps across all threads.
@@ -325,6 +339,8 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @return Private conversation ID.
      */
     suspend fun openDirect(spaceId: String, uid: String, peer: String): String {
+        accountPlans.requireFeature("directMessages")
+        accountPlans.requireDirectPeer(peer)
         require(uid != peer)
         val id = directChatId(uid, peer)
         val reference = space(spaceId).collection("direct").document(id)
@@ -343,8 +359,8 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @return Newest page of messages in reading order.
      */
     fun messages(spaceId: String, directId: String?): Flow<Result<ChatPage>> =
-        thread(spaceId, directId).orderBy("sentAt", Query.Direction.DESCENDING).limit(PAGE_SIZE.toLong())
-            .observe { it.toPage() }
+        paidMessages(directId, thread(spaceId, directId).orderBy("sentAt", Query.Direction.DESCENDING).limit(PAGE_SIZE.toLong())
+            .observe { it.toPage() })
 
     /**
      * Loads the previous page without maintaining a listener on old messages.
@@ -366,6 +382,10 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param replyTo Optional message quote being replied to.
      */
     suspend fun send(spaceId: String, directId: String?, uid: String, body: String, replyTo: MessageReply? = null) {
+        if (directId != null) {
+            accountPlans.requireFeature("directMessages")
+            directId.split("~").firstOrNull { it != uid }?.let { accountPlans.requireDirectPeer(it) }
+        }
         val content = body.trim()
         require(content.isNotEmpty() && content.length <= CHAT_BODY_LIMIT)
         val payload = buildMap<String, Any> {
@@ -460,9 +480,26 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param body Message to deliver.
      */
     suspend fun sendToOwner(spaceId: String, uid: String, body: String) {
+        if (accountPlans.plan() == "free") { send(spaceId, null, uid, body); return }
         val owner = checkNotNull(space(spaceId).get(Source.SERVER).await().getString("ownerUid"))
         val direct = openDirect(spaceId, uid, owner)
         send(spaceId, direct, uid, body)
+    }
+
+    /**
+     * Blocks a private-message listener before cached or server content can be displayed to a Free account.
+     * @param directId Non-null for a private-message stream.
+     * @param source Lazy Firestore subscription.
+     * @return Authorized content or the account-plan error.
+     */
+    private fun <T> paidMessages(directId: String?, source: Flow<Result<T>>): Flow<Result<T>> = flow {
+        try {
+            if (directId != null) accountPlans.requireFeature("directMessages")
+            emitAll(source)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            emit(Result.failure(error))
+        }
     }
 
     /**
@@ -569,11 +606,12 @@ internal fun <T> Query.observe(decode: (List<DocumentSnapshot>) -> T): Flow<Resu
  * @param identity Member's active account.
  * @param owner Whether the account is the project chat owner.
  * @param inviteCode Code used by an invited member.
+ * @param photo Current canonical profile thumbnail, if configured.
  * @return Firestore membership fields.
  */
-private fun memberRecord(identity: ChatIdentity, owner: Boolean, inviteCode: String?): Map<String, Any?> =
-    mapOf("name" to identity.name.trim().take(120).ifBlank { "Bulletin user" }, "owner" to owner,
-        "inviteCode" to inviteCode, "joinedAt" to FieldValue.serverTimestamp())
+private fun memberRecord(identity: ChatIdentity, owner: Boolean, inviteCode: String?, photo: String?): Map<String, Any?> =
+    mapOf("name" to identity.name.trim().take(120).ifBlank { "NOX Archive user" }, "owner" to owner,
+        "inviteCode" to inviteCode, "joinedAt" to FieldValue.serverTimestamp(), "photo" to photo)
 
 /**
  * Builds a private navigation entry for a joined chat.

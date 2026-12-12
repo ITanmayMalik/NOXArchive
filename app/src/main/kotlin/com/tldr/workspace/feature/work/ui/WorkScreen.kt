@@ -1,5 +1,6 @@
 package com.tldr.workspace.feature.work.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -120,7 +121,7 @@ internal fun WorkPage(
                         } else {
                             Button(enabled = !saving, onClick = { panel = "task" }, contentPadding = PaddingValues(horizontal = 13.dp)) {
                                 TldrIcon(AppIcon.Add)
-                                Text("Issue", Modifier.padding(start = 4.dp))
+                                Text("New work item", Modifier.padding(start = 6.dp))
                             }
                             ActionMenu("Work actions", !saving, buildList {
                                 add(MenuAction("Report bug") { panel = "bug" })
@@ -244,9 +245,12 @@ internal fun WorkPage(
 private fun BoardIssueCard(issue: WorkItem, key: String, saving: Boolean, modifier: Modifier,
     move: (WorkStatus) -> Unit) {
     Card(modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)) {
-        Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 6.dp)) {
-            Text(issue.title, Modifier.padding(end = 6.dp), style = MaterialTheme.typography.titleSmall,
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(issue.title, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (issue.details.labels.isNotEmpty()) Text(issue.details.labels.first(), Modifier.padding(top = 5.dp),
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
@@ -256,7 +260,7 @@ private fun BoardIssueCard(issue: WorkItem, key: String, saving: Boolean, modifi
                 Column(Modifier.weight(1f)) {
                     Text(listOfNotNull(key, issue.storyPoints?.let { "$it pts" }).joinToString(" · "),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                    if (issue.details.assignee.isNotBlank()) Text(issue.details.assignee, style = MaterialTheme.typography.labelSmall,
+                    if (issue.details.assignee.isNotBlank()) Text(issue.details.assignee, style = MaterialTheme.typography.labelMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box {

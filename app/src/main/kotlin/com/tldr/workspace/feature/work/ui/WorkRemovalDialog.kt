@@ -24,8 +24,8 @@ internal fun WorkRemovalDialog(kind: String, title: String, owner: Boolean, savi
         title = { Text(if (owner) "Delete $kind?" else "Ask the owner to delete?") },
         text = {
             Text(when {
-                !owner -> "Bulletin will send the project owner a direct message asking them to delete “$title”."
-                kind == "sprint" -> "“$title” will be deleted. Its tasks will return to the backlog."
+                !owner -> "NOX Archive will send the project owner a direct message asking them to delete “$title”."
+                kind == "sprint" -> "“$title” will be deleted. Its work items will return to the backlog."
                 else -> "“$title” will be permanently deleted."
             })
         },

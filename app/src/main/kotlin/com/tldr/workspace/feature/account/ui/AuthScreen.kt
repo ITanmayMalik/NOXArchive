@@ -126,7 +126,7 @@ private fun AuthStep.heading(): AuthHeading = when (this) {
     }
     is AuthStep.VerifyEmail -> AuthHeading("Verify your email", "Open the verification link sent to ${email}.")
     is AuthStep.EnrollAuthenticator -> AuthHeading("Set up two-factor authentication",
-        "Add Bulletin to an authenticator app to get codes for password sign-in.")
+        "Add NOX Archive to an authenticator app to get codes for password sign-in.")
     is AuthStep.VerifyAuthenticator -> AuthHeading("Two-factor authentication", "Enter the current code from your authenticator.")
     is AuthStep.CheckingUsername -> AuthHeading("Checking your username")
     is AuthStep.ChooseUsername -> AuthHeading("Choose a username", "Your username is unique, permanent, and saved in lowercase.")

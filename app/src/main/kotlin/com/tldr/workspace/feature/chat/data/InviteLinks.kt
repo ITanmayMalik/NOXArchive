@@ -18,7 +18,7 @@ internal fun inviteLink(code: String): String =
 
 /**
  * Extracts a canonical invitation code from either a raw code, a join link, or shared message text.
- * @param input User-pasted invite code or Bulletin join URL.
+ * @param input User-pasted invite code or NOX Archive join URL.
  * @return Canonical lowercase UUID, or null when invalid.
  */
 internal fun parseInviteCode(input: String): String? {

@@ -1,0 +1,65 @@
+const tags = new Set(["P", "H1", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "SPAN", "BR", "UL", "OL", "LI", "BLOCKQUOTE", "A"]);
+const discard = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "IMG", "VIDEO", "AUDIO", "LINK", "META", "FORM", "INPUT", "BUTTON"]);
+const classes = /^doc-(?:font-(?:sans|serif|mono|inter|opensans|roboto|lato|merriweather|lora|playfair|sourcecode|caveat)|size-(?:10|12|14|18|24|36)|align-(?:left|center|right|justify))$/;
+export const DOCUMENT_HTML_LIMIT = 8_000_000;
+export const DOCUMENT_TEXT_LIMIT = 8_000_000;
+
+/**
+ * Permits only safe user-authored web and email links.
+ * @param {string} value User-entered address.
+ * @returns {string|null} Normalized permitted URL.
+ */
+export function documentLink(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:", "mailto:"].includes(url.protocol) && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+
+/**
+ * Converts plain-body legacy notes to safe paragraphs without interpreting markup.
+ * @param {string} value Plain document body.
+ * @returns {string} Safe paragraph HTML.
+ */
+export function plainDocumentHtml(value) {
+  const escape = (text) => text.replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
+  return String(value ?? "").split("\n").map((line) => `<p>${escape(line) || "<br>"}</p>`).join("");
+}
+
+/**
+ * Tests a presentation class against the document's finite style vocabulary.
+ * @param {string} value Candidate class.
+ * @returns {boolean} Whether the class is permitted.
+ */
+export function documentClass(value) { return classes.test(value); }
+
+/**
+ * Rebuilds rich HTML from a small allowlist; events, styles and embedded resources are discarded.
+ * @param {string} value Untrusted stored or pasted HTML.
+ * @param {Document} owner Browser document supplying an inert template parser.
+ * @returns {string} Safe markup containing only supported text formatting.
+ */
+export function sanitizeDocumentHtml(value, owner = document) {
+  const html = String(value ?? "");
+  if (html.length > DOCUMENT_HTML_LIMIT) throw new RangeError("This document has too much formatting to save safely. Simplify the formatting or download the full text.");
+  const input = owner.createElement("template");
+  input.innerHTML = html;
+  const output = owner.createElement("div");
+  /** Rebuilds one text or allowed formatting node. @param {Node} node Source node. @param {Node} target Safe parent. */
+  function append(node, target) {
+    if (node.nodeType === 3) { target.append(owner.createTextNode(node.textContent)); return; }
+    if (node.nodeType !== 1 || discard.has(node.tagName)) return;
+    const tag = node.tagName === "DIV" ? "P" : node.tagName;
+    if (!tags.has(tag)) { for (const child of node.childNodes) append(child, target); return; }
+    const safe = owner.createElement(tag.toLowerCase());
+    for (const name of node.classList) if (documentClass(name)) safe.classList.add(name);
+    if (tag === "A") {
+      const href = documentLink(node.getAttribute("href") || "");
+      if (href) { safe.setAttribute("href", href); safe.setAttribute("rel", "noopener noreferrer"); }
+    }
+    for (const child of node.childNodes) append(child, safe);
+    target.append(safe);
+  }
+  for (const node of input.content.childNodes) append(node, output);
+  return output.innerHTML || "<p><br></p>";
+}

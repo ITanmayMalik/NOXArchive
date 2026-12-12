@@ -57,8 +57,8 @@ class FirebaseWorkspaceSyncTest {
         val cloud = WorkspaceSync(remote)
         val firstOwner = WorkspaceOwner("sync-test-a-${UUID.randomUUID()}", false)
         val secondOwner = WorkspaceOwner("sync-test-b-${UUID.randomUUID()}", false)
-        val first = WorkspaceRepository(context).apply { bind(firstOwner) }
-        val second = WorkspaceRepository(context).apply { bind(secondOwner) }
+        val first = WorkspaceRepository(context, com.tldr.workspace.feature.account.data.AccountPlanRepository()).apply { bind(firstOwner) }
+        val second = WorkspaceRepository(context, com.tldr.workspace.feature.account.data.AccountPlanRepository()).apply { bind(secondOwner) }
         val fixtureId = UUID.randomUUID().toString()
         val image = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aAbcAAAAASUVORK5CYII=")
         val jobs = mutableListOf<Job>()

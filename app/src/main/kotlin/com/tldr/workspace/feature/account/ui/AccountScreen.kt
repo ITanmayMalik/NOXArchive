@@ -71,16 +71,14 @@ internal fun AccountPage(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item {
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
+                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(
                         Modifier.fillMaxWidth().padding(18.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape) {
-                            Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { TldrIcon(AppIcon.Account, Modifier.size(28.dp)) }
-                        }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            ProfilePhotoEditor(account.uid, name, canSignOut && !authState.busy)
                             Text(name, Modifier.headingLabel(), style = MaterialTheme.typography.titleLarge)
                             if (account.email.isNotBlank()) SelectionContainer {
                                 Text(account.email, style = MaterialTheme.typography.bodyMedium)
@@ -94,7 +92,7 @@ internal fun AccountPage(
                     SettingsRow("Username", "@$username")
                     HorizontalDivider()
                     SettingsRow("Display name",
-                        displayName.ifBlank { if (username.isNotBlank()) "Not set · using $username" else "Set the name shown across Bulletin" },
+                        displayName.ifBlank { if (username.isNotBlank()) "Not set · using $username" else "Set the name shown across NOX Archive" },
                         enabled = canEditName, action = { prompt = AccountPrompt.DisplayName })
                 }
             }
@@ -203,7 +201,7 @@ internal fun AccountPage(
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, Modifier.padding(start = 4.dp).headingLabel(), style = MaterialTheme.typography.titleSmall)
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(content = content)
         }
     }
@@ -220,13 +218,13 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 private fun SettingsRow(title: String, value: String, enabled: Boolean = true, action: (() -> Unit)? = null) {
     val target = if (action == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = action)
     Row(
-        target.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        target.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         if (action != null) TldrIcon(AppIcon.Arrow, Modifier.size(18.dp))
     }

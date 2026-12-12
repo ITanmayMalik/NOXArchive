@@ -1,0 +1,74 @@
+[
+  {
+    "width": 1440,
+    "theme": "light",
+    "name": "options",
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "name": "move",
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "name": "delete-confirmation",
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "name": "options",
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "name": "move",
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "name": "delete-confirmation",
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "name": "options",
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "name": "move",
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "name": "delete-confirmation",
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "name": "options",
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "name": "move",
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "name": "delete-confirmation",
+    "violations": []
+  }
+]

@@ -1,0 +1,26 @@
+/* Keep global navigation available while the document retains its own writing tools. */
+body[data-view="note"] .sidebar { display: flex; }
+body[data-view="note"] .topbar { display: flex; }
+body[data-view="note"] #sidebar-toggle { display: grid; }
+body[data-view="note"] .workspace-shell { margin-left: var(--sidebar-width); padding-top: calc(56px + env(safe-area-inset-top,0px)); }
+body[data-view="note"] .docs-app { min-height: calc(100dvh - 56px - env(safe-area-inset-top,0px)); container-type: inline-size; }
+body[data-view="note"] .doc-header { padding-top: 16px; }
+body[data-view="note"] .doc-toolbar { top: calc(56px + env(safe-area-inset-top,0px)); }
+body[data-view="note"] .note-comments { top: calc(136px + env(safe-area-inset-top,0px)); }
+#document-home { display: none; }
+@container (max-width: 1000px) {
+  body[data-view="note"] .doc-workspace { flex-wrap: wrap; max-width: 850px; }
+  body[data-view="note"] .note-comments { flex-basis: 100%; position: static; }
+  body[data-view="note"] .doc-header-actions #doc-save-status { display: none; }
+}
+@media (max-width: 760px) {
+  body[data-view="note"] .sidebar,body[data-view="note"] #sidebar-toggle { display: none; }
+  body[data-view="note"] .workspace-shell { margin-left: 0; padding-bottom: 0; }
+  body[data-view="note"] #document-home { display: inline-grid; }
+  body[data-view="note"] .top-actions [data-action="import-files"] { display: none; }
+  body[data-view="note"] .doc-header { padding-top: 12px; }
+}
+@media print {
+  body[data-view="note"] .sidebar,body[data-view="note"] .topbar,body[data-view="note"] #sidebar-toggle { display: none !important; }
+  body[data-view="note"] .workspace-shell { margin: 0; padding: 0; }
+}

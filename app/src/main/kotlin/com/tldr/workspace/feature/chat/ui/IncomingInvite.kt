@@ -19,28 +19,31 @@ import kotlinx.coroutines.CancellationException
  * @param code Pending invitation ID.
  * @param identity Signed-in, verified account.
  * @param repository Firebase invitation redemption.
+ * @param ownedIds Existing private projects counted toward the account limit.
  * @param dismiss Clears this pending link.
  * @param joined Opens the joined project.
  */
 @Composable
-internal fun IncomingInvite(code: String, identity: ChatIdentity, repository: ChatRepository, dismiss: () -> Unit, joined: (String) -> Unit) {
+internal fun IncomingInvite(code: String, identity: ChatIdentity, repository: ChatRepository, ownedIds: List<String>, dismiss: () -> Unit, joined: (String) -> Unit) {
     var retry by remember(code) { mutableIntStateOf(0) }
     var failed by remember(code) { mutableStateOf(false) }
+    var failureMessage by remember(code) { mutableStateOf("") }
     LaunchedEffect(code, identity.uid, retry) {
         failed = false
         try {
-            val space = repository.join(identity, code)
+            val space = repository.join(identity, code, ownedIds)
             dismiss()
             joined(space)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
+            failureMessage = error.message.orEmpty().take(240)
             failed = true
         }
     }
     AlertDialog(
         onDismissRequest = { if (failed) dismiss() },
         title = { Text(if (failed) "Could not join project" else "Joining your project") },
-        text = { Text(if (failed) "Sign in with the email address that received this invitation. Check your connection and that the invitation is still valid."
+        text = { Text(if (failed) failureMessage.ifBlank { "Check your account, project limit, connection and invitation validity." }
             else "Checking your invitation and project access.") },
         confirmButton = { if (failed) TextButton({ retry++ }) { Text("Retry") } },
         dismissButton = { if (failed) TextButton(dismiss) { Text("Cancel") } },

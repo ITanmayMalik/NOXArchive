@@ -15,7 +15,7 @@ internal class WriterIdentityTest {
         assertEquals("Preferred Name", account.writerName(" Preferred Name ", "tanmay_dev"))
         assertEquals("tanmay_dev", account.writerName(" ", " tanmay_dev "))
         assertEquals("tanmay_dev", account.copy(displayName = "Other").writerName("", "tanmay_dev"))
-        assertEquals("Bulletin user", account.copy(displayName = "").writerName("", ""))
-        assertEquals("Bulletin user", account.copy(displayName = "Other", email = "tanmay@sample.invalid").writerName("", "  "))
+        assertEquals("NOX Archive user", account.copy(displayName = "").writerName("", ""))
+        assertEquals("NOX Archive user", account.copy(displayName = "Other", email = "tanmay@sample.invalid").writerName("", "  "))
     }
 }

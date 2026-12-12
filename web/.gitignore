@@ -1,0 +1,7 @@
+node_modules/
+.tooling/
+dist/downloads/*.apk
+.env
+.env.*
+!.env.example
+*-credentials.json

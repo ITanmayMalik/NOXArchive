@@ -1,0 +1,232 @@
+/* Product text remains comfortably readable; secondary metadata is the only small type. */
+body {
+  font-size: 16px;
+}
+.eyebrow,
+.nav-caption {
+  font-size: 12px;
+}
+.button,
+.text-link,
+.pill,
+.tag,
+.segmented button {
+  font-size: 14px;
+}
+.button,
+.icon-button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.brand-dot {
+  font-size: 12px;
+}
+.workspace-switch strong,
+.profile strong {
+  font-size: 14px;
+}
+.workspace-switch small,
+.profile small,
+.preview-card p {
+  font-size: 12px;
+}
+.sidebar-projects a {
+  font-size: 13px;
+}
+.preview-card strong {
+  font-size: 14px;
+}
+.breadcrumb,
+.local-label {
+  font-size: 12px;
+}
+.site-footer,
+.site-footer button {
+  font-size: 12px;
+}
+.page-heading p,
+.welcome-banner p {
+  font-size: 16px;
+}
+.welcome-banner p {
+  line-height: 1.65;
+}
+.banner-pill {
+  font-size: 12px;
+}
+.art-note strong {
+  font-size: 14px;
+}
+.art-chat {
+  font-size: 12px;
+}
+.stat-grid p {
+  font-size: 14px;
+}
+.section-heading h2 {
+  font-size: 18px;
+}
+.section-heading h2 > span,
+.section-heading a {
+  font-size: 13px;
+}
+.project-card h3 {
+  font-size: 17px;
+}
+.project-card p {
+  font-size: 14px;
+  min-height: 45px;
+}
+.project-card-bottom {
+  font-size: 12px;
+}
+.task-title {
+  font-size: 14px;
+}
+.task-title small {
+  font-size: 12px;
+}
+.note-link strong {
+  font-size: 14px;
+}
+.note-link small {
+  font-size: 12px;
+}
+.search-field input {
+  font-size: 14px;
+}
+.work-toolbar select {
+  font-size: 14px;
+}
+.board-heading h2 {
+  font-size: 14px;
+}
+.board-heading > span:not(.status-symbol) {
+  font-size: 12px;
+}
+.board-heading .icon-button {
+  width: 36px;
+  min-width: 36px;
+  height: 44px;
+}
+.issue-project {
+  font-size: 12px;
+}
+.issue-card h3 {
+  font-size: 15px;
+}
+.issue-key {
+  font-size: 12px;
+}
+.add-card {
+  font-size: 14px;
+  min-height: 44px;
+}
+.board {
+  grid-template-columns: repeat(4, minmax(250px, 1fr));
+}
+.insight-stats h2 small,
+.insight-stats p,
+.insight-grid .muted,
+.bar-label,
+.status-summary strong,
+.status-summary > span:last-child {
+  font-size: 14px;
+}
+.chart-footnote,
+.insight-callout p {
+  font-size: 13px;
+}
+.chat-tabs button {
+  font-size: 14px;
+}
+.chat-search input {
+  font-size: 14px;
+  min-height: 44px;
+}
+.conversation strong {
+  font-size: 14px;
+}
+.conversation small {
+  font-size: 13px;
+}
+.conversation-time {
+  font-size: 12px;
+}
+.chat-directory-foot {
+  font-size: 12px;
+}
+.thread-header h2 {
+  font-size: 16px;
+}
+.thread-header p {
+  font-size: 13px;
+}
+.thread-intro h3 {
+  font-size: 17px;
+}
+.thread-intro p {
+  font-size: 14px;
+}
+.date-divider {
+  font-size: 12px;
+}
+.message-meta strong {
+  font-size: 13px;
+}
+.message-meta time {
+  font-size: 12px;
+}
+.message-bubble {
+  font-size: 15px;
+}
+.composer textarea {
+  font-size: 16px;
+  min-height: 75px;
+}
+.composer-bottom > span {
+  font-size: 12px;
+}
+.send-button {
+  width: 44px;
+  height: 44px;
+}
+.project-tools {
+  font-size: 14px;
+}
+.document-excerpt {
+  font-size: 14px;
+}
+.document-author {
+  font-size: 12px;
+}
+.note-editor-toolbar {
+  font-size: 14px;
+}
+.empty-small {
+  font-size: 14px;
+}
+dialog label {
+  font-size: 14px;
+}
+.preview-notice strong {
+  font-size: 14px;
+}
+.preview-notice p {
+  font-size: 14px;
+}
+.settings-row {
+  font-size: 14px;
+}
+.vault-placeholder p {
+  font-size: 14px;
+}
+.project-card .pill {
+  font-size: 12px;
+}
+.issue-bottom .pill {
+  font-size: 12px;
+}
+.task-row .pill {
+  font-size: 12px;
+}

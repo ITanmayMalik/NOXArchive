@@ -1,0 +1,24 @@
+.craft-sheet-handle { display: none; }
+.craft-invalid { outline: 2px solid #dc5263 !important; outline-offset: 3px; box-shadow: 0 0 0 5px #dc52631c !important; }
+#toast.craft-toast { overflow: hidden; transition: none; }
+.craft-toast-countdown { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; pointer-events: none; background: currentColor; opacity: .45; transform-origin: left center; }
+.craft-sheet :is(input,textarea,[contenteditable]) { scroll-margin-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+@supports (corner-shape: squircle) { .craft-sheet { corner-shape: squircle; } }
+@media (max-width: 760px) {
+  body :is(#modal,.doc-dialog,.profile-crop-dialog).craft-sheet[open], body[data-view="note"] dialog.craft-sheet[open] {
+    position: fixed; inset: auto 0 var(--keyboard-inset, 0px); margin: 0 auto; width: 100%; max-width: 100%;
+    max-height: calc(100dvh - var(--keyboard-inset, 0px) - env(safe-area-inset-top, 0px) - 12px);
+    padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+    border-radius: 20px 20px 0 0; border-bottom: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  }
+  body dialog.craft-sheet > .craft-sheet-handle {
+    display: flex; position: sticky; top: 0; z-index: 4; width: 100%; min-height: 44px; margin: 0; padding: 0;
+    justify-content: center; align-items: center; border: 0; border-radius: 0; background: inherit; color: inherit; cursor: grab; touch-action: none;
+  }
+  .craft-sheet-handle:active { cursor: grabbing; }
+  .craft-sheet-handle span { width: 36px; height: 4px; border-radius: 99px; background: currentColor; opacity: .28; pointer-events: none; }
+  body dialog.craft-sheet .account-settings-heading { top: 44px; }
+  #toast.craft-toast { max-width: calc(100vw - 24px); bottom: calc(92px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px)); }
+  body[data-view="note"] #toast.craft-toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .craft-sheet, #toast.craft-toast { scroll-behavior: auto; } }

@@ -1,0 +1,586 @@
+/* Work surfaces share Jira's compact blue navigation, neutral lanes and dense issue structure. */
+body:is([data-view="work"], [data-view="insights"], [data-view="project"]) {
+  --jira-ink: #172b4d;
+  --jira-muted: #626f86;
+  --jira-border: #dfe1e6;
+  --jira-lane: #f1f2f4;
+  --jira-card: #ffffff;
+  --jira-hover: #f7f8f9;
+  --jira-blue: #0c66e4;
+  --jira-blue-wash: #e9f2ff;
+}
+html[data-theme="dark"] body:is([data-view="work"], [data-view="insights"], [data-view="project"]) {
+  --jira-ink: #dee4ea;
+  --jira-muted: #b6c2cf;
+  --jira-border: #38414a;
+  --jira-lane: #22272b;
+  --jira-card: #282e33;
+  --jira-hover: #31393f;
+  --jira-blue: #85b8ff;
+  --jira-blue-wash: #1c354e;
+}
+body:is([data-view="work"], [data-view="insights"], [data-view="project"]) #main {
+  min-width: 0;
+  color: var(--jira-ink);
+}
+body:is([data-view="work"], [data-view="insights"], [data-view="project"]) .jira-heading {
+  margin: 0 0 18px;
+}
+body:is([data-view="work"], [data-view="insights"], [data-view="project"]) .jira-heading h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -.5px;
+}
+body:is([data-view="work"], [data-view="insights"], [data-view="project"]) .jira-heading p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--jira-muted);
+}
+body:is([data-view="work"], [data-view="insights"], [data-view="project"]) p.jira-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 15px;
+  font-size: 14px;
+  color: var(--jira-muted);
+}
+body:is([data-view="work"], [data-view="project"]) .heading-row {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+body:is([data-view="work"], [data-view="project"]) .button.primary {
+  min-height: 44px;
+  border-radius: 4px;
+  background: #0c66e4;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+body:is([data-view="work"], [data-view="project"]) .button.primary:hover {
+  background: #0055cc;
+}
+body:is([data-view="work"], [data-view="project"]) .jira-view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0;
+  margin: 0 0 24px;
+  border: 0;
+  border-bottom: 2px solid var(--jira-border);
+  border-radius: 0;
+  background: transparent;
+}
+body:is([data-view="work"], [data-view="project"]) .jira-view-tabs :is(button, a) {
+  min-height: 44px;
+  padding: 10px 0;
+  margin-bottom: -2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--jira-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+body:is([data-view="work"], [data-view="project"]) .jira-view-tabs .selected {
+  color: var(--jira-blue);
+  border-bottom-color: var(--jira-blue);
+}
+body[data-view="work"] .jira-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body[data-view="work"] .jira-toolbar .search-field {
+  flex: 0 1 256px;
+  min-width: 180px;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--jira-border);
+  border-radius: 4px;
+  background: var(--jira-card);
+}
+body[data-view="work"] .jira-toolbar :is(input, select) {
+  min-height: 42px;
+  font-size: 14px;
+  color: var(--jira-ink);
+}
+body[data-view="work"] .jira-toolbar select {
+  max-width: 280px;
+  border: 1px solid var(--jira-border);
+  border-radius: 4px;
+  background-color: var(--jira-card);
+}
+body[data-view="work"] .jira-filter-summary {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--jira-muted);
+  font-variant-numeric: tabular-nums;
+}
+body[data-view="work"] .jira-filter-summary span {
+  padding: 0 4px;
+}
+body[data-view="work"] .jira-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(232px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0 0 18px;
+  align-items: start;
+}
+body[data-view="work"] .jira-lane {
+  min-width: 0;
+  min-height: 430px;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--jira-lane);
+}
+body[data-view="work"] .jira-lane .board-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 5px 10px;
+}
+body[data-view="work"] .jira-lane h2 {
+  margin: 0;
+  color: var(--jira-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .35px;
+}
+body[data-view="work"] .jira-lane-count {
+  font-size: 13px;
+  color: var(--jira-muted);
+  font-variant-numeric: tabular-nums;
+}
+body[data-view="work"] .jira-lane-cards {
+  display: grid;
+  gap: 9px;
+}
+body[data-view="work"] .jira-issue-card {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 14px 12px 12px;
+  border: 1px solid var(--jira-border);
+  border-radius: 4px;
+  background: var(--jira-card);
+  color: var(--jira-ink);
+  text-align: left;
+  box-shadow: 0 1px 1px #091e421a;
+}
+body[data-view="work"] .jira-issue-card:hover {
+  background: var(--jira-hover);
+  border-color: #8590a2;
+  box-shadow: 0 2px 3px #091e4220;
+}
+body[data-view="work"] .jira-card-project {
+  color: var(--jira-muted);
+  font-size: 12px;
+}
+body[data-view="work"] .jira-issue-card h3 {
+  margin: 8px 0 12px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+body[data-view="work"] .jira-category {
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--jira-blue-wash);
+  color: var(--jira-blue);
+  font-size: 12px;
+}
+body[data-view="work"] .issue-bottom {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+}
+body[data-view="work"] .issue-key {
+  margin-right: auto;
+  color: var(--jira-muted);
+  font-size: 12px;
+}
+body[data-view="work"] .jira-type {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: #2684ff;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+body[data-view="work"] .jira-type-quality {
+  background: #e34935;
+}
+body[data-view="work"] .jira-points {
+  display: inline-grid;
+  min-width: 24px;
+  min-height: 24px;
+  place-items: center;
+  padding: 2px 6px;
+  border-radius: 12px;
+  background: var(--jira-lane);
+  color: var(--jira-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-view="work"] .jira-lane .avatar.tiny {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+body[data-view="work"] .jira-lane-empty {
+  padding: 22px 8px;
+  color: var(--jira-muted);
+  font-size: 14px;
+}
+body[data-view="work"] .add-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 10px 6px;
+  border-radius: 4px;
+  color: var(--jira-muted);
+  font-size: 14px;
+}
+body[data-view="work"] .add-card:hover {
+  background: var(--jira-border);
+  color: var(--jira-ink);
+}
+body[data-view="work"] .add-card svg {
+  width: 16px;
+  height: 16px;
+}
+body[data-view="work"] .jira-table-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--jira-border);
+  border-radius: 4px;
+  background: var(--jira-card);
+}
+body[data-view="work"] .jira-issue-table {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+body[data-view="work"] .jira-issue-table th {
+  height: 44px;
+  padding: 10px 14px;
+  color: var(--jira-muted);
+  background: var(--jira-hover);
+  font-size: 14px;
+  font-weight: 600;
+}
+body[data-view="work"] .jira-issue-table td {
+  padding: 8px 14px;
+  border-top: 1px solid var(--jira-border);
+  vertical-align: middle;
+}
+body[data-view="work"] .jira-issue-table tr:hover td {
+  background: var(--jira-hover);
+}
+body[data-view="work"] .jira-summary-link {
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--jira-ink);
+  font-size: 16px;
+  text-align: left;
+}
+body[data-view="work"] .jira-summary-link:hover {
+  color: var(--jira-blue);
+  text-decoration: underline;
+}
+body[data-view="work"] .jira-key-cell {
+  color: var(--jira-muted);
+  white-space: nowrap;
+}
+body[data-view="work"] .jira-assignee-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+body[data-view="work"] .jira-point-cell {
+  font-variant-numeric: tabular-nums;
+}
+body:is([data-view="work"], [data-view="insights"]) .jira-status {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: var(--jira-lane);
+  color: var(--jira-muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+body:is([data-view="work"], [data-view="insights"]) .jira-status-1,
+body:is([data-view="work"], [data-view="insights"]) .jira-status-2 {
+  background: var(--jira-blue-wash);
+  color: var(--jira-blue);
+}
+body:is([data-view="work"], [data-view="insights"]) .jira-status-3 {
+  background: #dffcf0;
+  color: #216e4e;
+}
+body[data-view="work"] .jira-empty-cell {
+  padding: 24px;
+  color: var(--jira-muted);
+}
+body[data-view="work"] .jira-backlog {
+  display: grid;
+  gap: 24px;
+}
+body[data-view="work"] .jira-backlog-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+body[data-view="work"] .jira-backlog-section h2 {
+  display: inline;
+  margin-right: 10px;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+body[data-view="work"] .jira-backlog-section header span,
+body[data-view="work"] .jira-view-note {
+  color: var(--jira-muted);
+  font-size: 14px;
+}
+body[data-view="insights"] .jira-report-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border-radius: 4px;
+  background: var(--jira-blue-wash);
+  color: var(--jira-blue);
+  font-size: 14px;
+}
+body[data-view="insights"] .jira-stat-grid .panel,
+body[data-view="insights"] .jira-report-panel {
+  border: 1px solid var(--jira-border);
+  border-radius: 6px;
+  background: var(--jira-card);
+  box-shadow: none;
+}
+body[data-view="insights"] .jira-stat-grid .panel h2 {
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+body[data-view="insights"] .jira-stat-value {
+  display: block;
+  font-size: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+body[data-view="insights"] .jira-stat-value small {
+  margin-left: 8px;
+  color: var(--jira-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+body[data-view="insights"] .jira-stat-grid p,
+body[data-view="insights"] .chart-footnote {
+  color: var(--jira-muted);
+  font-size: 14px;
+}
+body[data-view="insights"] .status-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-color: var(--jira-border);
+}
+body[data-view="insights"] .status-summary > strong {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+body[data-view="insights"] .status-summary > span:not(.jira-status) {
+  margin-left: auto;
+  color: var(--jira-muted);
+  font-size: 14px;
+}
+body[data-view="insights"] .jira-report-total {
+  margin-top: 24px;
+  padding: 14px;
+  border-radius: 4px;
+  background: var(--jira-lane);
+  color: var(--jira-ink);
+  font-size: 14px;
+}
+body[data-view="insights"] progress {
+  accent-color: var(--jira-blue);
+}
+body[data-view="insights"] progress::-webkit-progress-value {
+  background: var(--jira-blue);
+}
+body[data-view="insights"] progress::-moz-progress-bar {
+  background: var(--jira-blue);
+}
+body[data-view="project"] .jira-document-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28px 0 16px;
+}
+body[data-view="project"] .jira-document-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+body[data-view="project"] .jira-document-heading > span {
+  color: var(--jira-muted);
+  font-size: 14px;
+}
+body[data-view="project"] .jira-documents {
+  border-top: 1px solid var(--jira-border);
+}
+body[data-view="project"] .jira-document-columns,
+body[data-view="project"] .jira-document-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px 100px;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--jira-border);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+body[data-view="project"] .jira-document-columns {
+  min-height: 44px;
+  color: var(--jira-muted);
+  font-size: 13px;
+}
+body[data-view="project"] .jira-document-row {
+  min-height: 90px;
+  color: var(--jira-ink);
+}
+body[data-view="project"] .jira-document-row:hover {
+  background: var(--jira-blue-wash);
+}
+body[data-view="project"] .jira-document-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 16px;
+}
+body[data-view="project"] .jira-doc-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 40px;
+  border-radius: 3px;
+  background: #4285f4;
+  color: white;
+}
+body[data-view="project"] .jira-document-title > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+body[data-view="project"] .jira-document-title strong {
+  overflow: hidden;
+  color: var(--jira-ink);
+  font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-view="project"] .jira-document-title small,
+body[data-view="project"] .jira-document-author,
+body[data-view="project"] .jira-document-kind {
+  overflow: hidden;
+  color: var(--jira-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  body:is([data-view="work"], [data-view="project"]) .heading-row {
+    align-items: flex-start;
+  }
+  body:is([data-view="work"], [data-view="project"]) .jira-heading h1 {
+    font-size: 25px;
+  }
+  body:is([data-view="work"], [data-view="project"]) .jira-view-tabs {
+    gap: 22px;
+  }
+  body[data-view="work"] .jira-toolbar .search-field {
+    flex: 1 1 100%;
+  }
+  body[data-view="work"] .jira-toolbar select {
+    flex: 1 1 150px;
+    max-width: 100%;
+  }
+  body[data-view="work"] .jira-filter-summary {
+    margin-left: 0;
+    font-size: 13px;
+  }
+  body[data-view="work"] .jira-board {
+    grid-template-columns: repeat(4, minmax(260px, 1fr));
+    scroll-snap-type: x proximity;
+  }
+  body[data-view="work"] .jira-lane {
+    scroll-snap-align: start;
+  }
+  body[data-view="project"] .jira-document-columns,
+  body[data-view="project"] .jira-document-row {
+    grid-template-columns: minmax(0, 1fr) 100px;
+    gap: 12px;
+    padding: 14px 8px;
+  }
+  body[data-view="project"] .jira-document-kind,
+  body[data-view="project"] .jira-document-columns > span:last-child {
+    display: none;
+  }
+  body[data-view="insights"] .jira-stat-grid {
+    grid-template-columns: 1fr;
+  }
+  body[data-view="insights"] .insight-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -179,7 +179,7 @@ internal fun SprintBurndown(
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             if (totals.unestimated > 0) {
-                val issues = if (totals.unestimated == 1) "issue" else "issues"
+                val issues = if (totals.unestimated == 1) "work item" else "work items"
                 Text("${totals.unestimated} $issues without estimates · Add story points to include this work.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant)

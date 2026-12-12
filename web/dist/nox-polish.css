@@ -1,0 +1,535 @@
+/* Compact, responsive NOX controls and feedback. */
+:root { --feature-yes:#227044; --feature-no:#b23838; }
+:root[data-theme="dark"] { --feature-yes:#9bdfb2; --feature-no:#ffaaa4; }
+.nox-pricing .plan-card .plan-feature-included svg,.plan-comparison-status.plan-feature-included svg { color:var(--feature-yes); }
+.nox-pricing .plan-card li.plan-feature-unavailable svg,.plan-comparison-status.plan-feature-unavailable svg { color:var(--feature-no); }
+.task-progress-icon { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:9px; color:var(--muted); background:var(--wash); }
+.task-progress-icon svg { width:21px; height:21px; }
+.task-progress-1 { color:var(--accent); background:var(--accent-soft); }
+.task-progress-2 { color:#7950a9; background:#f1eafa; }
+.task-progress-3 { color:var(--feature-yes); background:var(--accent-soft); }
+:root[data-theme="dark"] .task-progress-2 { color:#d5b5ff; background:#3b2c50; }
+body:is([data-view="work"],[data-view="project"]) .jira-table-wrap { container-type:inline-size; container-name:task-list; overflow:visible; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table,
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) { min-width:0; width:100%; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td) { padding:7px 8px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):first-child { width:36px; padding:6px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):nth-child(2) { width:44px; padding:6px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):nth-child(3) { width:76px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table th:nth-child(5) { width:126px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table th:nth-last-child(2) { width:150px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) th:nth-child(6) { width:130px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):last-child { width:58px; padding-right:12px; }
+body:is([data-view="work"],[data-view="project"]) .jira-summary-link { white-space:normal; overflow-wrap:anywhere; overflow:visible; text-overflow:clip; }
+body:is([data-view="work"],[data-view="project"]) .jira-assignee-cell { display:flex; min-width:0; width:100%; }
+body:is([data-view="work"],[data-view="project"]) .task-assignee-select { min-width:0; width:100%; max-width:100%; }
+body:is([data-view="work"],[data-view="project"]) :is(.jira-inline-status,.project-task-sprint) { min-width:0; width:100%; padding:8px 6px; }
+@container task-list (max-width:850px) {
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table { display:block; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table thead { display:block; overflow:visible; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table thead tr { display:flex; flex-wrap:wrap; padding:8px; gap:3px; background:var(--wash); }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table thead th { width:auto!important; height:auto; padding:0 4px; border:0; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table thead th:first-child { display:none; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody { display:grid; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody tr { display:grid; grid-template-columns:30px 30px minmax(0,1fr) 48px; grid-template-areas:"select type key points" "summary summary summary summary" "status status sprint sprint" "assignee assignee assignee assignee"; gap:8px; padding:14px; border-bottom:1px solid var(--border); }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody td { width:auto!important; min-width:0; height:auto; border:0; padding:0!important; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="select"] { grid-area:select; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="type"] { grid-area:type; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="key"] { grid-area:key; align-self:center; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="points"] { grid-area:points; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="summary"] { grid-area:summary; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="status"] { grid-area:status; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="sprint"] { grid-area:sprint; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="assignee"] { grid-area:assignee; }
+ .jira-issue-table [data-label]::before { content:attr(data-label); display:block; margin-bottom:5px; color:var(--muted); font-size:10px; }
+ body:is([data-view="work"],[data-view="project"]) .jira-assignee-cell .task-assignee-select { max-width:100%; }
+}
+body #toast.craft-toast { background:color-mix(in srgb,var(--surface) 95%,transparent); color:var(--ink); border:1px solid var(--border); border-radius:20px; padding:11px 14px; gap:14px; box-shadow:var(--glass-rim),0 8px 30px rgb(0 0 0 / 14%); backdrop-filter:blur(20px); font-size:12px; line-height:1.5; }
+body #toast.craft-toast button { color:var(--accent); border-radius:99px; font-weight:650; }
+body #toast .craft-toast-countdown { color:var(--accent); height:2px; }
+.vault-gate { max-width:480px; padding:24px; }
+.vault-gate-heading { display:flex; gap:14px; align-items:center; }
+.vault-gate-heading h2 { margin:3px 0 0; font-size:22px; }
+.vault-gate-eyebrow { font-size:9px; font-weight:700; color:var(--accent); letter-spacing:.1em; }
+.vault-gate>p { margin:16px 0; }
+.vault-gate-requirements { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+.vault-gate-requirements span { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); padding:7px 10px; border-radius:99px; background:var(--wash); }
+.vault-gate-requirements svg { width:14px; height:14px; color:var(--accent); }
+.vault-gate-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.vault-gate-actions .button { font-size:12px; padding:10px 14px; }
+.vault-gate-help { margin-top:18px; color:var(--muted); font-size:12px; line-height:1.6; }
+.vault-gate-help summary { cursor:pointer; }
+.vault-gate-help p { margin-top:10px; }
+.business-seat-picker { padding:0 0 14px; gap:14px; }
+.business-seat-picker label { color:var(--ink); font-size:14px; font-weight:650; }
+.business-seat-picker p { margin-top:4px; font-size:11px; }
+.business-seat-stepper { gap:0; border-radius:15px; padding:4px; background:var(--wash); box-shadow:inset 0 1px 3px rgb(0 0 0 / 4%); }
+.business-seat-stepper input { width:64px; min-height:40px; border:0; border-radius:10px; background:var(--surface); box-shadow:0 1px 4px rgb(0 0 0 / 6%); font-size:18px; font-weight:650; }
+.business-seat-stepper button { background:transparent; border:0; box-shadow:none; min-width:38px; min-height:40px; border-radius:10px; }
+.business-seat-stepper input::-webkit-inner-spin-button { appearance:none; }
+.business-seat-stepper input { appearance:textfield; -moz-appearance:textfield; }
+.business-seat-help { margin:0 0 12px; font-size:11px; }
+@media(max-width:450px) { .business-seat-picker { flex-direction:row; align-items:center; } .business-seat-stepper input { width:48px; } .business-seat-stepper button { min-width:34px; } }
+
+.plan-faq-section { max-width:1000px; margin-inline:auto; }
+.plan-faq-section>header { margin-bottom:18px; }
+.plan-faq-section .pricing-eyebrow { display:none; }
+.faq-search { display:block; max-width:440px; margin:0 0 16px; border:1px solid var(--control-border); border-radius:99px; background:var(--surface); box-shadow:var(--elevation-1); }
+.faq-search:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.faq-search input { width:100%; min-height:44px; padding:10px 17px; border:0; border-radius:inherit; background:transparent; color:var(--ink); font-size:13px; outline:0!important; box-shadow:none!important; }
+.faq-topic-nav { gap:6px; margin-bottom:16px; }
+.faq-topic-nav button[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); }
+.plan-faq-groups { gap:16px; }
+.plan-faq-section:has([data-faq-jump][aria-pressed="true"]:not([data-faq-jump="all"])) .plan-faq-groups { grid-template-columns:1fr; }
+.plan-faq-group { padding:16px 18px 4px; }
+.plan-faq-group[hidden],.plan-faq-group details[hidden],.faq-no-results[hidden] { display:none; }
+.plan-faq-group summary { padding:13px 0; font-size:13px; }
+.plan-faq-answer { font-size:12px; line-height:1.75; padding-bottom:14px; }
+.faq-no-results { color:var(--muted); padding:24px; background:var(--surface); border:1px solid var(--border); border-radius:18px; }
+@media(forced-colors:active) { .task-progress-icon,.faq-topic-nav button[aria-pressed="true"] { border:1px solid CanvasText; } body #toast.craft-toast { background:Canvas; color:CanvasText; } }
+
+.business-seat-stepper:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+body .business-seat-stepper input:focus-visible { outline:0; outline-offset:0; box-shadow:none; }
+:root body[data-view] .business-seat-stepper .icon-button { background:transparent; border:0; box-shadow:none; border-radius:10px; }
+
+.task-progress-icon { position:relative; }
+
+/* Compact seat stepper */
+body .business-seat-picker { gap: 10px; padding-bottom: 8px; }
+body .business-seat-stepper { gap: 2px; padding: 2px; border-radius: 10px; flex: none; }
+body .business-seat-stepper input { width: 44px; min-height: 28px; height: 28px; padding: 0 2px; font-size: 14px; border-radius: 7px; }
+body .business-seat-stepper button, body .business-seat-stepper .icon-button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; font-size: 15px; border-radius: 7px; }
+
+/* Consistent shapes: circular icon buttons and capsule tab pills everywhere (overrides squircle/radius variants). */
+:root body :is(.button, .icon-button, .send-button, .modal-heading button, .craft-sheet-handle, .message-options > button, [data-action="close-modal"]) { corner-shape: round !important; }
+:root body :is(.icon-button, [data-action="close-modal"]):not(.business-seat-stepper .icon-button) { border-radius: 999px; }
+:root body :is(.plan-cycle, .plan-cycle button, .plan-cycle.has-indicator::before) { corner-shape: round !important; border-radius: 999px; }
+:root body .plan-cycle.has-indicator::before { top: 4px; bottom: 4px; border-radius: 999px; corner-shape: round !important; }
+:root body :is(.account-tabs, .home-tabs, .chat-tabs, .center-tabs, .project-workspace-tabs, .jira-view-tabs, .calendar-provider-tabs) button,
+:root body :is(.workspace-section-chevron, .item-star) { corner-shape: round !important; }
+
+/* Demo mode banner */
+#demo-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:8px 20px; background:var(--accent-soft); color:var(--ink); border-bottom:1px solid var(--border); font-size:13px; }
+#demo-banner p { margin:0; }
+#demo-banner div { display:flex; gap:8px; }
+#demo-banner .button { min-height:32px; padding:4px 12px; font-size:12px; }
+@media(max-width:560px) { #demo-banner { padding:8px 12px; } #demo-banner div { width:100%; } #demo-banner .button { flex:1; min-height:44px; } }
+.nox-demo-hint{margin:12px 0 0;font-size:13px;color:var(--muted);}
+
+/* Message actions open only from the 3-dot button or a long press, never from hover. */
+:root body[data-view="chats"] .message .message-actions { display: none !important; }
+:root body[data-view="chats"] .message .message-more-button { opacity: .55; }
+:root body[data-view="chats"] .message:hover .message-more-button,
+:root body[data-view="chats"] .message .message-more-button:focus-visible,
+:root body[data-view="chats"] .message-menu-open .message-more-button { opacity: 1; }
+@media (hover: none), (pointer: coarse) {
+  :root body[data-view="chats"] .message .message-bubble { -webkit-touch-callout: none; }
+}
+
+/* Compact burndown chart */
+body .sprint-burndown-card { padding: 16px; }
+body .sprint-burndown-card svg { width: 100%; max-width: 520px; height: auto; max-height: 190px; margin: 10px 0 2px; }
+body .sprint-report-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+
+/* Epics and work item types */
+.epic-c-violet{--c:#8270db;} .epic-c-indigo{--c:#4f5bd5;} .epic-c-blue{--c:#388bff;} .epic-c-cyan{--c:#1fb6d4;} .epic-c-teal{--c:#14a38b;} .epic-c-green{--c:#22a06b;} .epic-c-amber{--c:#e5a50a;} .epic-c-peach{--c:#d97043;} .epic-c-red{--c:#e5484d;} .epic-c-rose{--c:#e774bb;} .epic-c-brown{--c:#9a6b4b;} .epic-c-gray{--c:#8590a2;} 
+.epic-chip { display:inline-flex; align-items:center; gap:6px; max-width:100%; margin:4px 0 0 6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; color:var(--ink); background:color-mix(in srgb,var(--c) 16%,transparent); border:1px solid color-mix(in srgb,var(--c) 40%,transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.epic-chip i, .epic-row i, .epic-swatch i { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); flex:none; }
+.classification-block + .classification-block { margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+.classification-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.classification-head h3 { margin:0; font-size:14px; }
+.classification-head .button { min-height:32px; padding:4px 12px; font-size:12px; }
+.epic-list, .type-list, .type-manage { list-style:none; margin:0; padding:0; }
+.epic-row { display:grid; grid-template-columns:minmax(0,1fr) 120px auto; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.epic-row:last-child { border-bottom:0; }
+.epic-row strong { display:flex; align-items:center; gap:8px; font-size:14px; }
+.epic-row span { font-size:12px; color:var(--muted); }
+.epic-row progress { width:100%; height:6px; accent-color:var(--c); }
+.type-list { display:flex; flex-wrap:wrap; gap:8px; }
+.type-chip { padding:4px 12px; border-radius:999px; background:var(--wash); font-size:13px; }
+.type-manage li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px; }
+.classification-form .epic-colors { display:flex; flex-wrap:wrap; gap:8px; border:0; padding:0; margin:0 0 12px; }
+.classification-form .epic-colors legend { padding:0; margin-bottom:8px; font-size:13px; }
+.epic-swatch { position:relative; display:grid; place-items:center; width:30px; height:30px; margin:0; cursor:pointer; }
+.epic-swatch input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; margin:0; }
+.epic-swatch i { width:26px; height:26px; box-shadow:inset 0 0 0 2px #fff, 0 0 0 1px var(--border); }
+.epic-swatch input:checked + span + i { box-shadow:inset 0 0 0 2px #fff, 0 0 0 2px var(--ink); }
+.epic-swatch input:focus-visible + span + i { outline:2px solid var(--focus,var(--accent)); outline-offset:2px; }
+#classification-error:empty { display:none; }
+#classification-error { color:var(--danger,#b42318); font-size:13px; margin:8px 0; }
+@media(max-width:560px) { .epic-row { grid-template-columns:1fr auto; } .epic-row progress { grid-column:1 / -1; order:3; } }
+
+/* Epic tag beside the summary in the table, only when an epic is assigned */
+td.jira-summary-cell { display: table-cell; }
+td.jira-summary-cell .jira-summary-link { display: inline-block; max-width: calc(100% - 4px); width: auto; vertical-align: middle; text-align: left; }
+td.jira-summary-cell .epic-chip { margin: 0 0 0 8px; vertical-align: middle; max-width: 180px; }
+
+/* Work item type icons */
+.work-glyphs { display:inline-flex; align-items:center; gap:6px; }
+.type-icon { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:7px; color:#fff; flex:none; }
+.type-icon svg { width:17px; height:17px; }
+.type-icon-bug { background:#d93f3f; }
+.type-icon-task { background:#2f6fe4; }
+.type-icon-story { background:#1f9d62; }
+.type-icon-epic { background:#7c4dd9; }
+.type-icon-custom { background:#6b7280; }
+@media(forced-colors:active) { .type-icon { border:1px solid CanvasText; } }
+
+/* Stories and their tasks */
+.jira-issue-table tr.is-subtask td[data-cell="summary"] { padding-left:34px; position:relative; }
+.jira-issue-table tr.is-subtask td[data-cell="summary"]::before { content:""; position:absolute; left:14px; top:0; bottom:50%; width:12px; border-left:2px solid var(--border); border-bottom:2px solid var(--border); border-bottom-left-radius:6px; }
+.add-subtask { margin-left:8px; padding:2px 10px; border:1px dashed var(--border); border-radius:999px; background:transparent; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; opacity:0; }
+tr:hover .add-subtask, .add-subtask:focus-visible { opacity:1; }
+@media(hover:none) { .add-subtask { opacity:1; } }
+.subtask-count, .parent-chip { margin-left:8px; padding:2px 8px; border-radius:999px; background:var(--wash); color:var(--muted); font-size:12px; white-space:nowrap; }
+.task-parent-note { margin:0; padding:10px 12px; border-radius:12px; background:var(--wash); color:var(--muted); }
+/* A task row is shifted as a whole: checkbox, icons, key and name move right together; data columns stay aligned. */
+.jira-issue-table tr.is-subtask td:is([data-cell="select"],[data-cell="type"],[data-cell="key"],[data-cell="summary"]) { position:relative; left:22px; }
+.jira-issue-table tr.is-subtask td[data-cell="summary"] { padding-left:12px; }
+.jira-issue-table tr.is-subtask td[data-cell="summary"]::before, .jira-issue-table tr.is-subtask td[data-cell="type"]::before { display:none; }
+.jira-issue-table tr.is-subtask td[data-cell="select"]::before { content:""; position:absolute; left:-6px; top:0; bottom:50%; width:12px; border-left:2px solid var(--border); border-bottom:2px solid var(--border); border-bottom-left-radius:6px; }
+.jira-issue-table tr.is-subtask td[data-cell="type"] .type-icon { width:20px; height:20px; border-radius:6px; }
+.jira-issue-table tr.is-subtask td[data-cell="type"] .type-icon svg { width:14px; height:14px; }
+
+/* Task rows: room for the type and status icons so nothing overlaps, including on hover */
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):nth-child(2) { width:80px; padding:6px 4px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table :is(th,td):nth-child(3) { width:92px; }
+.jira-issue-table .jira-key-cell { white-space:nowrap; }
+@container task-list (max-width:850px) {
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody tr { grid-template-columns:30px auto minmax(0,1fr) 48px; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tr.is-subtask { margin-left:18px; padding-left:12px; border-left:3px solid var(--border); }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tr.is-subtask td { left:0 !important; }
+ .jira-issue-table tr.is-subtask td[data-cell="select"]::before { display:none; }
+}
+
+/* Small screens: titles wrap by word, actions drop to their own line instead of squeezing the name */
+@media(max-width:640px) {
+ body .project-title-row h1 { flex:1 1 calc(100% - 56px); min-width:0; overflow-wrap:break-word; word-break:normal; }
+ body .project-title-row > :is(.project-team-button,.project-settings-button,.favorite-button,[data-action="star-project"]) { flex:0 0 auto; }
+ #demo-banner { gap:6px 12px; font-size:13px; }
+ #demo-banner .button { min-height:40px; }
+}
+
+/* Indent without overlap: only the leading cells shift; the name is padded instead, and hover paints the row, not the shifted cells. */
+.jira-issue-table tr.is-subtask td[data-cell="summary"] { left:0; padding-left:34px; }
+.jira-issue-table tr.is-subtask td:is([data-cell="select"],[data-cell="type"],[data-cell="key"]) { background:transparent !important; }
+.jira-issue-table tr.is-subtask:hover { background:var(--wash); }
+
+/* Mid-width lists (tablet, narrow desktop window): keep a tidy two-line row instead of stacked cards. */
+@container task-list (min-width:561px) and (max-width:850px) {
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table thead tr { padding:6px 8px; background:transparent; border-bottom:1px solid var(--border); }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table thead th { background:transparent; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody tr { grid-template-columns:28px 84px minmax(0,1fr) 138px 40px; grid-template-areas:"select type summary status points" "select key summary assignee points"; gap:4px 10px; padding:10px 12px; align-items:center; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) tbody tr { grid-template-columns:28px 84px minmax(0,1fr) 138px 138px 40px; grid-template-areas:"select type summary status sprint points" "select key summary assignee assignee points"; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="summary"] { align-self:center; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-cell="points"] { align-self:center; justify-self:end; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table [data-label]::before { display:none; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tr.is-subtask { margin-left:20px; }
+}
+@container task-list (min-width:561px) and (max-width:850px) {
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody tr { grid-template-columns:28px 84px minmax(0,1fr) minmax(104px,128px) 40px; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) tbody tr { grid-template-columns:28px 84px minmax(0,1fr) minmax(104px,128px) minmax(104px,128px) 40px; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table td[data-cell="summary"] { min-width:0; overflow:hidden; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table .jira-summary-link { display:inline; max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:left; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table td[data-cell="summary"] .epic-chip { max-width:100%; }
+}
+@container task-list (max-width:850px) {
+ body .jira-issue-table .jira-summary-link { white-space:normal !important; overflow:visible !important; text-overflow:clip !important; overflow-wrap:anywhere; max-width:100%; height:auto; line-height:1.35; }
+}
+@container task-list (max-width:850px) {
+ body .jira-issue-table td[data-cell="summary"] { white-space:normal !important; }
+ body .jira-issue-table td[data-cell="summary"] .jira-summary-link { display:block !important; width:100%; }
+}
+@container task-list (max-width:850px) {
+ body .jira-issue-table td[data-cell="summary"] .jira-summary-link { min-width:0 !important; min-height:0 !important; padding:4px 0 !important; }
+}
+
+/* Assignee: just the person's avatar (or a blank person) with a small caret; the real select sits invisibly on top so it stays accessible. */
+.assignee-picker { position:relative; display:inline-grid; place-items:center; width:40px; height:40px; border-radius:50%; flex:none; }
+.assignee-picker .assignee-face { width:30px; height:30px; display:grid; place-items:center; border-radius:50%; font-size:11px; font-weight:700; }
+.assignee-picker.is-empty .assignee-face { background:transparent; color:var(--muted); border:1.5px dashed var(--border); }
+.assignee-picker .assignee-face svg { width:18px; height:18px; }
+.assignee-picker .assignee-caret { position:absolute; right:1px; bottom:3px; width:12px; height:12px; padding:1px; border-radius:50%; background:var(--surface); color:var(--muted); box-shadow:0 0 0 1px var(--border); pointer-events:none; }
+body .assignee-picker .task-assignee-select { position:absolute !important; inset:0; width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; opacity:0; cursor:pointer; padding:0 !important; }
+.assignee-picker:hover .assignee-face { box-shadow:0 0 0 2px var(--accent-soft); }
+.assignee-picker:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.assignee-picker:has(select:disabled) { opacity:.6; } .assignee-picker:has(select:disabled) .assignee-caret { display:none; }
+body .jira-assignee-cell { width:auto; justify-content:flex-start; }
+
+/* Chat: the three dots sit right beside the message on the inside edge, for both sides */
+body[data-view="chats"] .message .message-more-button { position:static !important; flex:0 0 32px; width:32px; min-width:32px; height:32px; min-height:32px; align-self:center; margin:0; }
+body[data-view="chats"] .message-actions { right:auto; }
+/* Chat composer: breathing room underneath */
+body[data-view="chats"] .composer { padding-bottom:max(18px, env(safe-area-inset-bottom)) !important; margin-bottom:6px; }
+/* Inline points */
+.task-points-input { width:56px; min-height:34px; padding:4px 6px; border:1px solid transparent; border-radius:10px; background:var(--wash); color:var(--ink); font:inherit; font-weight:600; text-align:center; -moz-appearance:textfield; }
+.task-points-input::-webkit-inner-spin-button, .task-points-input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.task-points-input:hover { border-color:var(--border); background:var(--surface); }
+.task-points-input:focus-visible { border-color:var(--accent); background:var(--surface); outline:2px solid var(--accent); outline-offset:1px; }
+@media(hover:none) { .task-points-input { min-height:44px; width:60px; } }
+.task-points-input { width:46px; padding:4px 2px; }
+@media(hover:none) { .task-points-input { width:52px; } }
+body[data-view="chats"] .message .message-more-button { color:var(--muted); }
+.assignee-picker:has(select:disabled) { opacity:1; }
+/* Assignee is now just an avatar, so its column hugs it and sits beside Points */
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table th:nth-last-child(2) { width:72px; }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table td[data-cell="assignee"] { text-align:left; }
+
+/* Sprint: a compact chip with a caret instead of a dropdown box; the real select overlays it invisibly */
+.sprint-picker { position:relative; display:inline-flex; align-items:center; gap:4px; max-width:100%; min-height:32px; padding:0 8px 0 12px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:12.5px; font-weight:650; }
+.sprint-picker.is-backlog { background:var(--wash); color:var(--muted); }
+.sprint-picker .sprint-chip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sprint-picker .sprint-caret { flex:none; width:12px; height:12px; }
+body .sprint-picker .project-task-sprint { position:absolute !important; inset:0; width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; opacity:0; cursor:pointer; padding:0 !important; }
+.sprint-picker:hover { box-shadow:0 0 0 2px var(--accent-soft); }
+.sprint-picker:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.sprint-picker:has(select:disabled) .sprint-caret { display:none; }
+@media(hover:none) { .sprint-picker { min-height:44px; } }
+body:is([data-view="work"],[data-view="project"]) .jira-issue-table:has(.project-task-sprint) th:nth-child(6) { width:104px; }
+
+/* Voice typing */
+.voice-button { display:inline-grid; place-items:center; width:40px; height:40px; border:0; border-radius:50%; background:var(--wash); color:var(--ink); cursor:pointer; flex:none; }
+.voice-button:hover { background:var(--accent-soft); color:var(--accent); }
+.voice-button.is-listening { background:#d93f3f; color:#fff; animation:voice-pulse 1.4s ease-in-out infinite; }
+.voice-button.doc-tool { width:auto; height:auto; border-radius:inherit; background:transparent; }
+.voice-button.doc-tool.is-listening { border-radius:8px; }
+.composer-bottom { align-items:center; gap:8px; }
+.composer-bottom .voice-button { margin-left:auto; }
+@keyframes voice-pulse { 50% { box-shadow:0 0 0 6px rgb(217 63 63 / 22%); } }
+@media(prefers-reduced-motion:reduce) { .voice-button.is-listening { animation:none; } }
+body[data-view="note"] .doc-toolbar #doc-font { min-width:120px; max-width:150px; }
+
+/* Sprint is changed by dragging, the sprint sections or the bulk bar, never from a per-row control */
+@container task-list (max-width:560px) {
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody tr { grid-template-areas:"select type key points" "summary summary summary summary" "status status status status" "assignee assignee assignee assignee"; }
+}
+
+/* ===== Phone work list: a purpose-built compact layout, not a squeezed table ===== */
+@container task-list (max-width:560px) {
+ body .jira-issue-table thead { display:none !important; }
+ body .jira-table-wrap { border:0; background:transparent; }
+ body .jira-issue-table tbody { display:block; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tbody tr { display:grid; grid-template-columns:28px auto auto minmax(0,1fr) 44px; grid-template-areas:"select summary summary summary points" "select type key status assignee"; gap:6px 8px; padding:12px 6px; align-items:center; border-bottom:1px solid var(--border); }
+ body .jira-issue-table tbody tr:last-child { border-bottom:0; }
+ body .jira-issue-table [data-label]::before { display:none !important; }
+ body .jira-issue-table td[data-cell="summary"] { padding:0 !important; align-self:start; }
+ body .jira-issue-table td[data-cell="summary"] .jira-summary-link { font-size:15px; font-weight:650; line-height:1.3; padding:2px 0 !important; }
+ body .jira-issue-table td[data-cell="summary"] .epic-chip, body .jira-issue-table td[data-cell="summary"] .subtask-count { margin:4px 6px 0 0; display:inline-flex; font-size:11.5px; }
+ body .jira-issue-table td[data-cell="select"] { align-self:start; padding-top:2px !important; }
+ body .jira-issue-table td[data-cell="points"] { align-self:start; justify-self:end; }
+ body .task-points-input { width:44px; min-height:34px; font-size:14px; }
+ body .jira-issue-table td[data-cell="type"] .work-glyphs { gap:4px; }
+ body .jira-issue-table .task-progress-icon { width:24px; height:24px; border-radius:8px; }
+ body .jira-issue-table .task-progress-icon svg { width:17px; height:17px; }
+ body .jira-issue-table .jira-key-cell { font-size:12px; color:var(--muted); }
+ body .jira-issue-table .task-row-grip { display:none; }
+ /* Status becomes a compact pill, not a full-width dropdown box */
+ body .jira-issue-table td[data-cell="status"] { justify-self:start; min-width:0; }
+ body .jira-issue-table .jira-inline-status { width:auto !important; min-height:30px !important; padding:2px 26px 2px 12px !important; border-radius:999px !important; font-size:12.5px; font-weight:650; }
+ body .jira-issue-table td[data-cell="assignee"] { justify-self:end; }
+ body .assignee-picker { width:36px; height:36px; }
+ body .add-subtask { opacity:1; margin:4px 0 0; padding:2px 10px; font-size:12px; display:inline-flex; }
+ body:is([data-view="work"],[data-view="project"]) .jira-issue-table tr.is-subtask { margin-left:14px; padding-left:10px; border-left:3px solid var(--border); }
+ body .jira-issue-table tr.is-subtask td:is([data-cell="select"],[data-cell="type"],[data-cell="key"],[data-cell="summary"]) { left:0 !important; }
+}
+@container task-list (max-width:560px) { body .jira-issue-table .add-subtask { min-height:0 !important; height:28px; line-height:1; padding:0 12px; } }
+/* Phone: the demo banner is a single slim line */
+@media(max-width:560px) {
+ #demo-banner { flex-wrap:nowrap; padding:6px 12px; gap:8px; }
+ #demo-banner p { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+ #demo-banner div { width:auto; flex:none; }
+ #demo-banner .button { flex:none; min-height:32px; padding:2px 12px; }
+ #demo-banner .button:first-child { display:none; }
+}
+
+/* ===== Alignment and centering polish ===== */
+.global-search { display:flex; align-items:center; justify-content:center; gap:10px; }
+.global-search .global-search-icon { flex:none; display:block; }
+@media(max-width:760px) { .global-search { width:44px; padding:0 !important; } .global-search > span, .global-search kbd { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; } }
+.functional-breadcrumbs ol { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0; padding:0; list-style:none; }
+.functional-breadcrumbs li { display:inline-flex; align-items:center; gap:8px; }
+.functional-breadcrumbs li > span[aria-hidden="true"] { margin:0; padding:0; }
+.add-subtask, .subtask-count, .epic-chip, .parent-chip { display:inline-flex; align-items:center; justify-content:center; line-height:1; }
+.add-subtask { box-sizing:border-box; height:26px; min-height:0; padding:0 12px; }
+.button, .voice-button, .icon-button { text-align:center; }
+@media(max-width:640px) {
+ body .project-title-row h1 { flex:0 1 auto; max-width:calc(100% - 56px); }
+ body .project-workspace-tabs { gap:22px; }
+ body .project-workspace-tabs a { min-width:0; padding-inline:0; text-align:center; }
+ body[data-view="project"] .jira-toolbar-actions > .button, body[data-view="project"] .project-backlog-actions > .button { flex:1 1 0; }
+}
+@media(max-width:640px) {
+ body .project-title-row h1 { flex:1 1 calc(100% - 104px); max-width:none; min-width:0; }
+ body .project-title-row .project-star { order:1; }
+ body .project-title-row > :is(.project-team-button,.project-settings-button) { order:2; }
+}
+.functional-breadcrumbs [aria-current] { margin:0 !important; padding:0 !important; }
+/* One account entry per screen: the sidebar profile on wide layouts, the top avatar only where the sidebar is hidden */
+@media(min-width:761px) { .topbar .top-actions > .avatar[data-action="settings"] { display:none; } }
+
+/* App footer: the same policy and page shortcuts as the legal pages */
+.app-footer { margin:48px 0 0; padding:36px clamp(16px,4vw,40px) 28px; border-top:1px solid var(--border); background:color-mix(in srgb,var(--surface) 70%,transparent); color:var(--muted); font-size:13px; }
+.app-footer-inner { display:grid; grid-template-columns:1.4fr 1fr 1.2fr 1.2fr; gap:32px; max-width:1056px; margin:0 auto; }
+.app-footer h2 { margin:0 0 12px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); }
+.app-footer ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.app-footer a { display:inline-flex; align-items:center; min-height:32px; color:var(--muted); text-decoration:none; overflow-wrap:anywhere; }
+.app-footer a:hover { color:var(--accent); text-decoration:underline; }
+.app-footer-logo { gap:10px; color:var(--ink) !important; font-size:15px; }
+.app-footer-brand p { margin:8px 0 0; }
+.app-footer-legal { max-width:1056px; margin:26px auto 0; padding-top:16px; border-top:1px solid var(--border); font-size:12px; }
+body[data-view="chats"] .app-footer, body[data-view="note"] .app-footer { display:none; }
+@media(max-width:1000px) { .app-footer-inner { grid-template-columns:1fr 1fr; } }
+@media(max-width:560px) { .app-footer { padding:28px 16px 104px; } .app-footer-inner { grid-template-columns:1fr; gap:20px; } .app-footer a { min-height:44px; } }
+@media print { .app-footer { display:none; } }
+
+/* Compact footer: one tidy block of inline links instead of tall columns */
+.app-footer { margin-top:32px; padding:16px clamp(16px,4vw,40px) 14px; font-size:12.5px; }
+.app-footer-inner { display:flex !important; flex-wrap:wrap; align-items:center; gap:6px 22px; max-width:1056px; }
+.app-footer-brand { display:flex; align-items:center; gap:12px; margin-right:auto; }
+.app-footer-brand p { display:none; }
+.app-footer-logo { font-size:14px; }
+.app-footer-logo img { width:22px; height:22px; }
+.app-footer-logo img.brand-logo { width:auto; height:40px; border-radius:0; box-shadow:none; }
+.app-footer nav { min-width:0; }
+.app-footer h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0; }
+.app-footer ul { display:flex; flex-wrap:wrap; gap:0 16px; }
+.app-footer a { min-height:28px; }
+.app-footer nav[aria-labelledby="app-footer-product"] { display:none; }
+.app-footer-legal { margin-top:8px; padding-top:8px; font-size:11.5px; }
+@media(max-width:560px) { .app-footer { padding:14px 16px 96px; } .app-footer-brand { width:100%; } .app-footer a { min-height:36px; } }
+
+/* Top bar order: create, import, notifications, invitations, theme, then the account on the far right */
+.top-actions > .global-create { order:1; }
+.top-actions > [data-action="import-files"] { order:2; }
+.top-actions > #notifications-toggle { order:3; }
+.top-actions > #invitations-toggle { order:4; }
+.top-actions > #theme-toggle { order:5; }
+.top-actions > #account-sync-status { order:6; }
+.top-actions > .avatar[data-action="settings"] { order:7; }
+.top-actions > #document-home, .top-actions > #mobile-shortcuts-toggle { order:0; }
+
+/* Forward dialog: compact, readable conversation picker */
+#modal #message-forward-form .forward-destinations { min-width:0; max-height:min(300px,40vh); overflow-x:hidden; overflow-y:auto; padding:6px; margin:0; display:grid; gap:2px; }
+#modal #message-forward-form .forward-destinations legend { float:none; padding:0 6px; }
+#modal #message-forward-form .forward-destinations > label { display:flex !important; flex-direction:row; align-items:center; gap:12px; min-height:52px; padding:8px 10px; margin:0; border-radius:12px; cursor:pointer; }
+#modal #message-forward-form .forward-destinations > label > span { flex:1; min-width:0; display:grid; gap:1px; }
+#modal #message-forward-form .forward-destinations input[type="checkbox"] { width:20px !important; min-width:20px; height:20px !important; min-height:0 !important; padding:0; margin:0; flex:none; accent-color:var(--accent); }
+#modal #message-forward-form .forward-destinations > label:has(input:checked) { background:var(--accent-soft); }
+#modal #message-forward-form .forward-destinations strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#modal #message-forward-form .forward-destinations small { text-transform:capitalize; }
+#modal #message-forward-form .modal-actions { margin-top:12px; }
+
+/* Message box: one clean focus ring around the whole composer, none around the inner field */
+body[data-view="chats"] .composer textarea:focus,
+body[data-view="chats"] .composer textarea:focus-visible { outline:none !important; box-shadow:none !important; }
+body[data-view="chats"] .composer:focus-within { outline:none !important; border-color:var(--accent) !important; box-shadow:0 0 0 3px var(--accent-soft) !important; }
+body[data-view="chats"] .composer textarea { border:0 !important; background:transparent !important; border-radius:12px; }
+
+/* Selected tab and navigation highlight: stronger fill with dark-on-light / light-on-dark text (AAA), plus a bar so colour is not the only cue. */
+:root { --select-bg: #d3e4cb; --select-ink: #142a1d; --tab-ease: cubic-bezier(.22,1,.36,1); }
+:root[data-theme="dark"] { --select-bg: #2e3d33; --select-ink: #e3f0dc; }
+:root body[data-view] :is(#main-nav a[aria-current="page"],.mobile-nav a[aria-current="page"],.account-tabs [aria-selected="true"],.account-settings-dialog .account-tabs [aria-selected="true"],.conversation.selected) {
+  background: var(--select-bg); color: var(--select-ink); box-shadow: none;
+}
+:root body[data-view] #main-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
+:root body[data-view] #main-nav a[aria-current="page"] svg, :root body[data-view] .mobile-nav a[aria-current="page"] svg { color: var(--select-ink); }
+:root body[data-view] #main-nav a, :root body[data-view] .mobile-nav a, :root body[data-view] .account-tabs button { transition: background-color .25s var(--tab-ease), color .25s var(--tab-ease), box-shadow .25s var(--tab-ease); }
+.home-tabs a[aria-current], .project-workspace-tabs a[aria-current] { color: var(--accent); }
+
+/* Tab indicators glide with a longer, softer ease. */
+body .has-indicator::after { height: 3px; transition: transform .45s var(--tab-ease), width .45s var(--tab-ease); }
+body .has-indicator.no-ind-anim::after, body .has-indicator.no-ind-anim::before { transition: none; }
+
+/* Pill-style tab groups: one pill slides between options instead of each option switching on and off. */
+:root body[data-view] :is(.chat-tabs,.center-tabs) { position: relative; }
+:root body[data-view] :is(.chat-tabs,.center-tabs) > button { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; transition: color .3s var(--tab-ease); }
+:root body[data-view] :is(.chat-tabs,.center-tabs) > :is(button.selected,[aria-selected="true"]) { color: var(--select-ink); }
+:root body[data-view] :is(.chat-tabs,.center-tabs).has-indicator::after { display: none; }
+:root body[data-view] :is(.chat-tabs,.center-tabs).has-indicator::before {
+  content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: var(--ind-w, 0); transform: translateX(var(--ind-x, 0));
+  border-radius: 999px; background: var(--select-bg); z-index: 0; pointer-events: none;
+  transition: transform .45s var(--tab-ease), width .45s var(--tab-ease);
+}
+@media (prefers-reduced-motion: reduce) { body .has-indicator::after, :root body[data-view] :is(.chat-tabs,.center-tabs).has-indicator::before { transition: none; } }
+
+/* Custom project icon sheet: glyphs inherit the badge colour and scale with the badge. */
+.project-mark svg { width: 58%; height: 58%; }
+.project-icon-grid button svg { width: 22px; height: 22px; display: block; margin: auto; }
+
+/* Navigation: the highlight is a single pill that glides to the chosen destination; the links themselves stay still. */
+#main-nav.nav-pill, #mobile-nav.nav-pill { position: relative; }
+#main-nav.nav-pill::before, #mobile-nav.nav-pill::before {
+  content: ""; position: absolute; left: 0; top: 0; width: var(--pill-w, 0); height: var(--pill-h, 0);
+  transform: translate(var(--pill-x, 0), var(--pill-y, 0)); border-radius: var(--pill-r, 12px);
+  background: var(--select-bg); box-shadow: inset 3px 0 0 var(--accent); pointer-events: none; z-index: 0;
+}
+#mobile-nav.nav-pill::before { box-shadow: none; }
+#main-nav.nav-pill-ready::before, #mobile-nav.nav-pill-ready::before { transition: transform .38s var(--tab-ease), width .38s var(--tab-ease), height .38s var(--tab-ease); }
+#main-nav.nav-pill a, #mobile-nav.nav-pill a { position: relative; z-index: 1; }
+:root body[data-view] :is(#main-nav,#mobile-nav).nav-pill a[aria-current="page"] { background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { #main-nav.nav-pill-ready::before, #mobile-nav.nav-pill-ready::before { transition: none; } }
+
+/* Plans: clear outlines, a prominent recommended plan and a hover that lifts the plan under the pointer. */
+:root body[data-view="plans"] .pricing-editorial .plan-card { border-color: var(--border-strong); transition: translate .28s var(--tab-ease), scale .28s var(--tab-ease), box-shadow .28s var(--tab-ease), border-color .2s, opacity .28s var(--tab-ease); }
+:root body[data-view="plans"] .pricing-editorial .plan-card.plan-recommended { border-width: 3px; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent), 0 10px 30px rgb(0 0 0 / 18%); z-index: 1; }
+@media (min-width: 1201px) { :root body[data-view="plans"] .pricing-editorial .plan-card.plan-recommended { scale: 1.045; } }
+@media (hover: hover) {
+  :root body[data-view="plans"] .pricing-editorial .plan-card:is(:hover,:focus-within) { translate: 0 -3px; border-color: var(--accent); box-shadow: 0 10px 24px rgb(0 0 0 / 16%); z-index: 2; }
+  @media (min-width: 1201px) { :root body[data-view="plans"] .pricing-editorial .plan-card.plan-recommended:is(:hover,:focus-within) { translate: 0 -3px; } }
+}
+@media (prefers-reduced-motion: reduce) { :root body[data-view="plans"] .pricing-editorial .plan-card { transition: none; } :root body[data-view="plans"] .pricing-editorial .plan-card:is(:hover,:focus-within) { translate: none; } }
+:root body[data-view] .project-card:is(:hover,:focus-within) { border-color: var(--accent); }
+
+/* Annual billing: a gold ribbon on the Annual option so the saving is impossible to miss (Lantern, dark text, AA in both modes). */
+.billing-floating-bar { padding-top: 12px; }
+.plan-cycle button[data-plan-cycle="annual"] { position: relative; overflow: visible; }
+.plan-cycle button[data-plan-cycle="annual"] > span {
+  position: absolute; top: -13px; right: -10px; z-index: 2; pointer-events: none;
+  transform: rotate(4deg); transform-origin: 50% 50%;
+  padding: 4px 10px 4px 14px; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; line-height: 1.2; text-transform: uppercase; white-space: nowrap;
+  color: #142a1d; background: var(--nox-lantern, #e6c36a); border-radius: 3px 6px 6px 3px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 7px 50%);
+}
+
+@media (prefers-reduced-motion: reduce) { .plan-cycle button[data-plan-cycle="annual"] > span { animation: none; } }
+
+/* Message option menus never show a scrollbar (they still scroll by touch, wheel and keyboard). */
+body[data-view="chats"] :is(.message-actions,.reaction-picker,.message-menu,[role="menu"],[role="toolbar"]) { scrollbar-width: none; -ms-overflow-style: none; }
+body[data-view="chats"] :is(.message-actions,.reaction-picker,.message-menu,[role="menu"],[role="toolbar"])::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Fluid type: text scales smoothly with the viewport, and secondary text never drops below a comfortable size. */
+:root { --fs-xs: clamp(12.5px, .35vw + 10.5px, 14.5px); --fs-s: clamp(14px, .4vw + 11.5px, 16px); --fs-m: clamp(15px, .45vw + 12.5px, 17.5px); --fs-l: clamp(17px, .7vw + 13px, 21px); }
+body { font-size: clamp(15.5px, .3vw + 13.5px, 17px); }
+:where(small, .muted, .eyebrow, .nav-caption, .account-field-help, .comparison-footnote, .workspace-legal-links) { font-size: var(--fs-xs); }
+:where(.button, .text-link, .pill, .tag, .segmented button) { font-size: var(--fs-s); }
+/* Plans & pricing */
+.nox-pricing .payment-hero > p:last-child { font-size: var(--fs-m); }
+.pricing-cycle-help, .plan-offer-copy, .plan-savings-line, .nox-pricing .plan-price > span, .nox-pricing .plan-pricing .plan-price-detail,
+.nox-pricing .plan-feature-heading, .plan-faq-group h3, .plan-policy-footer, .business-seat-picker p, .business-seat-unit, .business-seat-help, .cloud-policy-notice, .plan-current-badge { font-size: var(--fs-xs); }
+.nox-pricing .plan-card header p, .nox-pricing .plan-card ul, .plan-comparison header p, .plan-comparison table, .plan-faq-section > header > p:last-child, .plan-faq-answer, .plan-faq-group summary, .enterprise-contact p { font-size: var(--fs-s); }
+.plan-recommendation { font-size: var(--fs-xs); line-height: 1.2; }
+.nox-pricing .plan-card h2 { font-size: var(--fs-l); }
+.nox-pricing .plan-review-button { font-size: var(--fs-s); }
+.plan-cycle button { font-size: var(--fs-m); min-height: 44px; padding-inline: clamp(14px, 1.6vw, 22px); }
+.plan-cycle button[data-plan-cycle="annual"] > span { font-size: clamp(11px, .25vw + 9.5px, 12.5px); }
+.billing-floating-bar { padding-top: 16px; }
+.pricing-cycle-help { margin-top: 12px; }
+.nox-pricing .plan-card li { gap: .6em; }
+.nox-pricing .plan-card li svg { width: 1.1em; height: 1.1em; }
+/* Layouts reflow rather than shrink: grids drop columns and dialogs and media never exceed the viewport. */
+.nox-pricing .plan-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+img, svg, video, canvas, table { max-width: 100%; }
+
+/* Chat info: compact, card-based layout for group chats and direct messages. */
+.chat-details { display: grid; gap: 14px; }
+.chat-details-hero { padding-bottom: 4px; }
+.chat-details-hero h3 { margin: 12px 0 8px; }
+.chat-details-kind { padding: 3px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 650; }
+.chat-details-stats { grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.chat-details-stats > div { padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--wash); text-align: left; }
+.chat-details-stats > div:last-child { border: 1px solid var(--border-strong); }
+.chat-details-section { padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); }
+.chat-details-section h4 { margin-bottom: 8px; color: var(--muted); font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; }
+.chat-details-section-heading { margin-bottom: 6px; } .chat-details-section-heading h4 { margin: 0; }
+.chat-details-members li { padding-block: 6px; }
+.chat-details-hero, .chat-details-stats { border: 0; }

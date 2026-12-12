@@ -110,7 +110,7 @@ internal class AuthModel @Inject constructor(
             for (code in verificationRequests) {
                 state.first { !it.busy }
                 lastVerificationCode = code
-                verification.value = EmailVerificationState(true, false, "Confirming your email with Bulletin.")
+                verification.value = EmailVerificationState(true, false, "Confirming your email with NOX Archive.")
                 mutable.update { it.copy(busy = true) }
                 try {
                     val result = if (code != verifiedCode) {
@@ -123,7 +123,7 @@ internal class AuthModel @Inject constructor(
                     result.account?.let { openAccount(it) }
                     verification.value = EmailVerificationState(false, false,
                         if (result.account == null) "Your email is verified. Sign in with the verified address to continue."
-                        else "Your email is verified. Continue in Bulletin.")
+                        else "Your email is verified. Continue in NOX Archive.")
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
                     val transient = error is FirebaseNetworkException || error is IOException ||

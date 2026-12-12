@@ -52,23 +52,23 @@ internal fun IssueLanes(
                     val drop = rememberIssueDrop(projectId, status, move)
                     Surface(modifier = Modifier.width(laneWidth).then(drop.modifier), shape = MaterialTheme.shapes.large,
                         color = if (drop.highlighted) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        else MaterialTheme.colorScheme.surfaceContainer) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text(status.storedValue, style = MaterialTheme.typography.titleSmall,
                                     modifier = Modifier.weight(1f).headingLabel())
-                                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                                     Text(issues.size.toString(), Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                             if (issues.isEmpty()) {
-                                Text(if (searching) "No matching issues" else "No issues",
+                                Text(if (searching) "No matching work items" else "No work items",
                                     modifier = Modifier.heightIn(min = 72.dp).padding(top = 8.dp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
-                                LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                LazyColumn(Modifier.heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     items(issues, key = WorkItem::id) { card(it) }
                                 }
                             }
@@ -76,7 +76,7 @@ internal fun IssueLanes(
                                 onClick = { create(status) }, modifier = Modifier.fillMaxWidth(),
                             ) {
                                 TldrIcon(AppIcon.Add)
-                                Text("Add issue", Modifier.padding(start = 6.dp))
+                                Text("Add work item", Modifier.padding(start = 6.dp))
                             }
                         }
                     }

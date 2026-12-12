@@ -1,0 +1,43 @@
+const paths = {
+  lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v12H5Zm7 5v3",
+  key: "M14 7a5 5 0 1 1-3 9l-6 6H2v-3l6-6a5 5 0 0 1 6-6Zm3 3h.01",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  copy: "M8 8h13v13H8ZM16 8V3H3v13h5",
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
+  mail: "M3 5h18v14H3Zm0 0 9 8 9-8",
+  info: "M12 11v6M12 7h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
+  "arrow-right": "M4 12h16m-6-6 6 6-6 6",
+  home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
+  projects: "M3 7h7l2-3h8a1 1 0 0 1 1 1v15H3Z",
+  work: "M8 6V3h8v3M3 7h18v14H3ZM3 12h18M10 12v3h4v-3",
+  insights: "M4 3v18h18M9 17v-6M14 17V6M19 17V9",
+  chats: "M21 4H3v13h5l4 4v-4h9ZM7 9h10M7 13h6",
+  search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+  plus: "M12 5v14M5 12h14",
+  sun: "M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+  note: "M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8M8 16h6",
+  send: "m3 3 19 9-19 9 4-9ZM7 12h15",
+  check: "m5 12 4 4L19 6",
+  close: "m6 6 12 12M6 18 18 6",
+  moon: "M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10",
+  link: "m10 13 4-4M8 16l-2 2a3 3 0 0 1-4-4l5-5a3 3 0 0 1 4 0m2 0 2-2a3 3 0 0 1 4 4l-5 5a3 3 0 0 1-4 0",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  settings:
+    "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
+  print: "M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7ZM17 11h.01",
+  undo: "M8 5 3 10l5 5M3 10h10a7 7 0 0 1 7 7",
+  redo: "m16 5 5 5-5 5M21 10H11a7 7 0 0 0-7 7",
+  "align-left": "M4 5h16M4 10h10M4 15h16M4 20h10",
+  "align-center": "M4 5h16M7 10h10M4 15h16M7 20h10",
+  "align-right": "M4 5h16M10 10h10M4 15h16M10 20h10",
+  bullets: "M9 5h12M9 12h12M9 19h12M3 5h.01M3 12h.01M3 19h.01",
+  numbers: "M10 5h11M10 12h11M10 19h11M3 3h2v5M3 8h4M3 12c4-2 4 1 0 4h4M3 19h3l-1 2H3",
+  star: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3",
+  recent: "M3 12a9 9 0 1 1 2 5M3 4v8h8M12 7v5l3 2",
+};
+/** Renders an inline decorative icon. @param {string} name Icon identity. @returns {string} SVG markup. */
+export function icon(name) {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.note}"/></svg>`;
+}
