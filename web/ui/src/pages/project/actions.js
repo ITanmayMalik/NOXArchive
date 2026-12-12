@@ -1,0 +1,128 @@
+// Workspace mutations for the project page. Each runs inside `update()`, so a thrown error leaves the workspace untouched.
+import { update } from "../../core/workspace.js";
+import { id as newId, normalizeAssignee } from "../../../../dist/store.js";
+import { moveTask, allocateTaskKey } from "../../../../dist/features/task-movement.js";
+import { moveTaskToSprint } from "../../../../dist/features/sprint-movement.js";
+import { changeTaskStatuses } from "../../../../dist/features/work-selection.js";
+import { applyBulkFields } from "../../../../dist/features/work-bulk-actions.js";
+import { createSprint, transitionSprint, addDevelopmentLink, isClosedSprintTask, assignSprint } from "../../../../dist/features/project-management.js";
+import { resolveClassification, addWorkType, removeWorkType, createEpic, deleteEpic, updateEpic } from "../../../../dist/features/work-classification.js";
+import { addMembers, removeMembers, removeAllMembers } from "./members.js";
+import { projectSeats, assertSeatCapacity, currentPlan } from "../../../../dist/features/plans.js";
+import { projectInviteEmails } from "../../../../dist/features/project-create-data.js";
+
+/** Runs a mutation. @param {(draft:object)=>unknown} fn Mutation. @returns {{ok:boolean,message:string,value:unknown}} Result; failures keep the workspace unchanged. */
+export function run(fn) {
+  let value;
+  try { update((draft) => { value = fn(draft); }); return { ok: true, message: "", value }; }
+  catch (error) { return { ok: false, message: error?.message || "That could not be saved. Nothing was changed.", value: undefined }; }
+}
+const project = (draft, projectId) => { const found = draft.projects.find((p) => p.id === projectId); if (!found) throw Error("This project no longer exists."); return found; };
+
+/** Creates or updates a work item in one project. @param {object} values Form values plus optional `id` and `sprintId`. */
+export const saveTask = (projectId, values) => run((draft) => {
+  const existing = values.id ? draft.tasks.find((t) => t.id === values.id) : undefined;
+  if (existing && isClosedSprintTask(draft, existing)) throw Error("Completed sprint work is read-only.");
+  const title = String(values.title || "").trim();
+  if (!title) throw Error("Enter a work item title.");
+  const points = Number(values.points);
+  if (!Number.isInteger(points) || points < 0 || points > 999) throw Error("Story points must be a whole number from 0 to 999.");
+  const task = {
+    id: existing?.id || newId(), key: existing?.key || allocateTaskKey(draft), title: title.slice(0, 120), description: String(values.description || "").slice(0, 2000),
+    project: projectId, status: values.status, points, due: String(values.due || ""), assignee: normalizeAssignee(draft, projectId, values.assignee),
+    ...resolveClassification(draft, projectId, values.type, values.epic, existing?.type, String(values.parent || ""), existing?.id || ""),
+  };
+  if (!task.epic) delete task.epic;
+  if (!task.parent) delete task.parent;
+  if (existing) { const merged = { ...existing, ...task }; if (!task.epic) delete merged.epic; if (!task.parent) delete merged.parent; draft.tasks[draft.tasks.indexOf(existing)] = merged; }
+  else { if (values.sprintId) task.sprintId = values.sprintId; draft.tasks.push(task); }
+  const saved = draft.tasks.find((t) => t.id === task.id), story = saved.parent && draft.tasks.find((t) => t.id === saved.parent);
+  if (story && !draft.sprints?.some((s) => s.id === saved.sprintId && s.status === "completed")) saved.sprintId = story.sprintId || "";
+  if (saved.sprintId && !draft.sprints?.some((s) => s.id === saved.sprintId && s.project === saved.project && s.status !== "completed")) saved.sprintId = "";
+  return saved.id;
+});
+
+/** Deletes a work item; its tasks become stories. @param {string} taskId Work item. */
+export const deleteTask = (taskId) => run((draft) => {
+  const removed = draft.tasks.find((t) => t.id === taskId);
+  if (!removed) return;
+  if (isClosedSprintTask(draft, removed)) throw Error("Completed sprint work is read-only.");
+  draft.tasks = draft.tasks.filter((t) => t.id !== taskId).map((t) => (t.parent === taskId ? (({ parent, ...rest }) => ({ ...rest, type: "Story" }))(t) : t));
+});
+
+export const moveStatus = (taskId, status, beforeId = null) => run((draft) => {
+  const task = draft.tasks.find((t) => t.id === taskId);
+  if (isClosedSprintTask(draft, task)) throw Error("Completed sprint work is read-only.");
+  return moveTask(draft, taskId, status, beforeId);
+});
+export const moveSprint = (taskId, sprintId, projectId, beforeId = null) => run((draft) => moveTaskToSprint(draft, taskId, sprintId, projectId, beforeId));
+export const setSprint = (taskId, sprintId) => run((draft) => assignSprint(draft, taskId, sprintId));
+export const setPoints = (taskId, value) => run((draft) => {
+  const task = draft.tasks.find((t) => t.id === taskId), points = Number(value);
+  if (!task || isClosedSprintTask(draft, task)) return;
+  if (!Number.isInteger(points) || points < 0 || points > 999) throw Error("Story points must be a whole number from 0 to 999.");
+  task.points = points;
+});
+export const setAssignee = (taskId, name) => run((draft) => {
+  const task = draft.tasks.find((t) => t.id === taskId);
+  if (!task || isClosedSprintTask(draft, task)) return;
+  task.assignee = normalizeAssignee(draft, task.project, name);
+});
+
+/** Applies one bulk action to the selected, visible, open work. @param {string[]} ids Task ids. @param {"status"|"assignee"|"sprint"} action Bulk kind. @param {string} value New value. @param {string} projectId Project. */
+export const bulkApply = (ids, action, value, projectId) => run((draft) => (action === "status" ? changeTaskStatuses(draft, ids, value, projectId) : applyBulkFields(draft, ids, action, value)));
+
+export const makeSprint = (projectId, fields) => run((draft) => createSprint(draft, projectId, fields).id);
+export const sprintTransition = (sprintId, action) => run((draft) => transitionSprint(draft, sprintId, action));
+export const addLink = (projectId, title, url) => run((draft) => addDevelopmentLink(draft, projectId, title, url).id);
+export const removeLink = (linkId) => run((draft) => { draft.developmentLinks = (draft.developmentLinks || []).filter((l) => l.id !== linkId); });
+export const toggleStar = (kind, itemId) => run((draft) => {
+  draft.starred ||= [];
+  const at = draft.starred.findIndex((s) => s.kind === kind && s.id === itemId);
+  if (at >= 0) draft.starred.splice(at, 1); else draft.starred.push({ kind, id: itemId });
+});
+
+// ---- Team ----
+/** Adds people to the project (owner only), respecting the plan's seat limit. */
+export const addPeople = (projectId, names) => run((draft) => {
+  const p = project(draft, projectId);
+  const trial = addMembers(structuredClone(p), names);
+  assertSeatCapacity(projectSeats(trial), currentPlan());
+  addMembers(p, names);
+});
+export const removePeople = (projectId, names) => run((draft) => { removeMembers(project(draft, projectId), names); });
+export const removeEveryone = (projectId) => run((draft) => { removeAllMembers(project(draft, projectId)); });
+export const invitePeople = (projectId, raw) => run((draft) => {
+  const p = project(draft, projectId), plan = currentPlan();
+  if (!plan.invitations) throw Error("Your plan does not include invitations. Premium or Business is required.");
+  const emails = projectInviteEmails(raw);
+  if (!emails.length) throw Error("Enter an email address to invite.");
+  const taken = new Set((p.pendingInvites || []).map((i) => String(i.email).toLowerCase())), fresh = emails.filter((e) => !taken.has(e));
+  assertSeatCapacity(projectSeats(p) + fresh.length, plan);
+  const at = Date.now();
+  p.pendingInvites = [...(p.pendingInvites || []), ...fresh.map((email, i) => ({ id: `${at}-invite-${i}`, email, status: "pending", createdAt: at }))];
+});
+export const cancelInvite = (projectId, inviteId) => run((draft) => { const p = project(draft, projectId); p.pendingInvites = (p.pendingInvites || []).filter((i) => i.id !== inviteId); });
+
+export const saveProjectDetails = (projectId, fields) => run((draft) => {
+  const p = project(draft, projectId), name = String(fields.name || "").trim();
+  if (!name || name.length > 80) throw Error("Enter a project name of 1–80 characters.");
+  Object.assign(p, { name, description: String(fields.description || "").trim().slice(0, 2000), icon: fields.icon, color: fields.color });
+});
+export const deleteProject = (projectId) => run((draft) => {
+  for (const key of Object.keys(draft)) {
+    if (!Array.isArray(draft[key])) continue;
+    draft[key] = key === "projects" ? draft[key].filter((p) => p.id !== projectId) : draft[key].filter((item) => !(item && item.project === projectId));
+  }
+});
+
+// ---- Epics and types ----
+export const newEpic = (projectId, fields) => run((draft) => createEpic(draft, projectId, fields, newId));
+export const renameEpic = (projectId, epicId, fields) => run((draft) => updateEpic(draft, projectId, epicId, fields));
+export const removeEpic = (projectId, epicId) => run((draft) => deleteEpic(draft, projectId, epicId));
+export const newType = (projectId, name) => run((draft) => addWorkType(draft, projectId, name));
+export const dropType = (projectId, name) => run((draft) => removeWorkType(draft, projectId, name));
+
+import { canManageLocalProject } from "../../../../dist/features/cloud/project-ownership.js";
+/** Only the owner may delete work items (legacy rule). */
+export const canDeleteIn = (project) => canManageLocalProject(project);

@@ -1,0 +1,12 @@
+/* Calendar grid: the one intentional change from the legacy look. Everything else uses legacy import-calendar.css. */
+.calendar-page { display: grid; gap: 14px; padding: 20px; }
+.calendar-page .calendar-project-picker { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.calendar-page .calendar-project-picker select { min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+
+.project-calendar .calendar-layout { max-width: 1120px; margin-inline: auto; width: 100%; }
+.project-calendar .calendar-month { width: 100%; max-width: 960px; justify-self: center; }
+.project-calendar .calendar-day { aspect-ratio: 1 / 1; min-height: 0; overflow: hidden; }
+.project-calendar .calendar-day-preview { min-width: 0; }
+.project-calendar .calendar-day-more { font-size: 10px; line-height: 1.4; color: var(--muted); padding: 0 2px; }
+.project-calendar .calendar-status { font-size: 12px; color: var(--muted); margin: 0; }
+@media (max-width: 700px) { .project-calendar .calendar-day { aspect-ratio: 1 / 1; } }

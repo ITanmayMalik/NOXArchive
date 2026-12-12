@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from "react";
+import Modal from "./Modal.jsx";
+import Icon from "./Icon.jsx";
+import { limitsFor, formatBytes, usageBytes } from "../../pages/docs/storage-limits.js";
+import { ACCEPT, inspectFiles, readFile, sheetFromCsv, parseTaskCsv } from "../../pages/docs/import.js";
+import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
+import { allocateTaskKey } from "../../../../dist/features/task-movement.js";
+import { PLANS } from "../../../../dist/features/plans.js";
+
+/** Legacy import flow (entry, review, report) with plan limits enforced before any file is read. */
+export default function ImportDialog({ plan, initialFiles = [], onClose, onOpen }) {
+  const projects = useWorkspace((s) => s.projects).filter((p) => !p.cloudChatOnly);
+  const [stage, setStage] = useState("entry"), [files, setFiles] = useState([]), [failures, setFailures] = useState([]);
+  const [csvMode, setCsvMode] = useState("sheet"), [dest, setDest] = useState("__personal__"), [busy, setBusy] = useState(false), [progress, setProgress] = useState(""), [report, setReport] = useState(null), [drag, setDrag] = useState(false);
+  const input = useRef(null);
+  const { fileBytes, totalBytes } = limitsFor(plan);
+  const choose = (list) => {
+    const picked = [...list]; if (!picked.length) return;
+    const r = inspectFiles(picked, plan, usageBytes(getWorkspace()));
+    setFiles(r.accepted); setFailures(r.failures); setStage("review");
+  };
+  useEffect(() => { if (initialFiles.length) choose(initialFiles); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasCsv = files.some((f) => f.kind === "csv");
+
+  async function run(e) {
+    e.preventDefault(); if (busy || !files.length) return;
+    setBusy(true);
+    const project = dest === "__personal__" ? "" : dest, notes = [], tasks = [], fails = [...failures];
+    for (let i = 0; i < files.length; i++) {
+      const item = files[i]; setProgress(`Reading ${i + 1} of ${files.length}: ${item.file.name}`);
+      try {
+        const r = await readFile(item);
+        if (r.type === "doc") notes.push({ title: r.title, body: r.body, ...(r.html ? { html: r.html } : {}) });
+        else if (csvMode === "sheet") { const { rows, overflow } = sheetFromCsv(r.text); notes.push({ title: r.title, kind: "sheet", body: "", rows }); if (overflow) fails.push({ name: r.name, reason: `${overflow} extra rows were not imported (500 row limit).` }); }
+        else if (!project) fails.push({ name: r.name, reason: "Tasks need a project. Choose a project to import tasks." });
+        else { const res = parseTaskCsv(r.text, r.name); tasks.push(...res.tasks); fails.push(...res.failures); }
+      } catch (error) { fails.push({ name: item.file.name, reason: error.message || "Could not be imported." }); }
+    }
+    const ids = [];
+    if (notes.length || tasks.length) update((d) => {
+      const author = d.profile?.displayName || "You", now = Date.now();
+      for (const n of notes) { const id = crypto.randomUUID(); ids.push(id); d.notes.push({ id, clientMutationId: id, project, author, createdAt: now, updatedAt: now, ...n }); }
+      for (const t of tasks) d.tasks.push({ ...t, id: crypto.randomUUID(), key: allocateTaskKey(d), project, type: "Task" });
+    });
+    setBusy(false); setReport({ notes: notes.length, tasks: tasks.length, fails, ids }); setStage("report");
+  }
+
+  const title = stage === "entry" ? "Import" : stage === "review" ? "Import files" : report.notes + report.tasks ? "Import complete" : "Import needs attention";
+  return (
+    <Modal title={title} onClose={onClose} busy={busy}>
+      {stage === "entry" && <section id="import-entry" className={`import-entry${drag ? " import-dragging" : ""}`}
+        onDragEnter={(e) => { e.preventDefault(); setDrag(true); }} onDragOver={(e) => e.preventDefault()} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setDrag(false); choose(e.dataTransfer.files); }}>
+        <div className="import-drop-zone" tabIndex={0} role="button" aria-label="Choose files or drop them here" onClick={() => input.current.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.current.click(); } }}><Icon name="download" /><strong>Drop files here</strong><span>or choose files from your computer</span></div>
+        <input id="import-entry-files" ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
+        <div className="import-source-grid"><button type="button" className="button secondary" data-import-source="computer" onClick={() => input.current.click()}><Icon name="note" /><span>Computer</span></button></div>
+        <p className="import-entry-help">Word (.docx), text, Markdown, HTML (Google Docs: download as Word or Web page) or CSV · {formatBytes(fileBytes)} per file{totalBytes ? ` · ${formatBytes(totalBytes)} total` : ""} · Up to 20 files</p>
+        <p id="import-entry-status" role="status"></p>
+      </section>}
+      {stage === "review" && <><p>Import documents into Personal docs or a project. CSV task imports need a project.</p>
+        <form id="import-form" onSubmit={run}>
+          <label>Save to<select id="import-project" required value={dest} disabled={busy} onChange={(e) => setDest(e.target.value)}><option value="__personal__">Personal docs · No project</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <ul className="import-file-list">{files.map(({ file }) => <li key={file.name + file.size}>{file.name} ({formatBytes(file.size)})</li>)}</ul>
+          {failures.length > 0 && <ul className="import-report-list" role="alert">{failures.map((f, i) => <li key={i}><strong>{f.name}</strong><span>{f.reason}</span></li>)}</ul>}
+          {hasCsv && <fieldset className="import-csv-choice"><legend>What should we do with the CSV?</legend>
+            <label><input type="radio" name="csv-mode" checked={csvMode === "sheet"} onChange={() => setCsvMode("sheet")} disabled={busy} /><span>Save as a sheet<small>Keeps every column as a read-only table document.</small></span></label>
+            <label><input type="radio" name="csv-mode" checked={csvMode === "tasks"} onChange={() => setCsvMode("tasks")} disabled={busy} /><span>Add as tasks<small>Needs a Summary or Title column and a project above.</small></span></label></fieldset>}
+          <p className="muted">{PLANS[plan]?.name || "Free"} · Up to 20 files · {formatBytes(fileBytes)} per file{totalBytes ? ` · ${formatBytes(totalBytes)} total` : ""}</p>
+          <div id="import-progress" role="status" aria-live="polite">{progress}</div>
+          <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="button primary" id="confirm-import" disabled={busy || !files.length}>Import files</button></div>
+        </form></>}
+      {stage === "report" && <form id="import-form" onSubmit={(e) => e.preventDefault()}>
+        <p role="status">{report.notes} {report.notes === 1 ? "document" : "documents"} and {report.tasks} {report.tasks === 1 ? "task" : "tasks"} imported.</p>
+        {report.fails.length > 0 && <><h3>{report.fails.length} skipped or failed</h3><ul className="import-report-list">{report.fails.map((f, i) => <li key={i}><strong>{f.name}</strong><span>{f.reason}</span></li>)}</ul></>}
+        <div className="modal-actions">{report.ids.length === 1 && onOpen && <button type="button" className="button secondary" onClick={() => onOpen(report.ids[0])}>Open document</button>}<button type="button" className="button primary" onClick={onClose}>Done</button></div></form>}
+    </Modal>
+  );
+}

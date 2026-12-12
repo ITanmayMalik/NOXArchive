@@ -1,0 +1,233 @@
+// Framework-free contenteditable behaviour for documents, ported from dist/features/documents.js.
+// React owns the chrome (toolbar, dialogs); this owns Range edits, history and debounced saving.
+import { sanitizeDocumentHtml, plainDocumentHtml, documentLink, DOCUMENT_HTML_LIMIT, DOCUMENT_TEXT_LIMIT } from "../../../../dist/features/documents-sanitize.js";
+import { DOC_FONT_IDS } from "../../../../dist/features/document-fonts.js";
+
+const SIZES = ["10", "12", "14", "18", "24", "36"];
+const BLOCKS = "p,h1,h2,h3,blockquote,li";
+
+/**
+ * @param {object} o
+ * @param {HTMLElement} o.editor Contenteditable body.
+ * @param {(data:{html:string, body:string})=>boolean} o.save Persists; false means failure. May throw a friendly Error.
+ * @param {(message:string)=>void} o.onStatus Announces messages.
+ * @param {(state:object)=>void} o.onState Receives toolbar state after each change.
+ * @param {(saved:"saving"|"saved"|"error")=>void} o.onSaveState
+ */
+export function createEditorCore({ editor, save, onStatus, onState, onSaveState, onChange = () => {} }) {
+  let range = null, dirty = false, edited = false, timer, history = [{ html: editor.innerHTML, text: editor.innerText }], index = 0;
+  const typing = new Map();
+
+  const selectionRange = () => {
+    const s = window.getSelection();
+    if (s.rangeCount && editor.contains(s.getRangeAt(0).commonAncestorContainer)) return s.getRangeAt(0);
+    if (range && editor.contains(range.commonAncestorContainer)) return range.cloneRange();
+    const r = document.createRange(); r.selectNodeContents(editor); r.collapse(false); return r;
+  };
+  const selectRange = (next) => { editor.focus({ preventScroll: true }); const s = window.getSelection(); s.removeAllRanges(); s.addRange(next); range = next.cloneRange(); };
+  const parentOf = (r) => (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement);
+
+  function selectionFormatted(selected, selector) {
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT); let node, found = false;
+    while ((node = walker.nextNode())) {
+      if (!selected.intersectsNode(node)) continue;
+      const start = node === selected.startContainer ? selected.startOffset : 0, end = node === selected.endContainer ? selected.endOffset : node.length;
+      if (!node.textContent.slice(start, end).trim()) continue;
+      found = true; const f = node.parentElement.closest(selector);
+      if (!f || !editor.contains(f)) return false;
+    }
+    return found;
+  }
+
+  function emitState() {
+    const selected = selectionRange(), parent = parentOf(selected) || editor, text = editor.innerText.trim();
+    const pressed = {};
+    for (const [action, tag] of [["bold", "strong,b"], ["italic", "em,i"], ["underline", "u"]]) {
+      const f = parent.closest(tag);
+      pressed[action] = !!(selected.collapsed ? typing.has(action) || (f && editor.contains(f)) : selectionFormatted(selected, tag));
+    }
+    let font = null, size = null, el = parent;
+    while (el && editor.contains(el)) {
+      for (const name of el.classList) { if (!font && /^doc-font-[a-z]+$/.test(name)) font = name.slice(9); if (!size && /^doc-size-(10|12|14|18|24|36)$/.test(name)) size = name.slice(9); }
+      el = el.parentElement;
+    }
+    const p = parent.closest("p,h1,h2,h3,blockquote"), block = p && editor.contains(p) ? p.tagName.toLowerCase() : "p";
+    const words = text ? text.split(/\s+/u).length : 0;
+    onState({
+      pressed, block, font: typing.get("font")?.className.slice(9) || font || "sans", size: typing.get("size")?.className.slice(9) || size || ({ h1: "24", h2: "18", h3: "14" }[block]) || "12",
+      canUndo: index > 0, canRedo: index < history.length - 1, words, chars: Array.from(text).length, empty: !text,
+      headings: [...editor.querySelectorAll("h1,h2,h3")].map((h) => ({ tag: h.tagName.toLowerCase(), text: h.textContent || "Untitled heading" })),
+    });
+    onChange();
+  }
+
+  function saveNow(notify = false) {
+    clearTimeout(timer);
+    if (!dirty && !edited) { if (notify) onStatus("Document is already saved."); return true; }
+    const text = editor.innerText.replace(/\r/g, "");
+    let ok = false;
+    try {
+      if (text.length > DOCUMENT_TEXT_LIMIT) throw new RangeError("This document exceeds the supported 8 MB text capacity.");
+      ok = save({ html: sanitizeDocumentHtml(editor.innerHTML), body: text }) !== false;
+    } catch (error) { dirty = true; onSaveState("error"); onStatus(error.message); return false; }
+    dirty = !ok; onSaveState(ok ? "saved" : "error");
+    if (notify || !ok) onStatus(ok ? "Document saved." : "Document could not be saved. Browser storage may be full.");
+    return ok;
+  }
+
+  function changed() {
+    edited = true;
+    const html = editor.innerHTML;
+    if (history[index].html !== html) {
+      history = history.slice(0, index + 1); history.push({ html, text: editor.innerText });
+      while (history.length > 1 && (history.length > 30 || history.reduce((t, i) => t + i.html.length, 0) > 4_000_000)) history.shift();
+      index = history.length - 1;
+    }
+    dirty = true; onSaveState("saving"); clearTimeout(timer); timer = setTimeout(() => saveNow(), 350); emitState();
+  }
+
+  function restoreHistory(direction) {
+    const next = index + direction; if (next < 0 || next >= history.length) return;
+    index = next;
+    try { editor.innerHTML = sanitizeDocumentHtml(history[next].html); } catch { editor.innerHTML = plainDocumentHtml(history[next].text); }
+    range = null; typing.clear(); dirty = true; edited = true; emitState(); saveNow(); selectRange(selectionRange());
+  }
+
+  function mergeInlineRuns(parent) {
+    if (!parent || !editor.contains(parent)) return;
+    const inlineTags = new Set(["SPAN", "STRONG", "B", "EM", "I", "U", "S", "A"]);
+    let node = parent.firstChild;
+    while (node) {
+      const next = node.nextSibling;
+      if (node.nodeType === 1 && next?.nodeType === 1 && inlineTags.has(node.tagName) && node.tagName === next.tagName && node.className === next.className && node.getAttribute("href") === next.getAttribute("href")) {
+        while (next.firstChild) node.append(next.firstChild);
+        next.remove(); mergeInlineRuns(node); continue;
+      }
+      node = next;
+    }
+    parent.normalize();
+  }
+
+  function insert(node) {
+    const selected = selectionRange(); selected.deleteContents();
+    const last = node.nodeType === 11 ? node.lastChild : node;
+    selected.insertNode(node);
+    if (last) { selected.setStartAfter(last); selected.collapse(true); }
+    if (last?.nodeType === 1) mergeInlineRuns(last.parentElement);
+    selectRange(selected); changed();
+  }
+
+  function inline(key, tag, className = "") {
+    const selected = selectionRange();
+    if (selected.collapsed) {
+      if (typing.get(key)?.tag === tag && typing.get(key)?.className === className) typing.delete(key); else typing.set(key, { tag, className });
+      selectRange(selected); emitState(); return;
+    }
+    const container = selected.commonAncestorContainer, parent = container.nodeType === 1 ? container : container.parentElement;
+    const selector = { strong: "strong,b", em: "em,i", u: "u" }[tag] || tag;
+    const existing = parent.closest(selector);
+    const mark = () => [document.createTextNode(""), document.createTextNode("")];
+    if (!className && existing && editor.contains(existing)) {
+      const first = document.createRange(); first.selectNodeContents(existing); first.setEnd(selected.startContainer, selected.startOffset);
+      const last = document.createRange(); last.selectNodeContents(existing); last.setStart(selected.endContainer, selected.endOffset);
+      const before = first.cloneContents(), middle = selected.cloneContents(), after = last.cloneContents(), fragment = document.createDocumentFragment();
+      if (before.textContent) { const p = existing.cloneNode(false); p.append(before); fragment.append(p); }
+      const [start, end] = mark(); fragment.append(start, middle, end);
+      if (after.textContent) { const s = existing.cloneNode(false); s.append(after); fragment.append(s); }
+      existing.replaceWith(fragment); const next = document.createRange(); next.setStartAfter(start); next.setEndBefore(end); selectRange(next); start.remove(); end.remove(); changed(); return;
+    }
+    if (!className && selectionFormatted(selected, selector)) {
+      const contents = selected.extractContents();
+      for (const f of [...contents.querySelectorAll(selector)]) f.replaceWith(...f.childNodes);
+      const [start, end] = mark(), fragment = document.createDocumentFragment(); fragment.append(start, contents, end); selected.insertNode(fragment);
+      const next = document.createRange(); next.setStartAfter(start); next.setEndBefore(end); selectRange(next); start.remove(); end.remove(); changed(); return;
+    }
+    const element = document.createElement(tag); if (className) element.className = className;
+    element.append(selected.extractContents()); selected.insertNode(element); selected.selectNodeContents(element); selectRange(selected); changed();
+  }
+
+  function blocks() {
+    const selected = selectionRange();
+    let result = [...editor.querySelectorAll(BLOCKS)].filter((e) => selected.intersectsNode(e) && !e.querySelector("p,h1,h2,h3,li"));
+    if (selected.collapsed) { const p = parentOf(selected)?.closest(BLOCKS); result = p && editor.contains(p) ? [p] : []; }
+    if (!result.length) { const p = document.createElement("p"); while (editor.firstChild) p.append(editor.firstChild); editor.append(p); result = [p]; }
+    return result;
+  }
+  function paragraph(tag) {
+    for (const b of blocks()) { const r = document.createElement(tag); r.className = b.className; while (b.firstChild) r.append(b.firstChild); b.replaceWith(r); }
+    range = null; changed(); selectRange(selectionRange());
+  }
+  function align(a) { for (const b of blocks()) { b.classList.remove("doc-align-left", "doc-align-center", "doc-align-right", "doc-align-justify"); b.classList.add(`doc-align-${a}`); } changed(); selectRange(selectionRange()); }
+  function list(tag) {
+    const selected = blocks(), existing = selected[0].closest("ul,ol");
+    if (existing && editor.contains(existing)) {
+      if (existing.tagName.toLowerCase() === tag) { const f = document.createDocumentFragment(); for (const item of [...existing.children]) { const p = document.createElement("p"); while (item.firstChild) p.append(item.firstChild); f.append(p); } existing.replaceWith(f); }
+      else { const r = document.createElement(tag); while (existing.firstChild) r.append(existing.firstChild); existing.replaceWith(r); }
+    } else {
+      const c = document.createElement(tag); selected[0].before(c);
+      for (const b of selected) { const li = document.createElement("li"); while (b.firstChild) li.append(b.firstChild); c.append(li); b.remove(); }
+    }
+    range = null; changed(); selectRange(selectionRange());
+  }
+
+  function insertLink(url, text) {
+    const href = documentLink(url);
+    if (!href || !text) return false;
+    const a = document.createElement("a"); a.href = href; a.rel = "noopener noreferrer"; a.textContent = text; insert(a); return true;
+  }
+
+  function command(action, value) {
+    if (action === "undo") restoreHistory(-1);
+    else if (action === "redo") restoreHistory(1);
+    else if (action === "bold") inline(action, "strong");
+    else if (action === "italic") inline(action, "em");
+    else if (action === "underline") inline(action, "u");
+    else if (action.startsWith("align-")) align(action.slice(6));
+    else if (action === "bullets" || action === "numbers") list(action === "bullets" ? "ul" : "ol");
+    else if (action === "block" && ["p", "h1", "h2", "h3", "blockquote"].includes(value)) paragraph(value);
+    else if (action === "font" && DOC_FONT_IDS.includes(value)) inline("font", "span", `doc-font-${value}`);
+    else if (action === "size" && SIZES.includes(value)) inline("size", "span", `doc-size-${value}`);
+    else if (action === "clear") { editor.innerHTML = plainDocumentHtml(editor.innerText); typing.clear(); range = null; changed(); }
+    else if (action === "select-all") { const all = document.createRange(); all.selectNodeContents(editor); selectRange(all); }
+    else if (action === "save") saveNow(true);
+  }
+
+  const onBeforeInput = (e) => {
+    if (e.inputType === "insertText" && editor.innerText.length - selectionRange().toString().length + (e.data?.length || 0) > DOCUMENT_TEXT_LIMIT) { e.preventDefault(); onStatus("This document supports up to 8 MB of text. Shorten it first."); return; }
+    if (e.inputType === "insertText" && e.data && typing.size) {
+      e.preventDefault(); let node = document.createTextNode(e.data);
+      for (const { tag, className } of typing.values()) { const p = document.createElement(tag); if (className) p.className = className; p.append(node); node = p; }
+      insert(node);
+    }
+  };
+  const onPaste = (e) => {
+    e.preventDefault();
+    const plain = e.clipboardData.getData("text/plain");
+    if (plain.length > DOCUMENT_TEXT_LIMIT - editor.innerText.length + selectionRange().toString().length) { onStatus("That paste exceeds the 8 MB text limit. Nothing was inserted."); return; }
+    try { insert(document.createRange().createContextualFragment(sanitizeDocumentHtml(e.clipboardData.getData("text/html") || plainDocumentHtml(plain)))); } catch (error) { onStatus(error.message); }
+  };
+  const onDrop = (e) => { e.preventDefault(); const t = e.dataTransfer.getData("text/plain"); if (t && t.length <= DOCUMENT_TEXT_LIMIT - editor.innerText.length) insert(document.createTextNode(t)); };
+  const onKey = (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const action = { b: "bold", i: "italic", u: "underline", s: "save", z: e.shiftKey ? "redo" : "undo", y: "redo" }[e.key.toLowerCase()];
+    if (action) { e.preventDefault(); command(action); }
+  };
+  const onSelection = () => { const s = window.getSelection(); if (s.rangeCount && editor.contains(s.getRangeAt(0).commonAncestorContainer)) { range = s.getRangeAt(0).cloneRange(); emitState(); } };
+  const onUnload = (e) => { if (dirty && !saveNow()) { e.preventDefault(); e.returnValue = ""; } };
+
+  editor.addEventListener("input", changed); editor.addEventListener("beforeinput", onBeforeInput); editor.addEventListener("paste", onPaste);
+  editor.addEventListener("drop", onDrop); editor.addEventListener("keydown", onKey);
+  document.addEventListener("selectionchange", onSelection); window.addEventListener("beforeunload", onUnload);
+  emitState();
+
+  return {
+    command, paragraph, changed, insertLink, saveNow, selectionRange, selectRange, emitState,
+    destroy() {
+      if (dirty) saveNow(); clearTimeout(timer);
+      editor.removeEventListener("input", changed); editor.removeEventListener("beforeinput", onBeforeInput); editor.removeEventListener("paste", onPaste);
+      editor.removeEventListener("drop", onDrop); editor.removeEventListener("keydown", onKey);
+      document.removeEventListener("selectionchange", onSelection); window.removeEventListener("beforeunload", onUnload);
+    },
+  };
+}
+export { DOCUMENT_HTML_LIMIT };
