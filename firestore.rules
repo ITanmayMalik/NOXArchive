@@ -172,6 +172,11 @@ service cloud.firestore {
         && (get(chatPath(spaceId)).data.get('kind', 'project') == 'project' || paidAccount(request.auth.uid));
     }
 
+    /** Messaging needs the member's own paid plan; shared work stays available through membership alone. */
+    function chatReader(spaceId) {
+      return chatMember(spaceId) && paidAccount(request.auth.uid);
+    }
+
     match /contextProjectClosures/{spaceId} {
       allow get: if ownsSpaceId(spaceId)
         || (request.auth != null && exists(memberPath(spaceId, request.auth.uid)));
@@ -422,7 +427,7 @@ service cloud.firestore {
         && directAcceptance(spaceId)
         && existsAfter(memberPath(spaceId, request.resource.data.ownerUid))
         && existsAfter(memberPath(spaceId, request.auth.uid));
-      allow update: if chatMember(spaceId) && threadActivityUpdate();
+      allow update: if chatReader(spaceId) && threadActivityUpdate();
 
       match /members/{uid} {
         allow get: if chatMember(spaceId);
@@ -448,16 +453,16 @@ service cloud.firestore {
       }
 
       match /groupMessages/{messageId} {
-        allow get: if chatMember(spaceId);
-        allow list: if chatMember(spaceId) && request.query.limit <= 40;
-        allow create: if chatMember(spaceId) && messageShape(messageId);
-        allow update: if chatMember(spaceId) && unsendShape();
+        allow get: if chatReader(spaceId);
+        allow list: if chatReader(spaceId) && request.query.limit <= 40;
+        allow create: if chatReader(spaceId) && messageShape(messageId);
+        allow update: if chatReader(spaceId) && unsendShape();
       }
 
       match /groupPresence/{uid} {
-        allow get: if chatMember(spaceId);
-        allow list: if chatMember(spaceId) && request.query.limit <= 100;
-        allow create, update: if chatMember(spaceId) && owns(uid) && presenceShape();
+        allow get: if chatReader(spaceId);
+        allow list: if chatReader(spaceId) && request.query.limit <= 100;
+        allow create, update: if chatReader(spaceId) && owns(uid) && presenceShape();
         allow delete: if owns(uid);
       }
 

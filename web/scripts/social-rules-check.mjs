@@ -146,7 +146,7 @@ try {
       kind: "group",
     }),
   );
-  // A downgrade must revoke DM operations while retaining project-chat eligibility.
+  // A downgrade must revoke DMs and project chat while keeping shared project membership.
   await env.withSecurityRulesDisabled(async context=>{
     await sdk.setDoc(sdk.doc(context.firestore(),"billingAccounts","bobby"),{plan:"free",status:"active"});
     await sdk.setDoc(sdk.doc(context.firestore(),"contextMessagingAccess","bobby"),{directMessages:false});
@@ -190,11 +190,22 @@ try {
   }
   const competing=await Promise.allSettled(requests.map(([id,code])=>joinProject(id,code)));
   assert.equal(competing.filter(result=>result.status==="fulfilled").length,1);
-  await assertSucceeds(sdk.setDoc(sdk.doc(bob,"contextChatSpaces","alice_quota-0","groupMessages",crypto.randomUUID()),{sender:"bobby",body:"Project chats are still included",sentAt:sdk.serverTimestamp()}));
+  const space="alice_quota-0",say=(store,sender)=>sdk.setDoc(sdk.doc(store,"contextChatSpaces",space,"groupMessages",crypto.randomUUID()),{sender,body:"hello",sentAt:sdk.serverTimestamp()});
+  const recent=store=>sdk.getDocs(sdk.query(sdk.collection(store,"contextChatSpaces",space,"groupMessages"),sdk.limit(40)));
+  await assertSucceeds(say(alice,"alice"));
+  await assertSucceeds(recent(alice));
+  await assertFails(say(bob,"bobby"));
+  await assertFails(recent(bob));
+  await assertFails(sdk.setDoc(sdk.doc(bob,"contextChatSpaces",space,"groupPresence","bobby"),{typingAt:sdk.serverTimestamp()}));
+  await assertFails(sdk.updateDoc(sdk.doc(bob,"contextChatSpaces",space),{lastMessageAt:sdk.serverTimestamp(),lastSender:"bobby"}));
+  // Membership still gives a Free account the shared project and its work.
+  await assertSucceeds(sdk.getDoc(sdk.doc(bob,"contextChatSpaces",space)));
+  await assertSucceeds(sdk.getDocs(sdk.query(sdk.collection(bob,"contextChatSpaces",space,"members"),sdk.limit(100))));
+  await assertSucceeds(sdk.setDoc(sdk.doc(bob,"contextChatSpaces",space,"workSprints",crypto.randomUUID()),{title:"Sprint",start:100,end:114,createdAt:sdk.serverTimestamp(),authorUid:"bobby",deleted:false}));
   await assertFails(sdk.setDoc(sdk.doc(bob,"contextChatInvites",crypto.randomUUID()),{spaceId:"alice_quota-0",title:"Quota 0",email:"carol@example.invalid",expiresAt:sdk.Timestamp.fromMillis(Date.now()+86400000),usedBy:null}));
   await assertFails(sdk.setDoc(sdk.doc(bob,"contextAccounts","bobby","projectSlots","0"),{spaceId:"alice_quota-3"}));
   console.log(
-    "PASS: paid messaging consent, Free DM/invite denial, project chat access, three project slots and concurrent-join protection",
+    "PASS: paid messaging consent, Free chat/DM/invite denial, shared work access, three project slots and concurrent-join protection",
   );
 } finally {
   await env.cleanup();

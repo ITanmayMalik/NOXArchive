@@ -432,16 +432,14 @@ internal fun WorkspaceApp(
                                             openSprint = { actions.open(SectionRoute(project.id, ProjectTab.Work, WorkView.Board)) })
                                         ProjectTab.Drafts -> {
                                             val space = projectChatId(account.uid, project.id)
-                                            com.tldr.workspace.feature.chat.ui.PaidChatGate(account.uid, actions.back) {
-                                                ChatSpacePage(
-                                                    repository = chat, identity = chatIdentity, spaceId = space, project = project, ownedIds = state.projects.map { it.id },
-                                                    openThread = { id, title -> actions.open(ChatThreadRoute(space, id, title)) },
-                                                    openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
-                                                    showDrafts = { actions.open(SavedDraftsRoute(project.id)) },
-                                                    openWork = { actions.open(SharedWorkRoute(space, project.id)) },
-                                                    back = actions.back,
-                                                )
-                                            }
+                                            ChatSpacePage(
+                                                repository = chat, identity = chatIdentity, spaceId = space, project = project, ownedIds = state.projects.map { it.id },
+                                                openThread = { id, title -> actions.open(ChatThreadRoute(space, id, title)) },
+                                                openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
+                                                showDrafts = { actions.open(SavedDraftsRoute(project.id)) },
+                                                openWork = { actions.open(SharedWorkRoute(space, project.id)) },
+                                                back = actions.back,
+                                            )
                                         }
                                         ProjectTab.Vault -> {
                                             VaultPage(project, account.uid, state.vaultGeneration, state.vault, model, actions, state.saving,
@@ -492,14 +490,12 @@ internal fun WorkspaceApp(
                             }
                             entry<ChatSpaceRoute> { key ->
                                 NavScreenSurface {
-                                    com.tldr.workspace.feature.chat.ui.PaidChatGate(account.uid, actions.back) {
-                                        ChatSpacePage(
-                                            repository = chat, identity = chatIdentity, spaceId = key.id, project = null, ownedIds = state.projects.map { it.id },
-                                            openThread = { id, title -> actions.open(ChatThreadRoute(key.id, id, title)) },
-                                            openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
-                                            showDrafts = null, openWork = { actions.open(SharedWorkRoute(key.id)) }, back = actions.back,
-                                        )
-                                    }
+                                    ChatSpacePage(
+                                        repository = chat, identity = chatIdentity, spaceId = key.id, project = null, ownedIds = state.projects.map { it.id },
+                                        openThread = { id, title -> actions.open(ChatThreadRoute(key.id, id, title)) },
+                                        openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
+                                        showDrafts = null, openWork = { actions.open(SharedWorkRoute(key.id)) }, back = actions.back,
+                                    )
                                 }
                             }
                             entry<SharedWorkRoute> { key ->
