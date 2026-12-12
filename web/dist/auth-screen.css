@@ -10,15 +10,11 @@ html:has(#modal[open] [data-auth-screen]), html:has(#modal[open] [data-auth-scre
 #modal:has([data-auth-screen]) .modal-heading .icon-button { position: absolute; top: 14px; right: 14px; pointer-events: auto; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 999px !important; background: color-mix(in srgb, var(--ink, #111) 7%, transparent); color: var(--ink, #111); box-shadow: none !important; }
 #modal:has([data-auth-screen]) .modal-heading .icon-button:hover { background: color-mix(in srgb, var(--ink, #111) 13%, transparent); }
 
-.cloud-auth-screen { display: block; width: 100%; max-width: none; min-height: 100dvh; margin: 0; padding: 0; }
+.cloud-auth-screen { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1fr); width: 100%; max-width: none; min-height: 100dvh; margin: 0; padding: 0; }
 .auth-panel { position: relative; display: grid; place-items: center; min-height: 100dvh; padding: 16px; background: var(--surface, #fff); overflow: hidden; }
 .auth-card { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; width: min(100%, 400px); height: 660px; padding: 0 4px; }
-.auth-brand { display: flex; justify-content: center; align-items: center; height: 52px; margin-bottom: 6px; }
-.auth-logo { height: 100%; width: auto; max-width: 100%; border-radius: 0; box-shadow: none; }
-.auth-logo-dark { display: none; }
-:root[data-theme="dark"] .auth-logo-light { display: none; }
-:root[data-theme="dark"] .auth-logo-dark { display: block; }
-.auth-sr, .auth-sr-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.auth-title, .auth-card h3.auth-title { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0 0 6px; font-size: 1.9rem; letter-spacing: -.02em; outline: none; }
+.auth-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
 .auth-card .cloud-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; border-radius: 999px; }
 .auth-card .cloud-divider { margin: 2px 0; }
@@ -57,14 +53,46 @@ html:has(#modal[open] [data-auth-screen]), html:has(#modal[open] [data-auth-scre
 /* The bottom switch reuses the .auth-tabs hook (kept for the account UI audit) without the pill styling. */
 .auth-switch.auth-tabs { display: block; padding: 0; background: none; border: 0; border-radius: 0; }
 
-/* Logo variant (?auth=logo): full primary logo over the card pattern. */
-.auth-variant-logo .auth-brand { height: 96px; margin: 6px 0 4px; }
-.auth-variant-logo .auth-panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .9; background: url("./brand/pattern-cards-light.svg") center / 560px 480px repeat; -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, transparent 35%, #000 100%); mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, transparent 35%, #000 100%); }
-:root[data-theme="dark"] .auth-variant-logo .auth-panel::before { background-image: url("./brand/pattern-cards-dark.svg"); opacity: .4; }
-.auth-variant-logo .auth-card { height: 700px; padding: 24px 28px; border-radius: 24px; background: var(--surface, #fff); border: 1px solid var(--border, #e7e9e2); box-shadow: 0 18px 50px #0000001a; width: min(100%, 440px); }
-:root[data-theme="dark"] .auth-variant-logo .auth-card { border-color: var(--border-strong, #3a4143); box-shadow: 0 18px 50px #0000008c; }
 :root[data-theme="dark"] .auth-panel { background: var(--bg, #141617); }
 
-@media (max-height: 740px) { .auth-card { height: 640px; } .auth-variant-logo .auth-card { height: 680px; } }
-@media (max-width: 480px) { .auth-variant-logo .auth-card { padding: 16px; } .auth-variant-logo .auth-panel::before { opacity: .5; } }
+@media (max-height: 740px) { .auth-card { height: 640px; } }
 @media (prefers-reduced-motion: no-preference) { .auth-card { transition: opacity .4s cubic-bezier(.2,.8,.2,1), transform .4s cubic-bezier(.2,.8,.2,1); } @starting-style { .auth-card { opacity: 0; transform: translateY(10px); } } }
+
+/* Brand side: flat Forest hero, the NOX name, a product preview and the quiet card pattern. */
+.auth-aside { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-height: 100dvh; padding: 48px; background: var(--nox-forest, #1f4a33); color: var(--nox-mist, #eef1ee); }
+.auth-aside::before { content: ""; position: absolute; inset: auto 0 0 auto; width: min(420px, 90%); height: 60%; pointer-events: none; opacity: .55; background: url("./brand/pattern-cards-dark.svg") right bottom / 420px auto no-repeat; -webkit-mask-image: radial-gradient(ellipse at bottom right, #000 15%, transparent 72%); mask-image: radial-gradient(ellipse at bottom right, #000 15%, transparent 72%); }
+.auth-aside > * { position: relative; z-index: 1; }
+.auth-aside .nox-auth-brand { display: flex; align-items: center; gap: 14px; }
+.auth-aside .nox-auth-brand img { height: 48px; width: auto; border-radius: 0; box-shadow: none; }
+.auth-aside .nox-auth-brand span, .auth-aside-foot { color: var(--nox-sage, #ffffffb3); font-size: .85rem; }
+.auth-eyebrow { margin: 0 0 10px; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #bfe7cf; }
+.auth-pitch h2 { margin: 0 0 14px; font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; color: inherit; }
+.auth-pitch > p:not(.auth-eyebrow) { margin: 0 0 24px; max-width: 38ch; line-height: 1.6; color: #ffffffcc; }
+.auth-pitch ul { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; font-size: .9rem; }
+.auth-pitch li { display: flex; align-items: center; gap: 12px; }
+.auth-pitch li span { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffffff26; font-size: .8rem; }
+.auth-preview { max-width: 460px; border-radius: 18px; background: #ffffff1c; border: 1px solid #ffffff33; box-shadow: 0 24px 48px #00000040; overflow: hidden; transform: rotate(-1.5deg); }
+.auth-preview-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid #ffffff22; font-size: .75rem; color: #ffffffcc; }
+.auth-preview-bar i { width: 9px; height: 9px; border-radius: 50%; background: #ffffff55; }
+.auth-preview-bar span { margin-left: 8px; }
+.auth-preview-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 14px; }
+.auth-preview-board b { display: block; margin-bottom: 6px; font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: #ffffffa6; }
+.ap-card { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 7px 8px; border-radius: 8px; background: #ffffffee; color: #1c2b21; font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.ap-card em { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.ap-bug { background: #e5484d; } .ap-story { background: #22a06b; } .ap-task { background: #388bff; }
+.ap-hot { box-shadow: 0 0 0 2px #9be0b8; }
+.ap-done { opacity: .75; text-decoration: line-through; }
+.auth-preview-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px 14px; font-size: .72rem; color: #ffffffcc; }
+.ap-bar { flex: 1; height: 6px; border-radius: 99px; background: #ffffff2e; overflow: hidden; }
+.ap-bar i { display: block; width: 64%; height: 100%; border-radius: inherit; background: #9be0b8; }
+@media (prefers-reduced-motion: no-preference) { .auth-preview { animation: auth-float 7s ease-in-out infinite; } @keyframes auth-float { 50% { transform: rotate(-1.5deg) translateY(-6px); } } }
+:root[data-theme="dark"] .auth-aside { background-color: #202722; box-shadow: inset -1px 0 0 var(--border-strong, #3a4143); }
+@media (max-width: 860px) {
+  .cloud-auth-screen { grid-template-columns: 1fr; }
+  .auth-aside { min-height: 0; gap: 14px; padding: 20px; }
+  .auth-aside::before { height: 100%; }
+  .auth-preview, .auth-eyebrow, .auth-pitch ul, .auth-aside-foot, .auth-pitch > p:not(.auth-eyebrow) { display: none; }
+  .auth-pitch h2 { margin: 0; font-size: 1.45rem; }
+  .auth-panel { min-height: 0; }
+}
+@media (max-width: 860px) { #modal:has([data-auth-screen]) .modal-heading .icon-button { background: #ffffffd9; color: #1c2b21; } }
