@@ -32,3 +32,5 @@ body .app-footer .app-footer-legal { max-width: 1056px; margin: 6px auto 0; font
 /* The gear sits on its own disc, so it takes the inverse pair to stay visible in both themes. */
 body .sidebar .profile .profile-settings-mark { background: var(--on-accent); color: var(--accent); }
 body .sidebar .profile .profile-settings-mark svg { opacity: 1; stroke: currentColor; }
+body .sidebar .profile .profile-settings-mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 50%; corner-shape: round; line-height: 0; }
+body .sidebar .profile .profile-settings-mark svg { display: block; width: 18px; height: 18px; margin: 0; transform: none; }
