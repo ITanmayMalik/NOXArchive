@@ -14,3 +14,8 @@ export const useWorkspace = (select = (s) => s) => useSyncExternalStore(subscrib
 
 /** Saves the current workspace as-is (used by the legacy shortcut helpers). */
 export const persist = () => save(state);
+
+/** Saves and re-renders after legacy helpers changed the workspace object in place. */
+export const touch = () => { save(state); emit(); };
+/** Replaces the whole workspace (used by sign-in sync). */
+export function replaceWorkspace(next) { state = next; save(state); emit(); }

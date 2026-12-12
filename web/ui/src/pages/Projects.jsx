@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useWorkspace } from "../core/workspace.js";
 import { icon } from "../../../dist/icons.js";
 import ProjectCard from "../components/projects/ProjectCard.jsx";
@@ -25,6 +25,7 @@ export default function Projects() {
   // null | "create" | { limit: message }
   const [modal, setModal] = useState(null);
   const navigate = useNavigate();
+  const [qp, setQp] = useSearchParams();
 
   const tasksByProject = useMemo(() => groupTasksByProject(tasks), [tasks]);
   const starredIds = useMemo(
@@ -33,6 +34,8 @@ export default function Projects() {
   );
   const needle = query.toLowerCase();
   const visible = projects.filter((project) => project.name.toLowerCase().includes(needle));
+
+  useEffect(() => { if (qp.get("new")) { openCreate(); setQp({}, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps (command palette: New project)
 
   /** Opens the create dialog, or the legacy "Project limit reached" dialog when the plan is full. */
   function openCreate() {
