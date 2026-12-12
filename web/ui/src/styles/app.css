@@ -17,3 +17,7 @@ body { background: var(--bg); color: var(--ink); font-family: system-ui, sans-se
 @media (prefers-reduced-motion: reduce) { *,::before,::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
 /* Theme switch: circular reveal that grows from the clicked point (see core/theme.js). */
 ::view-transition-old(root),::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Notification pop-up: slides in from the right, fades out in the last 600ms of its 5s life (transform/opacity only). */
+.nox-toast { animation: nox-toast-in .35s var(--ease-nox) both, nox-toast-out .6s ease-in 4.4s forwards; }
+@keyframes nox-toast-in { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes nox-toast-out { to { opacity: 0; transform: translateX(.75rem); } }
