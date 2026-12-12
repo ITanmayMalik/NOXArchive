@@ -29,3 +29,6 @@ body .app-footer .app-footer-legal { max-width: 1056px; margin: 6px auto 0; font
 /* Short windows: drop whole sidebar groups instead of clipping a row in half or adding a scrollbar. */
 @media (max-height: 860px) { body .sidebar .workspace-recent-notes, body .sidebar .workspace-sidebar-subheading:last-of-type { display: none; } }
 @media (max-height: 780px) { body .sidebar .workspace-project-shortcuts { display: none; } }
+/* The gear sits on its own disc, so it takes the inverse pair to stay visible in both themes. */
+body .sidebar .profile .profile-settings-mark { background: var(--on-accent); color: var(--accent); }
+body .sidebar .profile .profile-settings-mark svg { opacity: 1; stroke: currentColor; }
