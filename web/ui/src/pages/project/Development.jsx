@@ -22,8 +22,8 @@ export default function Development({ sub }) {
   const onKey = (e) => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!s) return; e.preventDefault(); const i = available.findIndex(([k]) => k === tab), n = available[(i + s + available.length) % available.length][0]; go(n); requestAnimationFrame(() => document.querySelector(`[data-gh-tab="${n}"]`)?.focus()); };
   const line = ready ? <p className="gh-repo-line">{d.sample ? <><span className="gh-badge gh-default">Sample repository</span> </> : null}<strong>{d.repo.owner}/{d.repo.name}</strong> · {d.repo.private ? "private" : "public"} · read-only</p> : null;
   let body = null;
-  if (tab === "connect") body = <>{line}<StatusPanel status={ready ? "unavailable" : result.status} owner onRetry={reload} /></>;
-  else if (tab !== "links") body = !ready ? <StatusPanel status={result.status} owner={owner} onRetry={reload} /> : <>{line}{tab === "graph" ? <Graph data={d} projectId={project.id} /> : <Lists kind={tab} data={d} />}</>;
+  if (tab === "connect") body = <>{line}<StatusPanel status={ready ? "linked" : result.status} owner onRetry={reload} projectId={project.id} /></>;
+  else if (tab !== "links") body = !ready ? <StatusPanel status={result.status} owner={owner} onRetry={reload} projectId={project.id} /> : <>{line}{tab === "graph" ? <Graph data={d} projectId={project.id} /> : <Lists kind={tab} data={d} />}</>;
   return (
     <div className="gh-root" data-gh-project={project.id} data-gh-owner={owner ? "1" : "0"}>
       <div className="gh-tabs" role="tablist" aria-label="Development views" onKeyDown={onKey}>{available.map(([k, l]) => { const n = count(k); return <button key={k} type="button" role="tab" aria-selected={k === tab} tabIndex={k === tab ? 0 : -1} data-gh-tab={k} onClick={() => go(k)}>{l}{n !== "" ? <span>{n}</span> : null}</button>; })}</div>

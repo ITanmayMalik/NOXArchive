@@ -16,6 +16,26 @@ const tabs = [
 ];
 
 /**
+ * Summarises GitHub links stored on the workspace's projects (project.githubRepo) for the Connections row.
+ * @param {object} state Current workspace.
+ * @returns {{connected:boolean,login:string,repos:string[],sample:boolean}} Connection summary.
+ */
+function githubSummary(state) {
+  const links = (state.projects || []).map((p) => p?.githubRepo).filter((r) => r && /^[A-Za-z0-9._-]{1,100}\/[A-Za-z0-9._-]{1,100}$/.test(String(r.fullName)));
+  return { connected: links.length > 0, login: String(links.find((r) => r.linkedBy)?.linkedBy || "").slice(0, 39), repos: links.map((r) => r.fullName), sample: links.length > 0 && links.every((r) => r.sample === true) };
+}
+
+/**
+ * Renders the GitHub row; the Connect button opens the same dialog as the project's Development tab.
+ * @param {object} state Current workspace.
+ * @returns {string} Escaped GitHub connection markup.
+ */
+function githubRow(state) {
+  const g = githubSummary(state);
+  return `<section class="drive-settings gh-connection" aria-label="GitHub"><div class="connection-heading"><span class="connection-logo" aria-hidden="true">${icon("link")}</span><div><h3>GitHub</h3><p>${g.connected ? `Connected${g.login ? ` as @${esc(g.login)}` : ""}${g.sample ? " (sample connection)" : ""}. Read-only: NOX can view, never change.` : "Show a repository's commits, pull requests and issues in a project's Development tab."}</p></div><span class="connection-state" data-on="${g.connected ? 1 : 0}">${g.connected ? "Connected" : "Not connected"}</span></div>${g.connected ? `<ul class="gh-repo-chips" style="display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 8px" aria-label="Repositories you granted">${g.repos.map((r) => `<li class="gh-badge gh-default">${esc(r)}</li>`).join("")}</ul>` : ""}<div class="connection-actions"><button type="button" class="button primary" data-github-connect>${g.connected ? "Connect another project" : "Connect GitHub"}</button></div><p class="connection-privacy">One repository per project, available on every plan. NOX never sees your GitHub password or tokens.</p></section>`;
+}
+
+/**
  * Normalizes the browser-local identity without implying a verified online account.
  * @param {object} state Current browser workspace.
  * @returns {{displayName:string,bio:string}} Editable profile fields.
@@ -115,7 +135,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
     connectionsCleanup?.();
     connectionsCleanup = null;
     const panel = active === "profile" ? profilePanel(state, draft) : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
-      `<section class="account-panel" id="account-panel-connections" role="tabpanel" aria-labelledby="account-tab-connections"><header class="account-panel-heading"><h3>Connections</h3><p>Manage the services you choose to use with NOX Archive.</p></header>${typeof connectionsHtml === "function" ? connectionsHtml() : '<p class="account-field-help">Connection controls are not available in this preview.</p>'}</section>`;
+      `<section class="account-panel" id="account-panel-connections" role="tabpanel" aria-labelledby="account-tab-connections"><header class="account-panel-heading"><h3>Connections</h3><p>Manage the services you choose to use with NOX Archive.</p></header>${githubRow(state)}${typeof connectionsHtml === "function" ? connectionsHtml() : '<p class="account-field-help">Connection controls are not available in this preview.</p>'}</section>`;
     shell.innerHTML = settingsTabs(active) + panel;
     if (active === "connections") {
       const result = onConnectionsOpen?.(shell.querySelector("#account-panel-connections"));
@@ -152,6 +172,12 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
    * @param {MouseEvent} event Button activation.
    */
   function click(event) {
+    if (event.target.closest?.("[data-github-connect]")) {
+      event.preventDefault();
+      modal.close();
+      import("../../ui/src/components/connections/open.js").then((m) => m.openConnectGithub({})).catch(() => {});
+      return;
+    }
     const target = event.target.closest("[data-account-tab]");
     if (!target || saving) return;
     active = target.dataset.accountTab;

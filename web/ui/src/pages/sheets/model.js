@@ -1,0 +1,177 @@
+// Immutable sheet data model. Every operation returns a new data object and shares untouched rows with the old one,
+// so undo history is just a stack of pointers and React can compare rows by identity.
+import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs } from "./formula.js";
+import { parseDelimited, toTsv, toCsv } from "./csv.js";
+
+export const DEFAULT_ROWS = 1000, DEFAULT_COLS = 26, GROW_STEP = 500, DEFAULT_COL_WIDTH = 104, MIN_COL_WIDTH = 40, MAX_COL_WIDTH = 600;
+const FORMATS = new Set(["num", "cur", "pct"]), ALIGNS = new Set(["l", "c", "r"]);
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+export const keyOf = (r, c) => `${r},${c}`;
+
+/** @typedef {{rows:string[][], fmt:Record<string,{b?:1,i?:1,a?:string,n?:string}>, widths:Record<number,number>, frozen:boolean, nRows:number, nCols:number}} SheetData */
+
+export const emptyData = () => ({ rows: [], fmt: {}, widths: {}, frozen: false, nRows: DEFAULT_ROWS, nCols: DEFAULT_COLS });
+
+/** Builds editor data from a stored note (also accepts the read-only CSV preview shape: just `rows`). Untrusted input is clamped. */
+export function fromNote(note) {
+  const meta = note?.sheet && typeof note.sheet === "object" ? note.sheet : {};
+  const rows = (Array.isArray(note?.rows) ? note.rows : []).slice(0, MAX_ROWS).map((row) => (Array.isArray(row) ? row : []).slice(0, MAX_COLS).map((v) => String(v ?? "").slice(0, MAX_TEXT)));
+  const width = rows.reduce((m, r) => Math.max(m, r.length), 0);
+  const fmt = {};
+  for (const [k, v] of Object.entries(meta.fmt && typeof meta.fmt === "object" ? meta.fmt : {})) {
+    const m = /^(\d+),(\d+)$/.exec(k); if (!m || Number(m[1]) >= MAX_ROWS || Number(m[2]) >= MAX_COLS || !v || typeof v !== "object") continue;
+    const f = {}; if (v.b) f.b = 1; if (v.i) f.i = 1; if (ALIGNS.has(v.a)) f.a = v.a; if (FORMATS.has(v.n)) f.n = v.n;
+    if (Object.keys(f).length) fmt[k] = f;
+  }
+  const widths = {};
+  for (const [k, v] of Object.entries(meta.widths && typeof meta.widths === "object" ? meta.widths : {})) if (/^\d+$/.test(k) && Number(k) < MAX_COLS && Number.isFinite(Number(v))) widths[k] = clamp(Math.round(Number(v)), MIN_COL_WIDTH, MAX_COL_WIDTH);
+  return {
+    rows, fmt, widths, frozen: Boolean(meta.frozen),
+    nRows: clamp(Math.max(Number(meta.nRows) || 0, DEFAULT_ROWS, Math.ceil((rows.length + 1) / 100) * 100), 1, MAX_ROWS),
+    nCols: clamp(Math.max(Number(meta.nCols) || 0, DEFAULT_COLS, width), 1, MAX_COLS),
+  };
+}
+
+/** Storable form: `rows` stays a plain array of arrays so the read-only CSV preview and exporters keep working. */
+export function toNote(data) {
+  let end = data.rows.length; while (end > 0 && data.rows[end - 1].every((v) => v === "")) end--;
+  const rows = data.rows.slice(0, end).map((r) => { let e = r.length; while (e > 0 && r[e - 1] === "") e--; return e === r.length ? r : r.slice(0, e); });
+  return { rows, sheet: { v: 1, nRows: data.nRows, nCols: data.nCols, widths: data.widths, fmt: data.fmt, frozen: data.frozen } };
+}
+export const rawAt = (data, r, c) => data.rows[r]?.[c] ?? "";
+export const colWidth = (data, c) => data.widths[c] ?? DEFAULT_COL_WIDTH;
+export const usedBounds = (data) => {
+  let rMax = -1, cMax = -1;
+  data.rows.forEach((row, r) => { for (let c = row.length - 1; c >= 0; c--) if (row[c] !== "") { rMax = r; cMax = Math.max(cMax, c); break; } });
+  return { rMax, cMax };
+};
+
+/** Normalises a selection {ar,ac,fr,fc} (anchor/focus) to {r1,c1,r2,c2}. */
+export const rangeOf = (s) => ({ r1: Math.min(s.ar, s.fr), c1: Math.min(s.ac, s.fc), r2: Math.max(s.ar, s.fr), c2: Math.max(s.ac, s.fc) });
+
+/** Sets many cells at once. Edits outside the sheet limits are ignored; the grid grows to fit. */
+export function setCells(data, edits) {
+  const rows = data.rows.slice(), copied = new Set(); let nRows = data.nRows, nCols = data.nCols, changed = false;
+  for (const { r, c, v } of edits) {
+    if (r < 0 || c < 0 || r >= MAX_ROWS || c >= MAX_COLS) continue;
+    const text = String(v ?? "").slice(0, MAX_TEXT);
+    if ((rows[r]?.[c] ?? "") === text) continue;
+    while (rows.length <= r) rows.push([]);
+    if (!copied.has(r)) { rows[r] = rows[r].slice(); copied.add(r); }
+    const row = rows[r]; while (row.length <= c) row.push("");
+    row[c] = text; changed = true; nRows = Math.max(nRows, r + 1); nCols = Math.max(nCols, c + 1);
+  }
+  return changed ? { ...data, rows, nRows, nCols } : data;
+}
+export const clearRange = (data, { r1, c1, r2, c2 }) => {
+  const edits = [];
+  for (let r = r1; r <= Math.min(r2, data.rows.length - 1); r++) for (let c = c1; c <= Math.min(c2, data.rows[r].length - 1); c++) if (data.rows[r][c] !== "") edits.push({ r, c, v: "" });
+  return setCells(data, edits);
+};
+
+/** Applies a format change to a range. {b:true} / {i:true} toggle (off when every cell already has it); {a} and {n} set or clear (null). */
+export function setFormat(data, range, patch) {
+  const fmt = { ...data.fmt }, { r1, c1 } = range, r2 = Math.min(range.r2, MAX_ROWS - 1), c2 = Math.min(range.c2, MAX_COLS - 1);
+  const allOn = (prop) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (!fmt[keyOf(r, c)]?.[prop]) return false; return true; };
+  const remove = { b: patch.b && allOn("b"), i: patch.i && allOn("i") };
+  for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+    const k = keyOf(r, c), next = { ...fmt[k] };
+    if (patch.b) { if (remove.b) delete next.b; else next.b = 1; }
+    if (patch.i) { if (remove.i) delete next.i; else next.i = 1; }
+    if ("a" in patch) { if (ALIGNS.has(patch.a)) next.a = patch.a; else delete next.a; }
+    if ("n" in patch) { if (FORMATS.has(patch.n)) next.n = patch.n; else delete next.n; }
+    if (Object.keys(next).length) fmt[k] = next; else delete fmt[k];
+  }
+  return { ...data, fmt };
+}
+
+const remapFmt = (fmt, fn) => { const out = {}; for (const [k, v] of Object.entries(fmt)) { const [r, c] = k.split(",").map(Number), t = fn(r, c); if (t) out[keyOf(t[0], t[1])] = v; } return out; };
+const remapWidths = (widths, fn) => { const out = {}; for (const [k, v] of Object.entries(widths)) { const t = fn(Number(k)); if (t !== null) out[t] = v; } return out; };
+
+/** Rewrites formulas in every row with `map`; untouched rows keep their identity. */
+const rewriteAll = (rows, map) => rows.map((row) => (row.some(isFormula) ? row.map((v) => (isFormula(v) ? rewriteRefs(v, map) : v)) : row));
+
+export function insertRows(data, at, n = 1) {
+  if (data.nRows + n > MAX_ROWS || at < 0) return data;
+  let rows = data.rows.slice(); if (at < rows.length) rows.splice(at, 0, ...Array.from({ length: n }, () => []));
+  rows = rewriteAll(rows, (r, c) => [r >= at ? r + n : r, c]);
+  return { ...data, rows, nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
+}
+export function deleteRows(data, at, n = 1) {
+  if (data.nRows - n < 1) return data;
+  let rows = data.rows.slice(); rows.splice(at, n);
+  rows = rewriteAll(rows, (r, c, role) => (r >= at + n ? [r - n, c] : r < at ? [r, c] : role === "single" ? null : role === "start" ? [at, c] : at > 0 ? [at - 1, c] : null));
+  return { ...data, rows, nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
+}
+export function insertCols(data, at, n = 1) {
+  if (data.nCols + n > MAX_COLS || at < 0) return data;
+  let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...Array(n).fill(""), ...row.slice(at)] : row));
+  rows = rewriteAll(rows, (r, c) => [r, c >= at ? c + n : c]);
+  return { ...data, rows, nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
+}
+export function deleteCols(data, at, n = 1) {
+  if (data.nCols - n < 1) return data;
+  let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...row.slice(at + n)] : row));
+  rows = rewriteAll(rows, (r, c, role) => (c >= at + n ? [r, c - n] : c < at ? [r, c] : role === "single" ? null : role === "start" ? [r, at] : at > 0 ? [r, at - 1] : null));
+  return { ...data, rows, nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
+}
+
+const kind = (v) => (v === null || v === "" ? 3 : isError(v) ? 2 : typeof v === "number" ? 0 : 1);
+/**
+ * Sorts data rows (all rows below the frozen header when the header is frozen) by the computed value of column `col`.
+ * Blanks always sort last. Formulas move with their row but their references are not rewritten.
+ */
+export function sortByColumn(data, col, dir = "asc") {
+  const start = data.frozen ? 1 : 0, { rMax } = usedBounds(data);
+  if (rMax < start + 1) return data;
+  const ev = createEvaluator(data.rows), idx = [];
+  for (let r = start; r <= rMax; r++) idx.push({ r, v: ev.value(r, col) });
+  const sign = dir === "desc" ? -1 : 1;
+  idx.sort((a, b) => {
+    const ka = kind(a.v), kb = kind(b.v);
+    if (ka === 3 || kb === 3) return ka === kb ? a.r - b.r : ka === 3 ? 1 : -1;
+    if (ka !== kb) return (ka - kb) * sign;
+    const d = ka === 0 ? a.v - b.v : ka === 1 ? String(a.v).localeCompare(String(b.v), undefined, { numeric: true, sensitivity: "base" }) : 0;
+    return d ? d * sign : a.r - b.r;
+  });
+  const rows = data.rows.slice(), map = new Map();
+  idx.forEach((item, i) => {
+    map.set(item.r, start + i);
+    const row = data.rows[item.r] ?? [];
+    // A moved formula keeps pointing at cells in its own row (the usual meaning of =B2*2 in a sorted table).
+    rows[start + i] = item.r === start + i || !row.some(isFormula) ? row : row.map((v) => (isFormula(v) ? rewriteRefs(v, (r, c) => [r === item.r ? start + i : r, c]) : v));
+  });
+  return { ...data, rows, fmt: remapFmt(data.fmt, (r, c) => [map.get(r) ?? r, c]) };
+}
+
+/** Raw text of a range as TSV (clamped to populated cells so selecting a whole column stays small). */
+export function rangeToTsv(data, { r1, c1, r2, c2 }) {
+  const { rMax, cMax } = usedBounds(data), out = [];
+  for (let r = r1; r <= Math.min(r2, Math.max(rMax, r1)); r++) { const row = []; for (let c = c1; c <= Math.min(c2, Math.max(cMax, c1)); c++) row.push(rawAt(data, r, c)); out.push(row); }
+  return toTsv(out);
+}
+/** Pastes TSV text with its top-left corner at (r, c). @returns {{data:SheetData, range:{r1,c1,r2,c2}}|null} */
+export function pasteText(data, r, c, text) {
+  const { rows } = parseDelimited(text.replace(/\r?\n$/, ""), "\t");
+  if (!rows.length) return null;
+  const edits = []; let width = 0;
+  rows.forEach((row, i) => { width = Math.max(width, row.length); row.forEach((v, j) => edits.push({ r: r + i, c: c + j, v })); });
+  const range = { r1: r, c1: c, r2: Math.min(r + rows.length - 1, MAX_ROWS - 1), c2: Math.min(c + width - 1, MAX_COLS - 1) };
+  return { data: setCells(data, edits), range };
+}
+
+/** Computed values for export: every used cell, numbers as numbers. */
+export function computedGrid(data) {
+  const { rMax, cMax } = usedBounds(data), ev = createEvaluator(data.rows), out = [];
+  for (let r = 0; r <= rMax; r++) { const row = []; for (let c = 0; c <= cMax; c++) { const v = ev.value(r, c); row.push(v === null ? "" : isError(v) ? v.code : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : v); } out.push(row); }
+  return out;
+}
+export const exportCsvText = (data) => toCsv(computedGrid(data));
+
+/** Sum / average / count of numeric cells in a range, for the status bar. */
+export function summarize(data, ev, { r1, c1, r2, c2 }) {
+  let sum = 0, count = 0;
+  for (let r = r1; r <= Math.min(r2, data.rows.length - 1); r++) for (let c = c1; c <= Math.min(c2, (data.rows[r]?.length ?? 0) - 1); c++) { const v = ev.value(r, c); if (typeof v === "number") { sum += v; count++; } }
+  return { sum, count, average: count ? sum / count : 0 };
+}
+export const formatDisplay = (value, f) => displayText(value, f?.n);

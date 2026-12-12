@@ -12,7 +12,7 @@ function day(offset) {
 export function demoWorkspace() {
   const now = Date.now();
   const projects = [
-    { id: "d-web", name: "Website relaunch", color: "violet", icon: "rocket", description: "New marketing site, pricing and docs.", owner: "You", members: PEOPLE.slice(0, 4) },
+    { id: "d-web", name: "Website relaunch", color: "violet", icon: "rocket", description: "New marketing site, pricing and docs.", owner: "You", members: PEOPLE.slice(0, 4), githubRepo: { fullName: "nox-demo/website-relaunch", visibility: "public", linkedBy: "You", linkedAt: 1_700_000_000_000 } },
     { id: "d-app", name: "Mobile app 2.0", color: "blue", icon: "bolt", description: "Redesigned mobile experience and offline mode.", owner: "You", members: [PEOPLE[0], PEOPLE[1], PEOPLE[4]] },
     { id: "d-brand", name: "Brand refresh", color: "peach", icon: "pen", description: "Voice, visuals and launch assets.", owner: "You", members: [PEOPLE[0], PEOPLE[2], PEOPLE[3]] },
     { id: "d-growth", name: "Growth experiments", color: "green", icon: "chart", description: "Onboarding, referrals and pricing tests.", owner: "You", members: PEOPLE },
