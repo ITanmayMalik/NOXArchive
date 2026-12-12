@@ -1,0 +1,12 @@
+/* Intentional deviations from the legacy look, and nothing else. */
+/* (a) Project tabs bigger than before; Development sub-tabs between the old sub-tab size and the main tabs. */
+.project-workspace .project-workspace-tabs { gap: clamp(20px, 1.2rem + .6vw, 30px); }
+.project-workspace .project-workspace-tabs a { min-height: 50px; padding: 12px 0; font-size: clamp(1rem, .94rem + .3vw, 1.125rem); }
+.project-workspace .gh-tabs button { min-height: 42px; font-size: clamp(.9375rem, .9rem + .2vw, 1rem); }
+.project-workspace .gh-subtabs button { min-height: 38px; font-size: clamp(.875rem, .85rem + .15vw, .9375rem); }
+/* (b) Settings dialog: one fixed size whichever tab is open; the panels scroll inside. */
+#modal.project-fixed-dialog { width: min(42rem, calc(100vw - 2rem)); height: min(36rem, 90dvh); max-height: 90dvh; overflow: hidden; }
+#modal.project-fixed-dialog[open] { display: flex; flex-direction: column; }
+#modal.project-fixed-dialog .project-settings-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+#modal.project-fixed-dialog .modal-heading, #modal.project-fixed-dialog .project-settings-tabs { flex: none; }
+.project-settings-tabs [role="tab"]:focus-visible, .project-workspace-tabs a:focus-visible, .gh-tabs button:focus-visible, .gh-subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

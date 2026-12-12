@@ -1,0 +1,14 @@
+:root{
+  --nox-forest: #203e2c;
+  --nox-night-forest: #142a1d;
+  --nox-sage: #b6d8a8;
+  --nox-leaf: #6fa35f;
+  --nox-mist: #f5f7f4;
+  --nox-ink: #202923;
+  --nox-stone: #5d6b61;
+  --nox-lantern: #e6c36a;
+  --nox-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --nox-font-display: "Ahsing", Georgia, serif;
+  --nox-font-script: "MoonTime", cursive;
+  --nox-radius-sm: 8px; --nox-radius-md: 16px; --nox-radius-lg: 28px;
+}

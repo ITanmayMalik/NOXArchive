@@ -1,0 +1,113 @@
+// Generated from dist/index.html: identical markup and class names so the legacy CSS applies unchanged.
+import { MainNav, MobileNav, Icon, DemoBanner } from "./ShellParts.jsx";
+import { demoActive } from "../../../../dist/features/cloud/account-session.js";
+export default function LegacyShell({ children, crumb, theme, toggleTheme, active }) {
+  const demo = demoActive();
+  return (<>
+    <a className="skip" href="#main">Skip to workspace</a>
+    <button id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="workspace-sidebar" aria-expanded="true" title="Collapse sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 4h16v16H4ZM9 4v16m7-11-3 3 3 3"/></svg></button>
+    <aside className="sidebar" id="workspace-sidebar" aria-label="Workspace navigation">
+      <a className="brand" href="#/home" aria-label="NOX Archive home"
+        ><img className="brand-logo brand-logo-light" src="./brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="./brand/nox-compact-sage.svg" alt="" width="96" height="40" /><img className="brand-icon" src="./mark.svg" alt="" width="32" height="32" /></a
+      >
+      <div className="nav-caption">NAVIGATION</div>
+      <MainNav active={active} />
+      <div id="workspace-shortcuts"></div>
+      <div className="sidebar-bottom">
+        <div className="sidebar-utility-row" aria-label="Workspace tools">
+          <div id="app-download-slot"></div>
+          <button className="plan-shortcut" data-action="view-plans" aria-label="View plans" title="View plans"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span>Plans</span></button>
+        </div>
+        <button className="profile" data-action="settings" title="Account settings">
+          <span className="avatar mine" aria-hidden="true">YO</span
+          ><span className="profile-copy"><strong>You</strong><small>Saved on this device</small></span
+          ><span className="profile-settings-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m9 3-.7 2.5-2.2 1.3-2.5-.6-2 3.5 1.8 1.9v2.6l-1.8 1.9 2 3.5 2.5-.6 2.2 1.3L9 23h4l.7-2.4 2.2-1.3 2.5.6 2-3.5-1.8-1.9v-2.6l1.8-1.9-2-3.5-2.5.6-2.2-1.3L13 3Z" transform="translate(1 -1) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg></span>
+        </button>
+      </div>
+    </aside>
+    <div className="panel-resizer workspace-resizer" data-resize-panel="workspace" role="separator" tabIndex="0" aria-label="Resize workspace sidebar" aria-orientation="vertical" aria-controls="workspace-sidebar" aria-valuemin="200" aria-valuemax="320" aria-valuenow="232" title="Drag to resize · Arrow keys to adjust · Double-click to reset"></div>
+    <span className="sr-only" id="panel-resize-status" role="status" aria-live="polite"></span>
+    <div className="workspace-shell">
+      {demo && <DemoBanner />}
+      <header className="topbar">
+        <div className="breadcrumb">
+          <a id="breadcrumb" href={crumb.href}>{crumb.parent}</a><span>/</span
+          ><strong id="page-name">{crumb.name}</strong>
+        </div>
+        <button className="global-search" data-action="search-workspace" aria-keyshortcuts="Control+k Meta+k">
+          <svg className="global-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search NOX Archive</span><kbd aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <div className="top-actions">
+          <button id="account-sync-status" className="cloud-sync-status" type="button" data-cloud-action="account" data-phase="guest" title="Sign in to sync with Android">Sign in</button>
+          <button id="notifications-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="notification-center" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications"><Icon name="bell" /></button>
+          <button id="invitations-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="invitation-center" aria-label="Invitations" aria-haspopup="dialog" aria-expanded="false" title="Invitations"><Icon name="mail" /></button>
+          <a id="document-home" className="icon-button" href="#/home" aria-label="Go to Home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></a>
+          <button id="mobile-shortcuts-toggle" className="icon-button" type="button" aria-label="Open starred shortcuts" title="Starred shortcuts">☆</button>
+          <button className="icon-button" data-action="import-files" aria-label="Import notes or work items" title="Import notes or work items"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7z"/><path d="M14 3v4h4"/><path d="M12 10.5v6m0 0-2.5-2.5M12 16.5l2.5-2.5"/></svg></button>
+          <button className="button primary global-create" data-action="new-task">Create</button>
+          <button
+            className="icon-button"
+            data-action="theme" onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
+            aria-label="Toggle light or dark theme"
+            id="theme-toggle"
+          ><Icon name={theme === "dark" ? "sun" : "moon"} /></button
+          ><button
+            className="avatar mine small"
+            data-action="settings"
+            aria-label="Open account settings"
+          >
+            YO
+          </button>
+        </div>
+      </header>
+      <main id="main" tabIndex="-1">{children}</main>
+
+      <footer className="app-footer" aria-label="Site footer">
+        <div className="app-footer-inner">
+          <div className="app-footer-brand">
+            <a className="app-footer-logo" href="#/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
+            <p>A software branch of The NOX Projects.</p>
+            <p>Calgary, Alberta, Canada</p>
+          </div>
+          <nav aria-labelledby="app-footer-product">
+            <h2 id="app-footer-product">Product</h2>
+            <ul>
+              <li><a href="#/home">Home</a></li>
+              <li><a href="#/projects">Projects</a></li>
+              <li><a href="#/docs">Docs</a></li>
+              <li><a href="#/insights">Insights</a></li>
+              <li><a href="#/chats">Chats</a></li>
+              <li><a href="#/plans">Plans &amp; pricing</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="app-footer-legal">
+            <h2 id="app-footer-legal">Legal &amp; trust</h2>
+            <ul>
+              <li><a href="legal/index.html">Legal overview</a></li>
+              <li><a href="legal/terms.html">Terms of Service</a></li>
+              <li><a href="legal/privacy.html">Privacy Policy</a></li>
+              <li><a href="legal/cookies.html">Cookies &amp; Local Storage</a></li>
+              <li><a href="legal/billing.html">Subscriptions &amp; Refunds</a></li>
+              <li><a href="legal/acceptable-use.html">Acceptable Use</a></li>
+              <li><a href="legal/security.html">Security Overview</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="app-footer-company">
+            <h2 id="app-footer-company">Company</h2>
+            <ul>
+              <li><a href="https://www.noxstdio.com/" rel="noopener">The NOX Projects ↗</a></li>
+              <li><a href="mailto:info@noxstdio.com">info@noxstdio.com</a></li>
+              <li><a href="#main" data-footer-top>Back to top ↑</a></li>
+            </ul>
+          </nav>
+        </div>
+        <p className="app-footer-legal">© 2026 The NOX Projects. Mandatory legal rights are not waived by these policies.</p>
+      </footer>
+
+    </div>
+    <MobileNav active={active} />
+    <dialog id="modal" aria-labelledby="modal-title"></dialog>
+    <input id="workspace-import-files" type="file" accept=".txt,.md,.markdown,.html,.htm,.docx,.csv" multiple hidden />
+    <div id="toast" role="status" aria-live="polite"></div>
+  </>);
+}

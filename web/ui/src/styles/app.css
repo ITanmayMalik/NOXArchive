@@ -1,5 +1,7 @@
-@import "tailwindcss";
-@import "../../../dist/brand/nox-tokens.css";
+@import "./legacy.css";
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 /* Brand tokens as Tailwind theme values: bg-surface, text-ink, border-line, bg-accent... Values follow brand-theme.css. */
 @theme {
@@ -10,10 +12,6 @@
   --text-base: clamp(.9375rem,.9rem + .25vw,1.0625rem);
   --ease-nox: cubic-bezier(.2,.7,.2,1);
 }
-:root { --bg: var(--nox-mist); --surface:#fff; --wash:#edf1ec; --ink: var(--nox-ink); --muted:#4a574e; --border:#b3beb5; --accent: var(--nox-forest); --accent-soft:#e4ecdf; --on-accent:#fff; }
-:root[data-theme="dark"] { --bg:#121513; --surface:#1a1e1b; --wash:#161916; --ink: var(--nox-mist); --muted:#d0e0c8; --border:#3b443d; --accent: var(--nox-sage); --accent-soft:#232a25; --on-accent: var(--nox-night-forest); }
-html,body,#root { height: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; font-size: var(--text-base); }
 @media (prefers-reduced-motion: reduce) { *,::before,::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
 /* Theme switch: circular reveal that grows from the clicked point (see core/theme.js). */
 ::view-transition-old(root),::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
