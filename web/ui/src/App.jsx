@@ -8,6 +8,7 @@ import { useTheme } from "./core/theme.js";
 import LegacyShell from "./components/shell/LegacyShell.jsx";
 import { destinations } from "./components/shell/ShellParts.jsx";
 import Toasts from "./components/shell/Toasts.jsx";
+import ShellActions from "./components/shell/ShellActions.jsx";
 /** Old /note/:id links open the document editor inside Docs. */
 function NoteRedirect() { const { id } = useParams(); return <Navigate to={`/docs?note=${encodeURIComponent(id)}`} replace />; }
 function Shell() {
@@ -30,7 +31,7 @@ function Shell() {
       <Suspense fallback={null}>
         <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<Navigate to="/home" replace />} /></Routes>
       </Suspense>
-      <Toasts />
+      <Toasts /><ShellActions />
     </LegacyShell>
   );
 }
