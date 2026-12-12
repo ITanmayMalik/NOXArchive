@@ -16,6 +16,10 @@
 @media (prefers-reduced-motion: reduce) { *,::before,::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
 /* Theme switch: circular reveal that grows from the clicked point (see core/theme.js). */
 ::view-transition-old(root),::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition { pointer-events: none; }
+html.theme-waving::view-transition-group(root) { animation: nox-wave-hold 600s linear; }
+html.theme-waving::view-transition-new(root) { mask-image: var(--wave-mask); mask-composite: exclude; }
+@keyframes nox-wave-hold { from { opacity: 1; } to { opacity: 1; } }
 /* Notification pop-up: slides in from the right, fades out in the last 600ms of its 5s life (transform/opacity only). */
 .nox-toast { animation: nox-toast-in .35s var(--ease-nox) both, nox-toast-out .6s ease-in 4.4s forwards; }
 @keyframes nox-toast-in { from { opacity: 0; transform: translateX(1.5rem); } }
