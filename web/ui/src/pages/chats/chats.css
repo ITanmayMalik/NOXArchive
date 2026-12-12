@@ -1,0 +1,17 @@
+/* Additions on top of the legacy chat styles: selection mode and a menu that never scrolls. Legacy tokens only. */
+body[data-view="chats"] .message-options { overflow: visible; max-height: none; }
+.chat-selection-bar { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px 24px; background: var(--accent-soft); border-bottom: 1px solid var(--border); }
+.chat-selection-bar strong { flex: 1; font-size: 14px; font-weight: 600; }
+.message-history.is-selecting .message { position: relative; padding-left: 36px; cursor: pointer; border-radius: 9px; }
+.message-history.is-selecting .message.is-selected { background: var(--accent-soft); }
+.message-history.is-selecting .message-select-box { position: absolute; left: 8px; top: 50%; width: 18px; height: 18px; min-height: 0; margin: -9px 0 0; accent-color: var(--accent); }
+.message-history.is-selecting :is(.message-actions,.message-more-button) { display: none !important; }
+.message-select-box { display: none; }
+.message-history.is-selecting .message-select-box { display: block; }
+.message-content { touch-action: pan-y; }
+.message-bubble { -webkit-touch-callout: none; }
+.chat-earlier { display: block; margin: 0 auto 16px; }
+.chat-jump-latest { position: absolute; right: 24px; bottom: 12px; z-index: 5; }
+.chat-scroll-wrap { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.chat-scroll-wrap > .message-scroll { flex: 1; }
+@media (max-width: 760px) { .chat-selection-bar { padding-inline: 12px; } }

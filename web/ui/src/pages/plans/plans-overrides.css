@@ -1,0 +1,17 @@
+/* The only intentional visual difference from legacy: the "Save more" ribbon.
+   Legacy text is 10px (already under the 0.8125rem floor), so the text size is kept and the box is
+   scaled to 75% of a 4px/8px pill. No animation. */
+.nox-pricing .plan-cycle button span.plan-save-ribbon {
+  display: inline;
+  margin-left: 3.75px;
+  padding: 0 4.5px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+/* Intentional difference: the "Owned" tag sits in the card corner so it does not change card height. */
+.nox-pricing .plan-card { position: relative; }
+.nox-pricing .plan-card .plan-current-badge { position: absolute; top: 14px; right: 14px; }

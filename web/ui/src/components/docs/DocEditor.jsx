@@ -1,0 +1,181 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Icon from "./Icon.jsx";
+import { Breadcrumbs, NoteDialog } from "./NoteDialog.jsx";
+import { createEditorCore } from "../../pages/docs/editor-core.js";
+import { sanitizeDocumentHtml, plainDocumentHtml } from "../../../../dist/features/documents-sanitize.js";
+import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
+import { assertNoteCapacity } from "../../../../dist/features/plans.js";
+import { bindNoteComments } from "../../../../dist/features/note-comments.js";
+import { bindDocumentCommands } from "../../../../dist/features/document-commands.js";
+import { voiceSupported, bindVoiceTyping } from "../../../../dist/features/voice-typing.js";
+import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
+import { exportText } from "../../pages/docs/export.js";
+import { editorTitle } from "../../pages/docs/library.js";
+import { rowsToCsv } from "../../pages/docs/import.js";
+
+const closeMenus = (root) => root?.querySelectorAll(".doc-menu[open],.doc-compact-more[open]").forEach((m) => (m.open = false));
+
+function Menu({ label, actions, extra, run }) {
+  return <details className="doc-menu"><summary>{label}</summary><div className="doc-menu-panel">{actions.map(([a, n, cls]) => <button key={a} type="button" className={cls} data-doc-action={a} onClick={() => run(a)}>{n}</button>)}{extra}</div></details>;
+}
+function Group({ name, kind = "", children }) { return <div className={`doc-format-group ${kind}`} role="group" aria-label={name}>{children}</div>; }
+function Tool({ run, action, label, icon, pressed, disabled, children }) {
+  return <button type="button" className="doc-tool" data-doc-action={action} title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={() => run(action)}>{icon ? <Icon name={icon} /> : children}</button>;
+}
+
+export default function DocEditor({ note, onBack }) {
+  return note.kind === "sheet" ? <SheetView note={note} onBack={onBack} /> : <RichView note={note} onBack={onBack} />;
+}
+
+function Crumbs({ note }) {
+  const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
+  return <Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "#/docs" }, ...(note.project ? [{ label: project?.name || "Project", href: `#/project/${encodeURIComponent(note.project)}/docs` }] : []), { label: note.project ? "Note" : "Personal document" }]} />;
+}
+// Legacy CSS keys the editor off body[data-view="note"]; the shell sets "docs" for the route, so hold "note" while mounted.
+function useNoteView() {
+  useEffect(() => {
+    const set = () => { if (document.body.dataset.view !== "note") document.body.dataset.view = "note"; };
+    const observer = new MutationObserver(set); set(); observer.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    return () => { observer.disconnect(); document.body.dataset.view = "docs"; };
+  }, []);
+}
+
+function SheetView({ note, onBack }) {
+  useNoteView();
+  const [dialog, setDialog] = useState(null), title = editorTitle(note), [head = [], ...body] = note.rows || [];
+  const width = Math.max(head.length, ...body.map((r) => r.length), 1), pad = (r) => Array.from({ length: width }, (_, i) => r[i] ?? "");
+  const csv = () => { const url = URL.createObjectURL(new Blob([rowsToCsv(note.rows || [])], { type: "text/csv" })), a = document.createElement("a"); a.href = url; a.download = `${title.replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+  return (
+    <section className="docs-app" data-note={note.id}>
+      <header className="doc-header"><a className="doc-file-mark" href="#/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><Icon name="note" /></a>
+        <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1></div>
+        <div className="doc-header-actions"><button className="button secondary" onClick={() => setDialog({ type: "rename", id: note.id })}>Rename</button><button className="doc-save-button" type="button" onClick={csv}>Export CSV</button></div></header>
+      <div className="doc-recovery-notice" role="status">Sheet preview · read-only · {body.length} rows. The sheet editor is coming soon.</div>
+      <div className="doc-sheet-preview" tabIndex={0} role="region" aria-label={`${title} sheet preview`}><table><caption className="sr-only">{title}</caption><thead><tr>{pad(head).map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead><tbody>{body.map((r, i) => <tr key={i}>{pad(r).map((c, j) => <td key={j} title={c}>{c}</td>)}</tr>)}</tbody></table></div>
+      {dialog && <NoteDialog dialog={dialog} setDialog={setDialog} />}
+    </section>
+  );
+}
+
+function RichView({ note, onBack }) {
+  useNoteView();
+  const rootRef = useRef(null), editorRef = useRef(null), core = useRef(null), utilDialog = useRef(null);
+  const starred = useWorkspace((s) => !!s.starred?.some((i) => i.kind === "note" && i.id === note.id));
+  const commentList = useWorkspace((s) => s.notes.find((n) => n.id === note.id)?.comments), commentCount = commentList || [];
+  const [st, setSt] = useState({ pressed: {}, block: "p", font: "sans", size: "12", words: 0, chars: 0, empty: true, headings: [], canUndo: false, canRedo: false });
+  const [saveText, setSaveText] = useState("Saved on this browser"), [message, setMessage] = useState(""), [zoom, setZoom] = useState("100"), [outline, setOutline] = useState(false);
+  const [writing, setWriting] = useState(false), [util, setUtil] = useState(null), [noteDialog, setNoteDialog] = useState(null), [compact, setCompact] = useState(() => matchMedia("(max-width:600px)").matches);
+  const [commentsOpen, setCommentsOpen] = useState(true);
+  const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const title = editorTitle(note);
+
+  useEffect(() => { const m = matchMedia("(max-width:600px)"), f = () => setCompact(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  useLayoutEffect(() => { const root = rootRef.current, tb = root.querySelector(".doc-toolbar"), f = () => root.style.setProperty("--doc-toolbar-height", `${tb.offsetHeight}px`); const o = new ResizeObserver(f); o.observe(tb); f(); return () => o.disconnect(); }, []);
+  useEffect(() => { if (util) utilDialog.current?.showModal(); }, [util]);
+  useEffect(() => bindVoiceTyping({ onNotice: setMessage }), []);
+
+  useEffect(() => {
+    const editor = editorRef.current, root = rootRef.current;
+    const save = ({ html, body }) => {
+      const prev = getWorkspace().notes.find((n) => n.id === note.id); if (!prev) return false;
+      assertNoteCapacity(prev, { ...prev, html, body });
+      update((d) => { const n = d.notes.find((x) => x.id === note.id); n.html = html; n.body = body; n.updatedAt = Date.now(); }); return true;
+    };
+    let comments = null;
+    const c = createEditorCore({ editor, save, onStatus: setMessage, onState: setSt, onSaveState: (s) => setSaveText({ saving: "Saving…", saved: "Saved on this browser", error: "Not saved · Choose Save note to retry" }[s]), onChange: () => comments?.refresh() });
+    core.current = c;
+    // Comments: legacy binder works on a private copy of the note and writes thread changes back to the workspace.
+    const local = structuredClone(getWorkspace().notes.find((n) => n.id === note.id));
+    comments = bindNoteComments({ root, editor, note: local, flush: () => c.saveNow(), onNotice: setMessage,
+      save: () => { update((d) => { const n = d.notes.find((x) => x.id === note.id); if (n) n.comments = structuredClone(local.comments || []); }); return true; } });
+    const blocks = bindDocumentCommands({ root, editor, note: local, getRange: c.selectionRange, selectRange: c.selectRange, command: (a) => c.command(a), paragraph: c.paragraph, changed: c.changed, saveNow: () => c.saveNow(), onStatus: setMessage });
+    const click = (e) => { // legacy menus close on outside click
+      const active = e.target.closest(".doc-menu,.doc-compact-more");
+      root.querySelectorAll(".doc-menu[open],.doc-compact-more[open]").forEach((m) => { if (m !== active) m.open = false; });
+    };
+    const esc = (e) => { if (e.key === "Escape") closeMenus(root); };
+    root.addEventListener("click", click); root.addEventListener("keydown", esc);
+    return () => { root.removeEventListener("click", click); root.removeEventListener("keydown", esc); blocks(); comments.cleanup(); c.destroy(); };
+  }, [note.id]);
+
+  const run = (a, v) => {
+    closeMenus(rootRef.current);
+    const c = core.current, ed = editorRef.current;
+    if (a === "start-writing") { setWriting(true); ed.focus(); }
+    else if (a === "link") setUtil({ type: "link", text: c.selectionRange().toString() });
+    else if (a === "outline") setOutline((v) => !v);
+    else if (a === "zoom-reset") setZoom("100");
+    else if (a === "download") exportText(title, ed.innerText);
+    else if (a === "print") window.print();
+    else if (a === "word-count") setUtil({ type: "words" });
+    else if (a === "shortcuts") setUtil({ type: "shortcuts" });
+    else if (a === "about") setUtil({ type: "about" });
+    else if (a === "close-dialog") utilDialog.current?.close();
+    else c.command(a, v);
+  };
+  const toggleStar = () => update((d) => { d.starred ||= []; const i = d.starred.findIndex((s) => s.kind === "note" && s.id === note.id); if (i >= 0) d.starred.splice(i, 1); else d.starred.push({ kind: "note", id: note.id }); });
+  const applyLink = () => {
+    const url = rootRef.current.querySelector("#doc-link-url").value.trim(), text = rootRef.current.querySelector("#doc-link-text").value.trim();
+    utilDialog.current.close();
+    if (!core.current.insertLink(url, text)) { setUtil({ type: "link", text, error: "Enter link text and an http, https or email address." }); }
+  };
+  const secondary = <>
+    <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" icon="align-left" /><Tool run={run} action="align-center" label="Align center" icon="align-center" /><Tool run={run} action="align-right" label="Align right" icon="align-right" /></Group>
+    <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" icon="bullets" /><Tool run={run} action="numbers" label="Numbered list" icon="numbers" /></Group>
+    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /></Group></>;
+  const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
+
+  return (
+    <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
+      <header className="doc-header"><a className="doc-file-mark" href={note.project ? `#/project/${encodeURIComponent(note.project)}/docs` : "#/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
+        <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1><div className="doc-menus">
+          <Menu run={run} label="File" actions={[["save", "Save note"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
+            <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>
+            <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "move", id: note.id }); }}>Move to project…</button>
+            <button type="button" className="danger" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "delete", id: note.id }); }}>Delete document…</button></>} />
+          <Menu run={run} label="Edit" actions={[["undo", "Undo"], ["redo", "Redo"], ["select-all", "Select all"], ["shortcuts", "Keyboard shortcuts"]]} />
+          <Menu run={run} label="View" actions={[["outline", "Show / hide document outline"], ["zoom-reset", "Reset zoom"], ["word-count", "Word count"]]} extra={<label className="doc-menu-setting">Zoom<select id="doc-zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label>} />
+          <Menu run={run} label="Insert" actions={[["link", "Link"], ["bullets", "Bulleted list"], ["numbers", "Numbered list"]]} />
+          <Menu run={run} label="Format" actions={[["bold", "Bold"], ["italic", "Italic"], ["underline", "Underline"], ["clear", "Clear formatting"]]} />
+        </div></div>
+        <div className="doc-header-actions"><span id="doc-save-status" data-account-sync-label role="status" aria-live="polite">{saveText}</span>
+          <button className="item-star" data-action="toggle-star" data-kind="note" aria-label={`${starred ? "Unstar" : "Star"} note`} aria-pressed={starred} title="Star note" onClick={toggleStar}><Icon name="star" /></button>
+          <button className="doc-comments-button" type="button" data-comment-action="toggle" aria-controls="note-comments" aria-expanded={commentsOpen} onClick={() => setCommentsOpen((v) => !v)}><span id="doc-comments-label"></span></button>
+          <button className="doc-save-button" type="button" data-doc-action="save" onClick={() => run("save")}>Save note</button></div>
+      </header>
+      <div className="doc-toolbar" role="toolbar" aria-label="Text formatting">
+        <Group name="Dictation">{voiceSupported && <button type="button" className="voice-button doc-tool" data-voice-target="#note-body" aria-pressed="false" aria-label="Start voice typing" title="Voice typing"><Icon name="mic" /></button>}</Group>
+        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" icon="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" icon="redo" disabled={!st.canRedo} /></Group>
+        <Group name="Text style">
+          <label className="sr-only" htmlFor="doc-paragraph">Paragraph style</label><select id="doc-paragraph" title="Paragraph style" value={st.block} onChange={(e) => run("block", e.target.value)}><option value="p">Body text</option><option value="h1">Title</option><option value="h2">Heading 1</option><option value="h3">Heading 2</option><option value="blockquote">Quote</option></select>
+          <label className="sr-only" htmlFor="doc-font">Font family</label><select id="doc-font" title="Font family" value={st.font} onChange={(e) => run("font", e.target.value)}>{DOC_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>
+          <label className="sr-only" htmlFor="doc-size">Font size</label><select id="doc-size" title="Font size" value={st.size} onChange={(e) => run("size", e.target.value)}>{[10, 12, 14, 18, 24, 36].map((s) => <option key={s} value={s}>{s}</option>)}</select></Group>
+        <Group name="Text emphasis"><Tool run={run} action="bold" label="Bold (Ctrl+B)" pressed={!!st.pressed.bold}><strong>B</strong></Tool><Tool run={run} action="italic" label="Italic (Ctrl+I)" pressed={!!st.pressed.italic}><em>I</em></Tool><Tool run={run} action="underline" label="Underline (Ctrl+U)" pressed={!!st.pressed.underline}><u>U</u></Tool></Group>
+        {!compact && secondary}
+        <details className="doc-compact-more"><summary aria-label="More formatting" title="More formatting">···</summary><div className="doc-more-panel">{compact && secondary}</div></details>
+      </div>
+      {message && <div className="doc-recovery-notice" role="status">{message}</div>}
+      <div className="doc-workspace" id="doc-workspace">
+        <aside className={`doc-outline${outline ? "" : " doc-outline-hidden"}`} aria-label="Document outline"><div className="doc-outline-title">Document outline</div><div id="doc-outline-items">
+          {st.headings.length ? st.headings.map((h, i) => <button key={i} type="button" data-doc-outline={i} className={`outline-${h.tag}`} onClick={() => { editorRef.current.querySelectorAll("h1,h2,h3")[i]?.scrollIntoView({ block: "center", behavior: "smooth" }); editorRef.current.focus({ preventScroll: true }); }}>{h.text}</button>) : <p>Headings you add to the document will appear here.</p>}</div></aside>
+        <div className={`doc-sheet-area doc-zoom-${zoom}`} id="doc-sheet-area"><div className="doc-ruler" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+          <div className="doc-paper"><div ref={editorRef} id="note-body" role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning spellCheck data-placeholder="Start writing…" dangerouslySetInnerHTML={{ __html: initial }} />
+            <section className="doc-empty-hint" hidden={!st.empty || writing}><Icon name="note" /><h3>Your next idea starts here</h3><p>Write directly on the page. Type / to insert a block.</p><button type="button" className="doc-start-writing button primary" data-doc-action="start-writing" onClick={() => run("start-writing")}>Start writing</button></section></div>
+          <div className="doc-page-caption">NOX Archive document · <span data-account-sync-label>{saveText}</span></div></div>
+        <aside className="note-comments" id="note-comments" aria-label="Note comments" hidden={!commentsOpen}><header><div><h2>Comments <span id="note-comment-count">0</span></h2><p>Comments stay linked to the text you select.</p></div><button type="button" data-comment-action="close" aria-label="Close comments" onClick={() => setCommentsOpen(false)}>×</button></header><div id="note-comment-list" aria-live="polite"></div><p id="note-comment-selection-help">Select text on the page, then choose <strong>+</strong> beside the selection.</p>
+          <form id="note-comment-form" hidden><label htmlFor="note-comment-body">Add a comment</label><blockquote id="note-comment-quote" hidden></blockquote><button type="button" className="comment-clear" data-comment-action="clear" hidden>Cancel comment</button><textarea id="note-comment-body" rows={3} maxLength={2000} required placeholder="Write a comment…"></textarea><div className="comment-compose-footer"><small>Saved in this browser</small><button type="submit" className="comment-primary">Post comment</button></div><p id="note-comment-error" role="status"></p></form></aside>
+      </div>
+      <footer className="doc-statusbar"><span id="doc-word-count">{st.words} {st.words === 1 ? "word" : "words"} · {st.chars} characters</span><span>Editing</span></footer>
+      <dialog className="doc-dialog" id="doc-dialog" ref={utilDialog} aria-labelledby="doc-dialog-title" onClose={() => setUtil(null)}><form method="dialog" onSubmit={(e) => e.preventDefault()}>
+        <div className="doc-dialog-heading"><h2 id="doc-dialog-title">{{ link: "Insert link", words: "Word count", shortcuts: "Keyboard shortcuts", about: "About this document" }[util?.type]}</h2><button type="button" aria-label="Close dialog" onClick={() => run("close-dialog")}><Icon name="close" /></button></div>
+        <div id="doc-dialog-content">
+          {util?.type === "link" && <><label>Text<input id="doc-link-text" maxLength={500} defaultValue={util.text} placeholder="Text to display" autoFocus /></label><label>Link<input id="doc-link-url" type="url" placeholder="https://example.com" /></label><p id="doc-link-error" role="status">{util.error}</p><button type="button" className="doc-save-button" onClick={applyLink}>Apply link</button></>}
+          {util?.type === "words" && <p>{st.words} {st.words === 1 ? "word" : "words"} · {st.chars} characters</p>}
+          {util?.type === "shortcuts" && <><p><kbd>Ctrl / Cmd + B</kbd> Bold</p><p><kbd>Ctrl / Cmd + I</kbd> Italic</p><p><kbd>Ctrl / Cmd + U</kbd> Underline</p><p><kbd>Ctrl / Cmd + S</kbd> Save</p><p><kbd>Ctrl / Cmd + Z</kbd> Undo</p><p><kbd>Ctrl / Cmd + Shift + Z</kbd> Redo</p></>}
+          {util?.type === "about" && <><p>Written by {note.author || "you"}. This is a NOX Archive document.</p><p>Guest documents stay on this browser. Sign in to sync your account documents between web and Android.</p></>}
+        </div>
+        <div className="doc-dialog-actions"><button type="button" onClick={() => run("close-dialog")}>Close</button></div></form></dialog>
+      {noteDialog && <NoteDialog dialog={noteDialog} setDialog={setNoteDialog} onDeleted={onBack} />}
+    </section>
+  );
+}

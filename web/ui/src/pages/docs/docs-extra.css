@@ -1,0 +1,17 @@
+/* Only what legacy CSS lacks: storage meter, CSV choice, sheet preview. Colours reuse legacy tokens. */
+.docs-meter { display: inline-flex; flex-direction: column; gap: 4px; min-width: 150px; font-size: .8125rem; color: var(--muted); }
+.docs-meter strong { color: var(--ink); font-weight: 600; }
+.docs-meter-bar { height: 6px; border-radius: 99px; background: var(--wash); border: 1px solid var(--border); overflow: hidden; }
+.docs-meter-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .4s; }
+.docs-meter[data-high="true"] .docs-meter-bar i { background: #b3261e; }
+.import-csv-choice { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 0; }
+.import-csv-choice label { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; }
+.import-csv-choice input[type=radio] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 2px 0 0; }
+.import-csv-choice small { display: block; color: var(--muted); font-size: .8125rem; }
+.doc-sheet-preview { overflow: auto; max-height: 65vh; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.doc-sheet-preview table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+.doc-sheet-preview th, .doc-sheet-preview td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-sheet-preview th { position: sticky; top: 0; background: var(--wash); }
+.docs-title-error { color: #b3261e; }
+.docs-library { position: relative; }
+@media (max-width: 700px) { .docs-library > .page-heading .docs-meter { position: absolute; top: 2px; right: 0; min-width: 120px; } }
