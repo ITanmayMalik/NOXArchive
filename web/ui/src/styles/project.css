@@ -1,9 +1,23 @@
 /* Intentional deviations from the legacy look, and nothing else. */
-/* (a) Project tabs bigger than before; Development sub-tabs between the old sub-tab size and the main tabs. */
-.project-workspace .project-workspace-tabs { gap: clamp(20px, 1.2rem + .6vw, 30px); }
-.project-workspace .project-workspace-tabs a { min-height: 50px; padding: 12px 0; font-size: clamp(1rem, .94rem + .3vw, 1.125rem); }
-.project-workspace .gh-tabs button { min-height: 42px; font-size: clamp(.9375rem, .9rem + .2vw, 1rem); }
-.project-workspace .gh-subtabs button { min-height: 38px; font-size: clamp(.875rem, .85rem + .15vw, .9375rem); }
+/* (a) Compact project tabs; Development sub-tabs smaller still, in pills that stop at the last tab. */
+.project-workspace .project-workspace-tabs { gap: clamp(14px, .8rem + .6vw, 24px); }
+.project-workspace .project-workspace-tabs a { min-height: 38px; padding: 7px 0; font-size: .875rem; }
+.project-workspace .gh-tabs, .project-workspace .gh-subtabs { width: fit-content; max-width: 100%; }
+.project-workspace .gh-tabs { padding: 3px; gap: 2px; margin-bottom: 12px; }
+.project-workspace .gh-tabs button { min-height: 30px; padding: 0 12px; font-size: .8125rem; }
+.project-workspace .gh-tabs button span { margin-left: 4px; padding: 0 6px; font-size: .6875rem; }
+.project-workspace .gh-subtabs button { min-height: 28px; font-size: .75rem; }
+@media (pointer: coarse) { .project-workspace .gh-tabs button, .project-workspace .gh-subtabs button, .project-workspace .project-workspace-tabs a { min-height: 44px; } }
+/* Board: rounder, slightly smaller columns and cards. */
+.project-workspace .board { gap: 12px; }
+.project-workspace .board-column { border-radius: 24px; padding: 10px; }
+.project-workspace .issue-card { border-radius: 18px; padding: 12px; }
+.project-workspace .issue-card h3 { font-size: .875rem; }
+.project-workspace .board-heading h2 { font-size: .875rem; }
+/* Commit graph at half the old height. */
+.project-workspace .gh-initials { font-size: 6.5px; }
+.project-workspace .gh-lane-pill { padding: 0 8px; font-size: .6875rem; line-height: 16px; }
+.project-workspace .gh-date { font-size: 9px; }
 /* (b) Settings dialog: one fixed size whichever tab is open; the panels scroll inside. */
 #modal.project-fixed-dialog { width: min(42rem, calc(100vw - 2rem)); height: min(36rem, 90dvh); max-height: 90dvh; overflow: hidden; }
 #modal.project-fixed-dialog[open] { display: flex; flex-direction: column; }

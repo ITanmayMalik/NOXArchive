@@ -3,7 +3,7 @@ import { layoutGraph, authorClass, growNewCommits } from "../../../../../dist/fe
 import { ago } from "./repository.js";
 import { Person } from "./Lists.jsx";
 
-const ROW = 42, PAD_TOP = 32, R = 10; // same constants as the legacy layout
+const ROW = 22, PAD_TOP = 18, R = 7; // same constants as layoutGraph
 const initials = (n) => String(n).split(/[\s._-]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 const short = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
@@ -35,9 +35,9 @@ export default function Graph({ data, projectId }) {
             {i % 2 === 0 ? <text className="gh-date" x={p.x} y={g.height - 9} textAnchor="middle">{short(c.date)}</text> : null}
             <g className={`gh-commit ${authorClass(c.author.login)}${direct ? " gh-direct" : ""}${c.merge ? " gh-merge" : ""}${picked === c.sha ? " is-selected" : ""}`} data-gh-commit={c.sha} tabIndex={0} role="button" aria-label={`${c.message} by ${c.author.name}, ${short(c.date)}${direct ? ", pushed directly to " + main : ""}`}
               onClick={() => pick(c.sha)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(c.sha); } }}>
-              {direct ? <circle className="gh-ring" cx={p.x} cy={p.y} r={R + 4} /> : null}<circle className="gh-dot" cx={p.x} cy={p.y} r={R} /><text className="gh-initials" x={p.x} y={p.y + 3.2} textAnchor="middle">{initials(c.author.name)}</text><title>{c.message} · {c.author.name}</title></g></g>; })}
+              {direct ? <circle className="gh-ring" cx={p.x} cy={p.y} r={R + 3} /> : null}<circle className="gh-dot" cx={p.x} cy={p.y} r={R} /><text className="gh-initials" x={p.x} y={p.y + 2.4} textAnchor="middle">{initials(c.author.name)}</text><title>{c.message} · {c.author.name}</title></g></g>; })}
         </svg></div>
-        <div className="gh-lane-names" aria-hidden="true">{g.lanes.map((n, i) => <span key={n} className={`gh-lane-pill${i === 0 ? " gh-lane-main" : ""}`} data-gh-lane-y={PAD_TOP + i * ROW} style={{ top: `${PAD_TOP + i * ROW - 13}px` }}>{n}</span>)}</div></div>
+        <div className="gh-lane-names" aria-hidden="true">{g.lanes.map((n, i) => <span key={n} className={`gh-lane-pill${i === 0 ? " gh-lane-main" : ""}`} data-gh-lane-y={PAD_TOP + i * ROW} style={{ top: `${PAD_TOP + i * ROW - 9}px` }}>{n}</span>)}</div></div>
       <div className="gh-commit-detail" role="status" aria-live="polite">{commit ? <><strong>{commit.message}</strong><br /><Person login={commit.author.login} /> ({commit.author.name}) · {commit.branch} · {ago(commit.date)} · <code>{commit.sha.slice(0, 7)}</code>{commit.direct && commit.branch === main ? <> · <b className="gh-direct-note">pushed directly to {main}</b></> : null}</> : "Select a commit to see who made it."}</div>
     </div>
   );

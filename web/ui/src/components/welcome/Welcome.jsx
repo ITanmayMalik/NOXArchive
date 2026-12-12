@@ -84,9 +84,9 @@ export default function Welcome() {
       {popup === "plan" && (
         <Popup title="Pick how you want to start" onClose={closePlan}>
           <div className="nox-plans">
-            <section><h3>Free</h3><strong>$0</strong><ul><li>3 projects</li><li>10 people</li><li>Sync and chats</li></ul>
+            <section><h3>Free</h3><strong>$0</strong><ul><li>3 projects</li><li>10 people</li><li>Sync with Android</li></ul>
               <button type="button" className="button secondary" onClick={closePlan}>Continue on Free</button></section>
-            <section className="best"><h3>Premium</h3><strong>$9.99<small> / month</small></strong><ul><li>10 projects, 25 people</li><li>Encrypted vault</li><li>Direct messages and invitations</li><li>4× bigger documents</li></ul>
+            <section className="best"><h3>Premium</h3><strong>$9.99<small> / month</small></strong><ul><li>10 projects, 25 people</li><li>Encrypted vault</li><li>Chats, messages and invitations</li><li>4× bigger documents</li></ul>
               <button type="button" className="button primary" onClick={() => go("/plans", closePlan)}>See Premium</button></section>
           </div>
           <p className="nox-fine">Nothing is charged here. You can change your plan any time.</p>

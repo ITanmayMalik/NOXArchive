@@ -1,6 +1,6 @@
 import { esc } from "../../store.js";
 
-const COL = 46, ROW = 42, PAD_X = 150, PAD_TOP = 32, PAD_BOTTOM = 32, R = 10;
+const COL = 46, ROW = 22, PAD_X = 150, PAD_TOP = 18, PAD_BOTTOM = 24, R = 7;
 const seenAuthors = new Map();
 /** Stable author colour class (a0..a7), assigned in order of first appearance. @param {string} login Author login. @returns {string} Class name. */
 export function authorClass(login) { const key = String(login); if (!seenAuthors.has(key)) seenAuthors.set(key, seenAuthors.size % 8); return `a${seenAuthors.get(key)}`; }

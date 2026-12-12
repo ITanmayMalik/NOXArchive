@@ -34,3 +34,28 @@ body .sidebar .profile .profile-settings-mark { background: var(--on-accent); co
 body .sidebar .profile .profile-settings-mark svg { opacity: 1; stroke: currentColor; }
 body .sidebar .profile .profile-settings-mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 50%; corner-shape: round; line-height: 0; }
 body .sidebar .profile .profile-settings-mark svg { display: block; width: 18px; height: 18px; margin: 0; transform: none; }
+/* "Owned" tag sits in the card corner so it does not change card height. */
+.nox-pricing .plan-card { position: relative; }
+.nox-pricing .plan-card .plan-current-badge { position: absolute; top: 14px; right: 14px; }
+
+/* Plan cards: four across on laptops, two on narrow windows, one on phones. */
+.nox-pricing .plan-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.nox-pricing .plan-card { padding: clamp(14px, 1.3vw, 24px); min-width: 0; }
+.nox-pricing .plan-card .plan-price strong { font-size: clamp(24px, 2.2vw, 38px); }
+.nox-pricing .plan-card h2 { font-size: clamp(16px, 1.4vw, 21px); }
+@media (max-width: 960px) { .nox-pricing .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .nox-pricing .plan-grid { grid-template-columns: 1fr; } }
+
+/* Billing toggle: the chosen period is solid; the other one tints on hover. */
+body .nox-pricing .plan-cycle, body .nox-pricing .billing-floating-bar { overflow: visible; }
+body .nox-pricing .plan-cycle > button { position: relative; min-width: 112px; cursor: pointer; transition: background-color .15s, color .15s; }
+body .nox-pricing .plan-cycle > button:hover { background: var(--accent-soft) !important; }
+body .nox-pricing .plan-cycle > button[aria-pressed="true"] { background: var(--accent) !important; color: var(--on-accent); box-shadow: 0 4px 12px rgb(20 42 29 / 25%) !important; }
+/* "Save more": a yellow tag angled over the top-right corner of Annual. */
+body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute; top: -13px; right: -26px; z-index: 2; padding: 4px 10px; border-radius: 8px; background: #e6c36a; color: #2b2208; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; transform: rotate(14deg); box-shadow: 0 3px 8px rgb(0 0 0 / 22%); pointer-events: none; }
+/* Locked chats: one centred message, nothing of the chat screen behind it. */
+.nox-locked { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 68dvh; padding: 24px; text-align: center; }
+.nox-locked-icon { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; background: var(--accent-soft); color: var(--accent); }
+.nox-locked h1 { margin: 6px 0 0; }
+.nox-locked p { margin: 0; max-width: 44ch; line-height: 1.6; color: var(--muted); }
+.nox-locked > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
