@@ -77,7 +77,7 @@ function ChatScreen() {
       <h1 className="sr-only">Chats</h1>
       <section className={`chat-layout ${showThread ? "show-thread" : ""}`}>
         <Directory tab={tab} onTab={onTab} query={query} onQuery={setQuery} rows={rows} count={rows.length} onOpen={open} onNew={newMsg}
-          empty={direct && !plan.directMessages ? "Direct messages require a paid plan. You can still use project chats." : "No matching conversations."} />
+          empty={direct && !plan.directMessages ? "Direct messages require a paid plan." : "No matching conversations."} />
         <div className="panel-resizer conversation-resizer" data-resize-panel="conversations" role="separator" tabIndex={0} aria-orientation="vertical" aria-label="Resize conversation sidebar" aria-controls="chat-directory" aria-valuemin="220" aria-valuemax="420" aria-valuenow="300" title="Drag to resize · Arrow keys to adjust · Double-click to reset"></div>
         <section className="chat-thread" aria-label={active?.name || "Conversation"}>
           <ThreadHeader id={activeId || ""} name={active?.name || "Select a conversation"} subtitle={subtitle} direct={direct} color={active?.color} glyph={active?.icon} photo={active?.iconPhoto} starred={starred}

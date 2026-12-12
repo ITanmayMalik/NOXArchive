@@ -39,7 +39,7 @@ export default function ComparisonTable() {
           </tbody>
         </table>
       </div>
-      <p className="comparison-footnote">Owned and joined projects count toward your project limit. Free can join project chats but cannot send invitations, use DMs or access the vault. Business members require paid seats. Note limits are per note or import; vault imports have separate safety limits.</p>
+      <p className="comparison-footnote">Owned and joined projects count toward your project limit. Free has no chats and cannot send invitations, use DMs or access the vault. Business members require paid seats. Note limits are per note or import; vault imports have separate safety limits.</p>
     </section>
   );
 }

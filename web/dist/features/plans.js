@@ -2,7 +2,7 @@ import {accountPlan} from "./cloud/account-session.js";
 const MB=1_000_000;
 export const PLANS=Object.freeze({
   guest:Object.freeze({id:"guest",name:"Guest",projects:1,members:1,noteBytes:MB,importBytes:MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:false,vault:false,sync:false,noteScope:"per-note"}),
-  free:Object.freeze({id:"free",name:"Free",projects:3,members:10,noteBytes:MB,importBytes:MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:true,vault:false,sync:true,noteScope:"per-note"}),
+  free:Object.freeze({id:"free",name:"Free",projects:3,members:10,noteBytes:MB,importBytes:MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:false,vault:false,sync:true,noteScope:"per-note"}),
   premium:paidPlan({id:"premium",name:"Premium",projects:10,members:25,noteBytes:4*MB,importBytes:4*MB,standardMonthlyCents:999,monthlyCents:999,annualPriceCents:10499,launchDiscount:0,annualDiscount:12.4,chats:true,vault:true,sync:true,noteScope:"per-note"}),
   business:paidPlan({id:"business",name:"Business",perSeat:true,projects:null,members:null,noteBytes:8*MB,importBytes:8*MB,standardMonthlyCents:2499,monthlyCents:2499,annualPriceCents:27499,launchDiscount:0,annualDiscount:8.3,chats:true,vault:true,sync:true,noteScope:"per-note"}),
   solo:paidPlan({id:"solo",name:"Unlimited Solo",projects:null,members:null,noteBytes:8*MB,importBytes:8*MB,standardMonthlyCents:2999,monthlyCents:2999,annualPriceCents:29999,annualRenewalCents:32599,launchDiscount:0,annualDiscount:16.6,chats:true,vault:true,sync:true,noteScope:"per-note"})
@@ -44,7 +44,7 @@ export function assertPlanTransition(before,next,plan=currentPlan()){
   const count=items=>accountProjectCount({projects:items});if(plan.projects!==null&&count(next.projects)>plan.projects&&count(next.projects)>count(before.projects))assertProjectCapacity(before,plan);
   for(const project of next.projects){const previous=before.projects.find(item=>item.id===project.id);if(!project.cloudChatOnly&&!plan.invitations&&projectSeats(project)>projectSeats(previous||{}))throw Error("Your plan does not support inviting people. Upgrade to Premium or Business to send invitations.");if(!project.cloudChatOnly&&projectSeats(project)>projectSeats(previous||{})&&plan.members!==null)assertSeatCapacity(projectSeats(project),plan);}
   for(const note of next.notes)assertNoteCapacity(before.notes.find(item=>item.id===note.id),note,plan);
-  if(!plan.chats&&next.messages.length>before.messages.length)throw Error("Chats require a NOX Archive account. Guest messages cannot be created.");
+  if(!plan.chats&&next.messages.length>before.messages.length)throw Error("Chats need Premium or above. Messages cannot be created on this plan.");
 }
 
 /** Starts a clean guest workspace without fictitious teammates or pre-created conversations. @param {object} defaults Existing theme/schema defaults. @returns {object} Fresh local guest state. */
@@ -59,5 +59,5 @@ export function accountProjectCount(state){
 
 /** Rejects a feature without inheriting the project owner's subscription. @param {string} feature Capability key. @param {object} plan User's own policy. */
 export function assertAccountFeature(feature,plan=currentPlan()){
- if(!plan[feature])throw Error(feature==="directMessages"?"Your plan does not support direct messages. Free accounts can use project chats.":"Your plan does not support inviting people or creating group chats. Upgrade to Premium or Business.");
+ if(!plan[feature])throw Error(feature==="directMessages"?"Your plan does not support direct messages. Chats need Premium or above.":"Your plan does not support inviting people or creating group chats. Upgrade to Premium or Business.");
 }

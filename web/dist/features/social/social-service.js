@@ -13,12 +13,12 @@ export function createSocialService({ sdk, db }, identity) {
   async function requireFeature(feature){
     const grant=(await sdk.getDocFromServer(sdk.doc(db,"billingAccounts",uid))).data();
     const plan=grant&&["active","trialing"].includes(grant.status)?PLANS[grant.plan]:PLANS.free;
-    if(!plan?.[feature])throw Error(feature==="directMessages"?"Your plan does not support direct messages. Free accounts can use project chats.":"Your plan does not support inviting people or creating group chats.");
+    if(!plan?.[feature])throw Error(feature==="directMessages"?"Your plan does not support direct messages. Chats need Premium or above.":"Your plan does not support inviting people or creating group chats.");
   }
   /** Checks only public capability flags, never another person's billing details. @param {string} peer Target account. @returns {Promise<void>} Supported messaging or a clear recipient-plan error. */
   async function requirePeer(peer){
     const grant=(await sdk.getDocFromServer(sdk.doc(db,"contextMessagingAccess",peer))).data();
-    if(grant?.directMessages!==true)throw Error("The other user's plan does not support this invitation. Free accounts can only use project chats.");
+    if(grant?.directMessages!==true)throw Error("The other user's plan does not support this invitation. Chats need Premium or above.");
   }
   /** Resolves a document within the protected invitation collection. @param {string} id UUID. @returns {object} Reference. */
   function request(id) {

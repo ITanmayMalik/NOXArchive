@@ -386,27 +386,29 @@ internal fun WorkspaceApp(
                                                 visibleProjects.filter { projectChatId(account.uid, it.id) !in existingSpaces }
                                             } else emptyList()
                                         }
-                                        ChatInboxPage(
-                                            uid = account.uid,
-                                            links = conversations,
-                                            directory = directory,
-                                            chatStates = chatStates?.getOrNull().orEmpty(),
-                                            unenabledProjects = unenabledProjects,
-                                            retry = inbox::retry,
-                                            observeDirects = inbox::observeDirects,
-                                            join = { inbox.join(chatIdentity, it, state.projects.map { project -> project.id }) },
-                                            startProjectChat = { project ->
-                                                val space = inbox.enableProjectChat(chatIdentity, project.id, project.title)
-                                                actions.open(ChatThreadRoute(space, null, project.title))
-                                            },
-                                            setArchived = inbox::setArchived,
-                                            deleteForMe = inbox::deleteForMe,
-                                            openGroup = { id, title -> actions.open(ChatThreadRoute(id, null, title)) },
-                                            openDirect = { contact ->
-                                                val id = inbox.openDirect(chatIdentity, contact)
-                                                actions.open(ChatThreadRoute(contact.space, id, contact.name))
-                                            },
-                                        )
+                                        com.tldr.workspace.feature.chat.ui.PaidChatGate(account.uid) {
+                                            ChatInboxPage(
+                                                uid = account.uid,
+                                                links = conversations,
+                                                directory = directory,
+                                                chatStates = chatStates?.getOrNull().orEmpty(),
+                                                unenabledProjects = unenabledProjects,
+                                                retry = inbox::retry,
+                                                observeDirects = inbox::observeDirects,
+                                                join = { inbox.join(chatIdentity, it, state.projects.map { project -> project.id }) },
+                                                startProjectChat = { project ->
+                                                    val space = inbox.enableProjectChat(chatIdentity, project.id, project.title)
+                                                    actions.open(ChatThreadRoute(space, null, project.title))
+                                                },
+                                                setArchived = inbox::setArchived,
+                                                deleteForMe = inbox::deleteForMe,
+                                                openGroup = { id, title -> actions.open(ChatThreadRoute(id, null, title)) },
+                                                openDirect = { contact ->
+                                                    val id = inbox.openDirect(chatIdentity, contact)
+                                                    actions.open(ChatThreadRoute(contact.space, id, contact.name))
+                                                },
+                                            )
+                                        }
                                     } else {
                                         WorkspaceHub(key.tab, visibleProjects, account.uid, writer, recentProjects, openProject,
                                             openIssue = { project, issue -> navigation.open(IssueRoute(project, issue, key.tab), key.tab) },
@@ -430,14 +432,16 @@ internal fun WorkspaceApp(
                                             openSprint = { actions.open(SectionRoute(project.id, ProjectTab.Work, WorkView.Board)) })
                                         ProjectTab.Drafts -> {
                                             val space = projectChatId(account.uid, project.id)
-                                            ChatSpacePage(
-                                                repository = chat, identity = chatIdentity, spaceId = space, project = project, ownedIds = state.projects.map { it.id },
-                                                openThread = { id, title -> actions.open(ChatThreadRoute(space, id, title)) },
-                                                openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
-                                                showDrafts = { actions.open(SavedDraftsRoute(project.id)) },
-                                                openWork = { actions.open(SharedWorkRoute(space, project.id)) },
-                                                back = actions.back,
-                                            )
+                                            com.tldr.workspace.feature.chat.ui.PaidChatGate(account.uid, actions.back) {
+                                                ChatSpacePage(
+                                                    repository = chat, identity = chatIdentity, spaceId = space, project = project, ownedIds = state.projects.map { it.id },
+                                                    openThread = { id, title -> actions.open(ChatThreadRoute(space, id, title)) },
+                                                    openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
+                                                    showDrafts = { actions.open(SavedDraftsRoute(project.id)) },
+                                                    openWork = { actions.open(SharedWorkRoute(space, project.id)) },
+                                                    back = actions.back,
+                                                )
+                                            }
                                         }
                                         ProjectTab.Vault -> {
                                             VaultPage(project, account.uid, state.vaultGeneration, state.vault, model, actions, state.saving,
@@ -488,12 +492,14 @@ internal fun WorkspaceApp(
                             }
                             entry<ChatSpaceRoute> { key ->
                                 NavScreenSurface {
-                                    ChatSpacePage(
-                                        repository = chat, identity = chatIdentity, spaceId = key.id, project = null, ownedIds = state.projects.map { it.id },
-                                        openThread = { id, title -> actions.open(ChatThreadRoute(key.id, id, title)) },
-                                        openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
-                                        showDrafts = null, openWork = { actions.open(SharedWorkRoute(key.id)) }, back = actions.back,
-                                    )
+                                    com.tldr.workspace.feature.chat.ui.PaidChatGate(account.uid, actions.back) {
+                                        ChatSpacePage(
+                                            repository = chat, identity = chatIdentity, spaceId = key.id, project = null, ownedIds = state.projects.map { it.id },
+                                            openThread = { id, title -> actions.open(ChatThreadRoute(key.id, id, title)) },
+                                            openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
+                                            showDrafts = null, openWork = { actions.open(SharedWorkRoute(key.id)) }, back = actions.back,
+                                        )
+                                    }
                                 }
                             }
                             entry<SharedWorkRoute> { key ->
@@ -505,13 +511,15 @@ internal fun WorkspaceApp(
                             entry<ChatThreadRoute> { key ->
                                 NavScreenSurface {
                                     val ownerProject = state.projects.firstOrNull { projectChatId(account.uid, it.id) == key.space }
-                                    ChatThreadPage(
-                                        repository = chat, identity = chatIdentity, spaceId = key.space, directId = key.direct,
-                                        title = key.title,
-                                        openWork = { actions.open(SharedWorkRoute(key.space, ownerProject?.id)) },
-                                        showDrafts = ownerProject?.let { project -> { actions.open(SavedDraftsRoute(project.id)) } },
-                                        back = actions.back,
-                                    )
+                                    com.tldr.workspace.feature.chat.ui.PaidChatGate(account.uid, actions.back) {
+                                        ChatThreadPage(
+                                            repository = chat, identity = chatIdentity, spaceId = key.space, directId = key.direct,
+                                            title = key.title,
+                                            openWork = { actions.open(SharedWorkRoute(key.space, ownerProject?.id)) },
+                                            showDrafts = ownerProject?.let { project -> { actions.open(SavedDraftsRoute(project.id)) } },
+                                            back = actions.back,
+                                        )
+                                    }
                                 }
                             }
                             entry<BugRoute> { key ->

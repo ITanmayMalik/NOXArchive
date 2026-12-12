@@ -5,7 +5,7 @@ import { icon } from "../icons.js";
 export function guestChatView(feature) {
   return `<section class="plan-gate chat-account-entry" aria-label="${esc(feature)}">
     <div class="chat-entry-content">
-      <div class="chat-entry-eyebrow"><span class="chat-entry-mark" aria-hidden="true">${icon("chats")}</span><span>NOX Archive chats</span><span class="chat-entry-free">Free with an account</span></div>
+      <div class="chat-entry-eyebrow"><span class="chat-entry-mark" aria-hidden="true">${icon("chats")}</span><span>NOX Archive chats</span><span class="chat-entry-free">Premium and above</span></div>
       <h1>Keep your team in the loop.</h1>
       <p class="chat-entry-description">Project updates and direct messages, together in NOX Archive. Pick up the conversation on any device.</p>
       <ul class="chat-entry-features" aria-label="Chat features"><li>${icon("projects")} Project chats</li><li>${icon("chats")} Direct messages</li></ul>
