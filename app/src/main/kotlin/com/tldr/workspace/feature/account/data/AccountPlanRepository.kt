@@ -31,7 +31,7 @@ internal class AccountPlanRepository @Inject constructor() {
         val tier = plan()
         val allowed = if (feature == "invitations") tier in listOf("premium", "business")
             else tier in listOf("premium", "business", "solo")
-        require(allowed) { if (feature == "directMessages") "Your plan does not support direct messages. Free accounts can use project chats."
+        require(allowed) { if (feature == "directMessages") "Your plan does not support direct messages. Chats need Premium or above."
             else "Your plan does not support $feature. Upgrade to a supported paid plan." }
     }
 
@@ -41,7 +41,7 @@ internal class AccountPlanRepository @Inject constructor() {
      */
     suspend fun requireDirectPeer(uid: String) {
         val record = ContextFirestore.database.collection("contextMessagingAccess").document(uid).get(Source.SERVER).await()
-        require(record.getBoolean("directMessages") == true) { "The other user's plan does not support direct messages. Free accounts can use project chats." }
+        require(record.getBoolean("directMessages") == true) { "The other user's plan does not support direct messages. Chats need Premium or above." }
     }
 
     /**

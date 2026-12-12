@@ -61,3 +61,22 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .nox-locked > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
 /* The chats view lays #main out as columns; the lock screen spans all of them. */
 .nox-locked { grid-column: 1 / -1; grid-row: 1 / -1; flex: 1 1 100%; width: 100%; box-sizing: border-box; }
+/* Plan cards: tighter vertical rhythm so more of each plan is visible at once. */
+.nox-pricing .plan-card { padding-block: 16px; }
+.nox-pricing .plan-card .plan-title-line { margin-bottom: 4px; row-gap: 6px; }
+.nox-pricing .plan-card header p { min-height: 0; margin: 0; line-height: 1.4; }
+.nox-pricing .plan-card .plan-pricing { min-height: 0; margin: 0; }
+.nox-pricing .plan-card .plan-price { margin-top: 10px; }
+.nox-pricing .plan-card .plan-pricing p { margin: 4px 0 0; min-height: 0; line-height: 1.35; }
+.nox-pricing .plan-card .plan-review-button { margin: 12px 0; }
+.nox-pricing .plan-card .plan-feature-heading { margin: 0; padding-top: 10px; }
+.nox-pricing .plan-card .plan-feature-list { padding-top: 8px; gap: 7px; }
+/* The card stretched its rows to fill the row height, which spread out the gaps. */
+.nox-pricing .plan-card .plan-card-content { padding-block: 0; align-content: start; }
+.nox-pricing .plan-card .plan-pricing { align-content: start; min-height: 138px; }
+.nox-pricing .plan-card header p { min-height: 2.8em; }
+.nox-pricing .plan-card .plan-price { margin-top: 8px; }
+/* Price and its period share a line, and the text under it takes only the height it needs. */
+.nox-pricing .plan-card .plan-price { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
+.nox-pricing .plan-card .plan-pricing p { height: auto; block-size: auto; }
+.nox-pricing .plan-card .plan-pricing { min-height: 112px; grid-template-rows: none; grid-auto-rows: max-content; }

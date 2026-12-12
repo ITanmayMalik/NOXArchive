@@ -195,7 +195,7 @@ function render() {
           : page === "insights"
             ? insights(state,{projectFilter:ui.insightsProject,metric:ui.insightsMetric})
             : page === "chats"
-              ? (currentPlan().chats?chats(state, ui):planGate("Chats require an account"))
+              ? (currentPlan().chats?chats(state, ui):planGate("Chats need Premium or above"))
               : page === "project"
                 ? project(state, key,{...workUi,selectedTasks:ui.selectedTasks})
                 : page === "note"
@@ -281,7 +281,7 @@ function click(event) {
     key = button.dataset.id;
   if(action==="dismiss-toast"){undo=null;craft.dismissToast();main.focus({preventScroll:true});return;}
   if(action==="view-plans"){modal.close();location.hash="plans";return;}
-  if(["new-message","open-chat","project-chat","message-person","chat-info"].includes(action)&&!currentPlan().chats){dialog("Upgrade your workspace",planGate("Chats require an account"));return;}
+  if(["new-message","open-chat","project-chat","message-person","chat-info"].includes(action)&&!currentPlan().chats){dialog("Upgrade your workspace",planGate("Chats need Premium or above"));return;}
   if(["new-message","message-person"].includes(action)){try{assertAccountFeature("directMessages");}catch(error){toast(error.message);return;}}
   if(action==="new-project"){try{assertProjectCapacity(state);}catch(error){dialog("Project limit reached",`<p>${esc(error.message)}</p><button class="button primary" data-action="view-plans">View plans</button>`);return;}}
   if (action === "import-files") {

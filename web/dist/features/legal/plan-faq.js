@@ -2,7 +2,7 @@ import { PLANS, price, annualCents } from "../plans.js";
 
 const groups = [
   ["Getting started", [
-    ["Is Free actually free?", `Yes. Create an account to get ${PLANS.free.projects} projects total, including owned and joined projects, project chats and account sync. You do not need a payment card. Free does not include DMs, sending invitations, standalone groups or vault access. Joining a paid project does not upgrade your plan.`],
+    ["Is Free actually free?", `Yes. Create an account to get ${PLANS.free.projects} projects total, including owned and joined projects, plus account sync. You do not need a payment card. Free does not include chats, DMs, sending invitations, standalone groups or vault access. Joining a paid project does not upgrade your plan.`],
     ["Can I try it without an account?", "Guest mode gives you one private project stored on the current device. It has no chats, encrypted vault or cross-device sync. You can create a free account later and choose to import your guest work."],
     ["Can I use the same account on web and Android?", "Yes. Sign in with the same verified account to sync supported account documents, projects, tasks, sprint data and encrypted vault envelopes. Some collaboration actions, attachments and formatting still differ between clients."],
   ]],
@@ -15,7 +15,7 @@ const groups = [
   ["Your work & your team", [
     ["Are file limits per note or for everything combined?", `The limits are per note and per imported file: ${PLANS.free.noteBytes/1_000_000} MB on Free, ${PLANS.premium.noteBytes/1_000_000} MB on Premium, and ${PLANS.business.noteBytes/1_000_000} MB on Business. A note’s formatting and comments count toward its size. They are not one combined allowance for all your notes. Vault imports have separate safety limits.`],
     ["What does Business / Unlimited mean?", "Business supports unlimited projects, with a purchased seat required for each team member. Unlimited Solo has every feature, including invitations and group chats, for independent users who are not affiliated with a company. Both retain the 8 MB note/import limit and technical storage, security and anti-abuse checks. Unlimited does not mean unlimited file size."],
-    ["Can I invite people or message someone without a project?", "Premium and Business accounts can send invitations and create standalone group chats. Direct messages require both people to have a supported paid plan. Free accounts may join project chats but cannot use DMs or send invitations. Recipients accept before membership is granted. Project invitations follow the project’s membership and seat rules; the mailbox shows incoming and outgoing requests."],
+    ["Can I invite people or message someone without a project?", "Premium and Business accounts can send invitations and create standalone group chats. Direct messages require both people to have a supported paid plan. Free accounts have no chats or DMs and cannot send invitations. Recipients accept before membership is granted. Project invitations follow the project’s membership and seat rules; the mailbox shows incoming and outgoing requests."],
     ["Will I lose my work if I change plans?", "Existing projects and notes are preserved. A lower allowance can block adding projects, people or growing oversized notes until you are within the limit. Paid-only features may become unavailable when paid access ends. Keep independent backups and export needed information where supported."],
   ]],
   ["Security & subscriptions", [

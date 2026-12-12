@@ -114,7 +114,7 @@ export function chats(state, ui) {
         value="${esc(ui.chatQuery || "")}" placeholder="Find a conversation" aria-label="Search conversations"></label>
       <div class="chat-section-heading"><span>${query ? "Search results" : "Conversations"}</span><span>${filtered.length}</span></div>
       <div class="conversation-list" id="chat-conversation-panel" role="tabpanel" aria-labelledby="${direct ? "direct-chat-tab" : "project-chat-tab"}">
-        ${filtered.map((channel) => conversationRow(channel, state, direct, active?.id)).join("") || `<div class="empty-small">${direct&&!currentPlan().directMessages?"Direct messages require a paid plan. You can still use project chats.":"No matching conversations."}</div>`}
+        ${filtered.map((channel) => conversationRow(channel, state, direct, active?.id)).join("") || `<div class="empty-small">${direct&&!currentPlan().directMessages?"Direct messages require a paid plan.":"No matching conversations."}</div>`}
       </div>
     </aside>
     <div class="panel-resizer conversation-resizer" data-resize-panel="conversations" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize conversation sidebar" aria-controls="chat-directory" aria-valuemin="220" aria-valuemax="420" aria-valuenow="300" title="Drag to resize · Arrow keys to adjust · Double-click to reset"></div>
