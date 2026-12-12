@@ -1,0 +1,185 @@
+{
+  "results": [
+    {
+      "name": "light/320/monthly",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/annual",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/premium-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/business-maximum-seats",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/business-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/solo-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/900/monthly",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/900/annual",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/900/premium-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/900/business-maximum-seats",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/900/business-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/900/solo-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/monthly",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/annual",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/premium-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/business-maximum-seats",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/business-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/solo-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/monthly",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/annual",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/premium-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/business-maximum-seats",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/business-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/solo-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/900/monthly",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/900/annual",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/900/premium-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/900/business-maximum-seats",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/900/business-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/900/solo-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/monthly",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/annual",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/premium-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/business-maximum-seats",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/business-annual-review",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/solo-annual-review",
+      "violations": [],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

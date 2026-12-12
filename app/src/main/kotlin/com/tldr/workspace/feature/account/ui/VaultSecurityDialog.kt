@@ -112,7 +112,7 @@ internal fun VaultSecurityDialog(account: AuthAccount, auth: AuthModel, reason: 
                     }
                 } else {
                     state.enrollmentKey?.let { key ->
-                        Text("Add Bulletin to your authenticator, then enter its six-digit code.")
+                        Text("Add NOX Archive to your authenticator, then enter its six-digit code.")
                         Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -5,6 +5,15 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ChatDirectoryTest {
+    /** A teammate's current photo follows their own identity into a DM, without borrowing another member's photo. */
+    @Test
+    fun directContactsKeepTheCorrectMemberPhoto() {
+        val contact = chatContacts("me", ChatLink("project", "Project", true),
+            listOf(ChatMember("me", "Me", true, "my-photo"), ChatMember("peer", "Alex", false, "peer-photo")),
+            listOf(DirectChat("dm", "peer"))).single()
+        assertEquals("peer-photo", contact.photo)
+    }
+
     /** Excludes self and revoked teammates even when an old private thread still exists. */
     @Test
     fun contactsFollowCurrentMembership() {

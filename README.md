@@ -1,6 +1,14 @@
-# Bulletin for Android
+# NOX Archive for Android
 
-Bulletin is a Kotlin and Jetpack Compose workspace for project notes, work items, group chats, direct messages, and encrypted secrets. The Android build uses application ID `com.tldr.workspace` and supports Android 9 and later.
+NOX Archive is a Kotlin and Jetpack Compose workspace for project notes, work items, group chats, direct messages, and encrypted secrets. The Android build uses application ID `com.tldr.workspace` and supports Android 9 and later.
+
+## Web companion
+
+**A clear place for the work ahead.** A product by **The NOX Projects**.
+
+The web companion is in [`web/`](web/README.md). Run `npm start` there and open `http://127.0.0.1:4173`. It includes projects, documents, tasks, insights, chats and an encrypted vault. Verified signed-in accounts use the same Firebase backend as Android; guest work stays local until explicitly imported. See [`web/SYNC.md`](web/SYNC.md) for feature boundaries and [`web/VAULT.md`](web/VAULT.md) for vault security requirements.
+
+Version 0.3.21 applies the NOX Archive identity to both platforms: a shared N monogram, forest-green accents, neutral light and dark surfaces, updated sign-in and account copy, and compact first-use onboarding. See [`BRANDING.md`](BRANDING.md) for identity assets and upgrade compatibility.
 
 ## Build and test
 
@@ -25,16 +33,16 @@ The `app` package owns screen routing and workspace orchestration. The `feature`
 - `core/preferences` and `core/sync` manage appearance and account sync.
 - The Android entry point, saved-state types, and Room schema classes retain their existing package names for upgrade compatibility.
 
-The note editor opens directly to the document body. New written notes use the account's display name, and the Notes list shows their first line for easy browsing. Set a preferred name in **Account & settings**. Imported files retain their source title, and notes retain their original attribution after edits. Previously unattributed notes show **Author unknown**. **Home** offers search and project shortcuts. The fixed bottom navigation is **Home**, **Projects**, **All Works**, **Insights**, and **Chats**. **All Works** lists issues across projects, **Insights** shows status totals and assignments, and **Chats** has separate **Project Chats** and **Direct Messages** tabs. Rows open message threads directly; projects without an enabled chat are not listed. **New message** selects a teammate without opening a project folder. Recent issue changes remain on Home. Project tools use a compact **Notes / Work / Vault** tab row; account settings stay in the header.
+The note editor opens directly to the document body. New written notes use the account's display name, and the Notes list shows their first line for easy browsing. Set a preferred name in **Account & settings**. Imported files retain their source title, and notes retain their original attribution after edits. Previously unattributed notes show **Author unknown**. **Home** offers search and project shortcuts. The fixed bottom navigation is **Home**, **Projects**, **Docs**, **Insights**, and **Chats**. **Docs** lists personal and project documents, **Insights** shows status totals and assignments, and **Chats** has separate **Project Chats** and **Direct Messages** tabs. Rows open message threads directly; projects without an enabled chat are not listed. **New message** selects a teammate without opening a project folder. Recent issue changes remain on Home. Project tools use a compact **Notes / Work / Calendar / Vault** tab row; account settings stay in the header.
 
-In a project, open **Work** for the **Board**, **Backlog**, and **Reports** tabs. On the board, hold a card and drop it on a column or status filter. Open an issue to edit its description, assignee, priority, due date, labels, or sprint, and to add comments. Select a sprint under **Reports** for its daily open-issue count and ideal trend. The chart starts at the first known scope, retains same-day peaks before issues close, and stops at the sprint end.
+In a project, open **Work** for the **Board**, **Backlog**, and **Reports** tabs. On the board, hold a card and drop it on a column or status filter. Open an issue to edit its description, assignee, priority, due date, labels, or sprint, and to add comments. Select a sprint under **Reports** for its remaining story points and ideal trend. The chart starts at the first known scope, retains same-day peaks before issues close, and stops at the sprint end.
 
 Issue status and sprint changes appear immediately. **Undo** is available after the change saves, and a failed save restores the previous view. Local operation receipts are written atomically with edits so replaying the same key cannot duplicate a change.
 
 - **UI:** Material 3 components, typed Navigation 3 destinations, and lifecycle-aware ViewModels. Appearance can follow the system or use an explicit Light or Dark setting. Compose hosts a native text selection view where exact UTF-16 anchors are required.
 - **Data:** Hilt provides an account-scoped workspace repository. The repository serializes mutations and writes them via Room before syncing. The app migrates the original `workspace.json` and retains the source for recovery. Device appearance is saved in DataStore.
 - **Notes and work:** Project and note search, folder paths, Markdown reading, selectable comments and replies, file import from DOCX/HTML/UTF-8 text/Markdown, and optional Android dictation. Backlog and sprint items support quick status changes, burndown charts, and device-populated bug reports from shared images or detected stack traces.
-- **Vault:** The local envelope uses PBKDF2-HMAC-SHA256 with 600,000 iterations and AES-256-GCM with a 96-bit random IV and 128-bit tag. Existing encrypted vaults and transfers retain their format. Unlock the vault with its password, then select **Set up biometric unlock**. Android Keystore releases a vault key for that account and project after a strong biometric check on the same device. The password remains available for unlocking and is required to edit or import secrets. Vault fields are ephemeral. Clipboard clearing retries when Android next gives Bulletin clipboard access. The demo vault contains sample values only.
+- **Vault:** The local envelope uses PBKDF2-HMAC-SHA256 with 600,000 iterations and AES-256-GCM with a 96-bit random IV and 128-bit tag. Existing encrypted vaults and transfers retain their format. Unlock the vault with its password, then select **Set up biometric unlock**. Android Keystore releases a vault key for that account and project after a strong biometric check on the same device. The password remains available for unlocking and is required to edit or import secrets. Vault fields are ephemeral. Clipboard clearing retries when Android next gives NOX Archive clipboard access. The demo vault contains sample values only.
 
 ## Firebase Authentication
 
@@ -42,7 +50,7 @@ The Android client uses Firebase project `context-haveitall`. Email signup asks 
 
 Vaults use Dev and Prod. Older Staging entries remain visible in Dev. Once unlocked, adding secrets and importing UTF-8 `.env` files use the in-memory vault key. Reveal, copy, and deletion require the vault password. Selecting a file locks the vault while Android's picker is open. Unlock it again to complete the import or biometric-confirmed export. A `.env` export contains plaintext. **Receive encrypted secret** accepts a single secret exported by **Share encrypted**, using its separate transfer password.
 
-Verification emails generated by this build use Firebase Hosting App Links and open Bulletin to apply the verification code. The app refreshes the matching account and continues username setup. Install the updated APK and request a fresh verification email to use this flow. Password-reset actions continue through their existing web handler.
+Verification emails generated by this build use Firebase Hosting App Links and open NOX Archive to apply the verification code. The app refreshes the matching account and continues username setup. Install the updated APK and request a fresh verification email to use this flow. Password-reset actions continue through their existing web handler.
 
 Fetch the registered Android configuration when setting up a new checkout:
 
@@ -53,6 +61,8 @@ firebase apps:sdkconfig ANDROID "1:1058417884841:android:9914bc54c71bc6218b33b8"
 Save the configuration as `app/google-services.json`. Register the SHA-1 and SHA-256 of any signing key used to distribute this app, and refresh the configuration after changing OAuth settings. Authenticator enrollment requires Identity Platform and a TOTP provider in the Firebase project.
 
 ## Account sync
+
+In **Account & settings**, use **Add photo** or **Change photo** to choose an image through Android's system photo picker. NOX Archive center-crops it to a 256-pixel JPEG and discards source metadata before upload. **Remove photo** restores initials. The photo is saved to the Firebase account, copied to its existing chat memberships, and included when joining or enabling new project chats. Profile images appear in DM lists and headers, project-message sender badges, teammate pickers, and member lists. The canonical account image is private; project copies are readable only by current project members. Uploads are bounded to 44,000 encoded characters and excluded from Firestore indexing; no separate image-hosting service is required. A connection is required to finish uploading and updating project copies. The website preview has matching controls with browser-only persistence.
 
 The same Firebase account restores saved projects, notes and comments, issues and sprints, bug images, message drafts, the display name, and encrypted vaults on another device. Room remains available offline and sync resumes when the app runs with a connection. Check **Cloud sync** in Account & settings before uninstalling or switching devices. Unlock a restored vault with its existing password and set up biometrics on the new device.
 
@@ -68,7 +78,7 @@ firebase deploy --only firestore:rules,firestore:indexes --project context-havei
 
 Open **Chats → Start chat** (or long-press an owned project to invite a teammate) to enable a project's shared chat. The owner can create a single-use invitation for a teammate's verified sign-in email and copy the code or link. The teammate opens **Chats → Join chat** or **Projects → Project list actions → Join chat** and pastes the invite code or link. Joined projects appear under **Project Chats** in **Chats** and under **Shared projects** in **Projects**. Inside a chat thread, **Chat actions** gives access to **Members**, **Invite teammate** (for owners), **Shared work**, **Saved drafts** (for local projects), and **Leave chat** (for invited members).
 
-Invitation creation opens a draft in the device's mail app. The sender completes sending there. It includes a Join Bulletin link and HTML button for compatible mail clients. The temporary Firebase Hosting page opens the installed Android app or explains Android signup while the website is coming soon. Android retains a clicked invitation through signup and redeems it after the invited address is verified. Automated email delivery requires a configured mail provider and verified sender.
+Invitation creation opens a draft in the device's mail app. The sender completes sending there. It includes a Join NOX Archive link and HTML button for compatible mail clients. The temporary Firebase Hosting page opens the installed Android app or explains Android signup while the website is coming soon. Android retains a clicked invitation through signup and redeems it after the invited address is verified. Automated email delivery requires a configured mail provider and verified sender.
 
 Current membership gates group access. Only the two members of a DM can read it. The project owner can remove members from **Chat actions → Members**. Existing private drafts remain available under **Chat actions → Saved drafts**, where they can be copied into a conversation. The live view reads 40 messages at a time and loads earlier pages on demand.
 
@@ -78,11 +88,11 @@ Set **Story points** when creating a task or from its details. Sprint **Reports*
 
 Touch and hold a note or folder to share a Markdown file or a ZIP of the folder's notes, or to delete it after confirmation. Touch and hold an owned project to invite a teammate or open exact-name deletion. Invited members can ask the owner to delete a shared project from its card.
 
-The account that owns and invites members to a project is the only one that can delete it or remove its shared issues and sprints. Members can send the owner a DM using **Ask owner to delete**. Deleting a sprint returns its issues to the backlog. Owners confirm project deletion by typing its exact name. Bulletin records the closure in Firebase, revokes member access and pending invites, and removes the owner's private workspace copy. The closure record prevents reopening a previously deleted project, while old backend documents and backups follow existing retention.
+The account that owns and invites members to a project is the only one that can delete it or remove its shared issues and sprints. Members can send the owner a DM using **Ask owner to delete**. Deleting a sprint returns its issues to the backlog. Owners confirm project deletion by typing its exact name. NOX Archive records the closure in Firebase, revokes member access and pending invites, and removes the owner's private workspace copy. The closure record prevents reopening a previously deleted project, while old backend documents and backups follow existing retention.
 
 ## Web integration contract
 
-Firebase handles sign-in, private workspace sync, and member-only chat and shared work between Android accounts. Existing private tasks and sprints belong to the owner's Work tab. Shared work added through Chat is available to invited members. Sharing notes or vaults and connecting the web companion require a deployed Bulletin backend URL, authorization contract, and web vault fixtures. The Web Crypto fixture in the tests exercises the Android envelope and primitives. Actual web vault interoperability requires a fixture from the web app that specifies salt encoding, password encoding, payload format, IV and tag encoding, associated data, and the encrypted verification token.
+Firebase handles sign-in, private workspace sync, and member-only chat and shared work between Android accounts. Existing private tasks and sprints belong to the owner's Work tab. Shared work added through Chat is available to invited members. Sharing notes or vaults and connecting the web companion require a deployed NOX Archive backend URL, authorization contract, and web vault fixtures. The Web Crypto fixture in the tests exercises the Android envelope and primitives. Actual web vault interoperability requires a fixture from the web app that specifies salt encoding, password encoding, payload format, IV and tag encoding, associated data, and the encrypted verification token.
 
 | Area | Contract to confirm with the web backend |
 | --- | --- |
@@ -101,3 +111,9 @@ For a cost-controlled pilot, use Firestore’s free quota and measure chat fan-o
 ## Source conventions
 
 Keep source files at or below 750 lines of code, excluding comments. Add KDoc to functions with named `@param` tags and `@return` where the function returns a value. Keep screen rendering separate from persistence and business logic.
+
+## Cross-platform parity
+
+Android 0.3.23 adds the project calendar, personal Docs library, a reviewed import-source flow, task CSV import and record-scoped import Undo. Personal documents use the same reserved storage record as web and do not use a project slot. Android Files provides access to installed Google Drive/OneDrive providers; web uses its connected Google Drive picker and synced OneDrive files. See [FEATURE_PARITY.md](FEATURE_PARITY.md) for the remaining gaps and release verification boundaries.
+
+Android 0.3.24 and web add NOX calendar styling, reviewed `.ics` import/export and private read-only subscriptions for Google, Outlook, Apple and other calendar apps. See [calendar interoperability](web/CALENDAR.md) for setup, refresh behavior and limitations.

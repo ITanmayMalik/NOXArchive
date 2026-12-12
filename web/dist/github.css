@@ -1,0 +1,55 @@
+/* Development tab: GitHub views (read-only) and the commit graph. */
+.gh-tabs { display: flex; gap: 4px; padding: 4px; margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--wash); }
+.gh-tabs::-webkit-scrollbar { display: none; }
+.gh-tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.gh-tabs button span { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); }
+.gh-tabs button[aria-selected="true"] { background: var(--select-bg, var(--accent-soft)); color: var(--select-ink, var(--ink)); }
+.gh-repo-line { margin: 0 0 12px; color: var(--muted); font-size: var(--fs-s); }
+.gh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gh-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); }
+.gh-item-main { flex: 1 1 260px; min-width: 0; display: grid; gap: 4px; }
+.gh-item-main small { color: var(--muted); font-size: var(--fs-xs); }
+.gh-labels em { margin-right: 6px; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: var(--fs-xs); font-style: normal; }
+.gh-badge { padding: 3px 10px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 650; background: var(--wash); border: 1px solid var(--border-strong); }
+.gh-open { background: var(--accent-soft); color: var(--accent); } .gh-merged { background: #e8def8; color: #4b2d83; border-color: #bba6e6; } .gh-closed { color: var(--muted); } .gh-default { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme="dark"] .gh-merged { background: #2c2440; color: #d6c6f5; border-color: #5b4a86; }
+.gh-checks { font-size: var(--fs-xs); color: var(--muted); } .gh-checks-passing { color: var(--accent); }
+.gh-list code, .gh-commit-detail code { padding: 2px 8px; border-radius: 8px; background: var(--wash); font-size: var(--fs-xs); }
+.gh-person { display: inline-flex; align-items: center; gap: 5px; } .gh-person i, .gh-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--gh-c); display: inline-block; }
+.gh-direct-note { color: #8a5a00; } :root[data-theme="dark"] .gh-direct-note { color: #e6c36a; }
+.gh-empty, .gh-connect { padding: 28px 18px; border: 1px dashed var(--border-strong); border-radius: 14px; text-align: center; color: var(--muted); }
+.gh-connect { display: grid; gap: 10px; justify-items: center; } .gh-connect h3 { margin: 0; color: var(--ink); } .gh-connect p { margin: 0; max-width: 56ch; }
+/* author colours (distinct, AA against both surfaces) */
+.a0 { --gh-c: #2f7d57; } .a1 { --gh-c: #3a6fd0; } .a2 { --gh-c: #b4531f; } .a3 { --gh-c: #8a45b8; } .a4 { --gh-c: #1d8a96; } .a5 { --gh-c: #b0891a; } .a6 { --gh-c: #c2416b; } .a7 { --gh-c: #5d6b61; }
+:root[data-theme="dark"] .a0 { --gh-c: #6fcf9f; } :root[data-theme="dark"] .a1 { --gh-c: #86aaf5; } :root[data-theme="dark"] .a2 { --gh-c: #f0a070; } :root[data-theme="dark"] .a3 { --gh-c: #c99bef; } :root[data-theme="dark"] .a4 { --gh-c: #6fd0da; } :root[data-theme="dark"] .a5 { --gh-c: #e6c36a; } :root[data-theme="dark"] .a6 { --gh-c: #f08fae; } :root[data-theme="dark"] .a7 { --gh-c: #b6c4ba; }
+/* graph */
+.gh-subtabs { display: inline-flex; gap: 4px; padding: 3px; margin: 0 0 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--wash); }
+.gh-subtabs button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-xs); font-weight: 650; cursor: pointer; }
+.gh-subtabs button span { margin-left: 6px; opacity: .8; } .gh-subtabs button[aria-selected="true"] { background: var(--select-bg, var(--accent-soft)); color: var(--select-ink, var(--ink)); }
+.gh-compact li { padding: 9px 12px; gap: 6px 12px; border-radius: 12px; } .gh-compact .gh-item-main { gap: 2px; } .gh-compact strong { font-size: var(--fs-s); }
+.gh-compact .button { min-height: 34px; padding: 4px 12px; font-size: var(--fs-xs); }
+.gh-list { gap: 8px; }
+.gh-sort { display: flex; justify-content: flex-end; margin-bottom: 10px; font-size: var(--fs-xs); } .gh-sort select { margin-left: 6px; min-height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
+.gh-group { margin-bottom: 14px; } .gh-group h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--fs-s); } .gh-group h4 span { color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }
+.gh-graph-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.gh-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: var(--fs-xs); } .gh-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.gh-legend-direct i { background: transparent; border: 2px dashed #b0891a; } :root[data-theme="dark"] .gh-legend-direct i { border-color: #e6c36a; }
+.gh-graph-frame { position: relative; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); overflow: hidden; }
+.gh-graph-scroll { overflow-x: auto; scrollbar-width: thin; }
+.gh-graph { display: block; }
+.gh-lane-names { position: absolute; inset: 0 auto 0 0; pointer-events: none; }
+.gh-lane-pill { position: absolute; left: 10px; max-width: 140px; padding: 3px 11px; overflow: hidden; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--ink); font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 0 0 4px color-mix(in srgb, var(--surface) 80%, transparent); }
+.gh-lane-main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.gh-band { fill: transparent; } .gh-band-alt { fill: color-mix(in srgb, var(--wash) 70%, transparent); }
+.gh-laneline { stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+.gh-edge { fill: none; stroke: var(--gh-c); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; opacity: .85; } .gh-edge-merge { stroke-dasharray: none; opacity: .6; }
+.gh-edge:not(.gh-edge-merge) { stroke-dasharray: 1 0; }
+.gh-date { fill: var(--muted); font-size: 11px; }
+.gh-commit { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; }
+.gh-dot { fill: var(--gh-c); stroke: var(--surface); stroke-width: 3; transition: r .15s; }
+.gh-initials { fill: #fff; font-size: 10px; font-weight: 800; pointer-events: none; } :root[data-theme="dark"] .gh-initials { fill: #101412; }
+.gh-commit:hover .gh-dot, .gh-commit:focus-visible .gh-dot, .gh-commit.is-selected .gh-dot { r: 15; stroke: var(--ink); }
+.gh-ring { fill: none; stroke: #b0891a; stroke-width: 2.5; stroke-dasharray: 4 4; } :root[data-theme="dark"] .gh-ring { stroke: #e6c36a; }
+.gh-merge .gh-dot { fill: var(--surface); stroke: var(--gh-c); stroke-width: 4; } .gh-merge .gh-initials { fill: var(--ink); }
+.gh-commit-detail { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--wash); font-size: var(--fs-s); }
+.gh-graph { max-width: none; }

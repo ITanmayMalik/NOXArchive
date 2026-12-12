@@ -1,0 +1,14 @@
+.app-download-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:40px; font-size:12px; text-decoration:none; }
+.app-download-button:hover { text-decoration:none; }
+#app-download-slot .app-download-button { width:100%; padding:8px 12px; justify-content:flex-start; }
+.sidebar-collapsed #app-download-slot .app-download-button { padding:8px 0; justify-content:center; }
+.sidebar-collapsed #app-download-slot .app-download-button > span { display:none; }
+.app-download-card { padding:18px; margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--elevation-1); }
+.app-download-identity { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.app-download-identity img { flex-shrink:0; }
+.app-download-identity h4 { font-size:14px; margin:0; }
+.app-download-identity p,.app-download-size { font-size:12px; color:var(--muted); line-height:1.7; margin:4px 0; }
+.app-download-card summary { font-size:12px; padding:10px 0 0; color:var(--accent); cursor:pointer; }
+.app-download-card details p { font-size:12px; color:var(--muted); line-height:1.7; margin:10px 0 0; }
+.app-download-hash { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+@media(hover:none) { .app-download-button { min-height:44px; } }

@@ -41,7 +41,7 @@ internal fun DirectMessageSheet(
                 EmptyPanel("Some teammates could not load", "Check your connection and project access.", "Retry", retry)
             }
             items(contacts, key = { "${it.space}/${it.uid}" }) { contact ->
-                ConversationRow(contact.name, contact.project, false, !task.busy) {
+                ConversationRow(contact.name, contact.project, false, !task.busy, photo = contact.photo) {
                     task.run("Could not open this message. Check project access and try again.") { open(contact) }
                 }
             }

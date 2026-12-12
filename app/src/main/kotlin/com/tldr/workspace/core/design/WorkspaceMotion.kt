@@ -21,6 +21,16 @@ internal const val WORKSPACE_TRANSITION_MILLIS = 260
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 
 /**
+ * Quick cross-fade for switching between top-level destinations. Only the navigation indicator moves, so tabs feel
+ * like siblings rather than pushed screens. Springs keep the motion
+ * interruptible: a second tap retargets from the current position and velocity instead of restarting.
+ * @return Tab switch transition.
+ */
+internal fun workspaceTabTransition(): ContentTransform =
+    fadeIn(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)) togetherWith
+        fadeOut(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh))
+
+/**
  * Solid opaque forward card slide so entering and departing screens never bleed through each other.
  * @return Forward push transition.
  */

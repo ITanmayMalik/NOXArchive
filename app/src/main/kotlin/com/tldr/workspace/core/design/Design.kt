@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -30,31 +31,36 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.tldr.workspace.R
 import com.tldr.workspace.core.preferences.ThemeMode
 
+// NOX Archive brand palette (brand-kit/tokens): Forest #203e2c, Night Forest #142a1d, Sage #b6d8a8,
+// Mist #f5f7f4, Ink #202923, Stone #5d6b61. Leaf and Lantern are for large graphics and sparing accents only.
 private val light = lightColorScheme(
-    primary = Color(0xff425b14), onPrimary = Color.White,
-    primaryContainer = Color(0xffd9f29d), onPrimaryContainer = Color(0xff263705),
-    secondary = Color(0xff535e43), onSecondary = Color.White,
-    secondaryContainer = Color(0xffe2eace), onSecondaryContainer = Color(0xff25301c),
-    background = Color(0xfffaf9f2), surface = Color(0xfffaf9f2), onSurface = Color(0xff202319),
-    surfaceContainerLowest = Color(0xffffffff), surfaceContainerLow = Color(0xfff5f5eb),
-    surfaceContainer = Color(0xfff0f0e5), surfaceContainerHigh = Color(0xffeaeadd),
-    surfaceContainerHighest = Color(0xffe4e4d6), surfaceVariant = Color(0xffe3e4d7),
-    onSurfaceVariant = Color(0xff45493d), outline = Color(0xff73786a), outlineVariant = Color(0xffc5c8b9),
+    primary = Color(0xff203e2c), onPrimary = Color.White,
+    primaryContainer = Color(0xffe4ecdf), onPrimaryContainer = Color(0xff142a1d),
+    secondary = Color(0xff4a574e), onSecondary = Color.White,
+    secondaryContainer = Color(0xffd3e4cb), onSecondaryContainer = Color(0xff142a1d),
+    background = Color(0xfff5f7f4), surface = Color(0xfff5f7f4), onSurface = Color(0xff202923),
+    surfaceContainerLowest = Color(0xffffffff), surfaceContainerLow = Color(0xffffffff),
+    surfaceContainer = Color(0xffedf1ec), surfaceContainerHigh = Color(0xffe5ebe3),
+    surfaceContainerHighest = Color(0xffdce4d9), surfaceVariant = Color(0xffe5ebe3),
+    onSurfaceVariant = Color(0xff4a574e), outline = Color(0xff5d6b61), outlineVariant = Color(0xffb3beb5),
     surfaceTint = Color.Transparent,
 )
 private val dark = darkColorScheme(
-    primary = Color(0xffc9eb84), onPrimary = Color(0xff243207),
-    primaryContainer = Color(0xff30362a), onPrimaryContainer = Color(0xffe0e9d1),
-    secondary = Color(0xffc5c7cb), onSecondary = Color(0xff2d3035),
-    secondaryContainer = Color(0xff303237), onSecondaryContainer = Color(0xffe4e5e8),
-    background = Color(0xff131416), surface = Color(0xff131416), onSurface = Color(0xffeeeef0),
-    surfaceContainerLowest = Color(0xff0e0f11), surfaceContainerLow = Color(0xff1b1c1f),
-    surfaceContainer = Color(0xff212225), surfaceContainerHigh = Color(0xff2b2c30),
-    surfaceContainerHighest = Color(0xff35363a), surfaceVariant = Color(0xff34363a),
-    onSurfaceVariant = Color(0xffc2c3c8), outline = Color(0xff8c8f97), outlineVariant = Color(0xff414349),
+    primary = Color(0xffb6d8a8), onPrimary = Color(0xff142a1d),
+    primaryContainer = Color(0xff232a25), onPrimaryContainer = Color(0xffd4e6cb),
+    secondary = Color(0xffd0e0c8), onSecondary = Color(0xff142a1d),
+    secondaryContainer = Color(0xff2e3d33), onSecondaryContainer = Color(0xffe3f0dc),
+    background = Color(0xff121513), surface = Color(0xff121513), onSurface = Color(0xfff5f7f4),
+    surfaceContainerLowest = Color(0xff0d100e), surfaceContainerLow = Color(0xff161916),
+    surfaceContainer = Color(0xff1a1e1b), surfaceContainerHigh = Color(0xff212622),
+    surfaceContainerHighest = Color(0xff282e29), surfaceVariant = Color(0xff212622),
+    onSurfaceVariant = Color(0xffd0e0c8), outline = Color(0xff8a988d), outlineVariant = Color(0xff3b443d),
     surfaceTint = Color.Transparent,
 )
 
@@ -67,7 +73,7 @@ internal enum class AppIcon {
 }
 
 /**
- * Applies Bulletin's selected light or dark palette.
+ * Applies NOX Archive's selected light or dark palette.
  * @param mode Device appearance selection.
  * @param content Workspace content.
  */
@@ -364,7 +370,7 @@ internal fun TldrIcon(icon: AppIcon, modifier: Modifier = Modifier) {
 @Composable
 internal fun WorkspaceBar(
     title: String, projectSelected: Boolean, canGoBack: Boolean, back: () -> Unit,
-    switch: () -> Unit, account: (() -> Unit)? = null,
+    switch: () -> Unit, account: (() -> Unit)? = null, showLogo: Boolean = false,
 ) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
@@ -382,7 +388,13 @@ internal fun WorkspaceBar(
                     modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(6.dp))
                 TldrIcon(AppIcon.Switch)
-            } else Text(
+            } else if (showLogo) Image(
+                painterResource(
+                    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) R.drawable.nox_logo_compact_sage
+                    else R.drawable.nox_logo_compact_light,
+                ),
+                contentDescription = title,
+            ) else Text(
                 title,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,

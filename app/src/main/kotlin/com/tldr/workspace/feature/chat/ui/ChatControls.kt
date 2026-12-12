@@ -1,5 +1,7 @@
 package com.tldr.workspace.feature.chat.ui
 
+import com.tldr.workspace.feature.account.ui.ProfileAvatar
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -108,7 +110,7 @@ internal fun InviteChatDialog(dismiss: () -> Unit, invite: suspend (String) -> S
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (generated == null) {
-                    Text("Enter their Bulletin sign-in email.")
+                    Text("Enter their NOX Archive sign-in email.")
                     OutlinedTextField(
                         state = address, label = { Text("Teammate email") }, enabled = !task.busy,
                         modifier = Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.SingleLine,
@@ -116,11 +118,11 @@ internal fun InviteChatDialog(dismiss: () -> Unit, invite: suspend (String) -> S
                     )
                     ChatTaskError(task)
                 } else {
-                    Text("Email a Join Bulletin link to this teammate. It expires in six days and works with their verified sign-in address. The temporary page explains how to create an account.")
+                    Text("Email a Join NOX Archive link to this teammate. It expires in six days and works with their verified sign-in address. The temporary page explains how to create an account.")
                     SelectionContainer { Text(generated) }
                     TextButton(onClick = {
                         context.getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("Bulletin invite", generated))
+                            ?.setPrimaryClip(ClipData.newPlainText("NOX Archive invite", generated))
                         copied = true
                     }) { Text(if (copied) "Copied" else "Copy code") }
                     TextButton(onClick = {
@@ -145,7 +147,7 @@ internal fun InviteChatDialog(dismiss: () -> Unit, invite: suspend (String) -> S
                 TextButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "Join my project in Bulletin. ${inviteLink(generated)}")
+                        putExtra(Intent.EXTRA_TEXT, "Join my project in NOX Archive. ${inviteLink(generated)}")
                     }
                     shareFailed = runCatching { context.startActivity(Intent.createChooser(send, null)) }.isFailure
                 }) { Text("Share invite") }
@@ -180,6 +182,7 @@ internal fun ChatMembersDialog(
                     LazyColumn(Modifier.heightIn(max = 300.dp)) {
                         items(members, key = { it.uid }) { member ->
                             ListItem(
+                                leadingContent = { ProfileAvatar(member.name, member.photo, size = 36.dp) },
                                 supportingContent = { Text(if (member.owner) "Owner" else "Member") },
                                 trailingContent = if (owner && !member.owner) {
                                     { TextButton(enabled = !task.busy, onClick = { selected = member.uid }) { Text("Remove") } }

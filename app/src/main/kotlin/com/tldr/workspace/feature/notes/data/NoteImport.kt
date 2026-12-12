@@ -18,16 +18,17 @@ internal object NoteImport {
     const val DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     private const val MAX_BYTES = 8 * 1024 * 1024
     private const val WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-    data class Document(val title: String, val body: String)
+    data class Document(val title: String, val body: String, val taskCsv: Boolean = false)
 
     /**
      * Reads an Android document provider file as a plain-text note.
      *
      * @param resolver Resolver that holds access to the selected file.
      * @param uri URI provided by the Android picker or share sheet.
+     * @param limit Maximum accepted file and decoded note bytes for the account plan.
      * @return The source file name and extracted text.
      */
-    fun read(resolver: ContentResolver, uri: Uri): Document {
+    fun read(resolver: ContentResolver, uri: Uri, limit: Int = 8_000_000): Document {
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: "Imported note"
@@ -37,15 +38,24 @@ internal object NoteImport {
         val html = extension in setOf("html", "htm") || type == "text/html"
         val plain = extension in setOf("txt", "md", "markdown") ||
             type in setOf("text/plain", "text/markdown", "text/x-markdown")
-        if (!word && !plain && !html) throw IOException("Choose a DOCX, TXT, Markdown, or HTML file.")
-        val bytes = resolver.openInputStream(uri)?.use { readLimited(it, MAX_BYTES) }
+        val csv = extension == "csv" || type in setOf("text/csv", "text/comma-separated-values")
+        if (!word && !plain && !html && !csv) throw IOException("Choose a DOCX, TXT, Markdown, HTML, or task CSV file.")
+        val bytes = resolver.openInputStream(uri)?.use { readLimited(it, minOf(MAX_BYTES, limit)) }
             ?: throw IOException("This file could not be opened.")
         val decoded = if (word) extractWord(bytes)
-        else Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+        else {
+            val encoding = when {
+                bytes.size >= 2 && bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte() -> Charsets.UTF_16LE
+                bytes.size >= 2 && bytes[0] == 0xfe.toByte() && bytes[1] == 0xff.toByte() -> Charsets.UTF_16BE
+                else -> Charsets.UTF_8
+            }
+            encoding.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+        }
         val raw = decoded.removePrefix("\uFEFF")
         val body = if (html) HtmlCompat.fromHtml(raw, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() else raw
         if (body.isBlank()) throw IOException("This file has no importable text.")
-        return Document(name, body)
+        if (body.toByteArray(Charsets.UTF_8).size > limit) throw IOException("Content exceeds the ${limit / 1_000_000} MB per-note limit.")
+        return Document(name, body, csv)
     }
 
     /**
@@ -61,7 +71,7 @@ internal object NoteImport {
         while (true) {
             val count = input.read(buffer)
             if (count == -1) break
-            if (output.size() + count > limit) throw IOException("The file exceeds the 8 MB import limit.")
+            if (output.size() + count > limit) throw IOException("The file exceeds the ${limit / 1_000_000} MB import limit.")
             output.write(buffer, 0, count)
         }
         return output.toByteArray()

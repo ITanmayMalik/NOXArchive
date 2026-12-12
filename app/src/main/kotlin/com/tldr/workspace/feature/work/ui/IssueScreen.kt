@@ -86,7 +86,7 @@ internal fun IssuePage(
                         ActionMenu("Issue actions", !saving, listOf(
                             MenuAction("Edit title and description") { editing = true },
                             MenuAction("Edit details") { editingFields = true },
-                            MenuAction("Delete task") { deleting = true },
+                            MenuAction("Delete work item") { deleting = true },
                         ))
                     }
                     Text(issue.title, Modifier.padding(top = 10.dp, bottom = 8.dp).headingLabel(),
@@ -177,7 +177,7 @@ internal fun IssuePage(
     if (editingFields) IssueDetailsDialog(project.id, issue.status, issue.details, identity, chat, saving, { editingFields = false }) { details ->
         model.save({ saveIssueDetails(project.id, issue.id, details, actor) }) { editingFields = false }
     }
-    if (deleting) WorkRemovalDialog("task", issue.title, true, saving, { deleting = false }) {
+    if (deleting) WorkRemovalDialog("work item", issue.title, true, saving, { deleting = false }) {
         model.save({ deleteTask(project.id, issue.id) }, afterDelete)
     }
 }
@@ -253,7 +253,7 @@ private fun IssueDetailsDialog(
     val completedOn = completedDay?.let(LocalDate::ofEpochDay)
     AlertDialog(
         onDismissRequest = { if (!saving) close() },
-        title = { Text("Edit issue details") },
+        title = { Text("Edit work item details") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AssigneeDropdown(available, identity.uid, selectedMember?.name

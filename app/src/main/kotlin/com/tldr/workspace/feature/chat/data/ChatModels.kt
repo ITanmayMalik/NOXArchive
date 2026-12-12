@@ -11,7 +11,7 @@ internal data class ChatLink(
     val id: String, val title: String, val owner: Boolean,
     val lastMessageAt: Instant? = null, val lastSender: String? = null,
 )
-internal data class ChatMember(val uid: String, val name: String, val owner: Boolean)
+internal data class ChatMember(val uid: String, val name: String, val owner: Boolean, val photo: String? = null)
 internal data class DirectChat(
     val id: String, val peer: String,
     val lastMessageAt: Instant? = null, val lastSender: String? = null,

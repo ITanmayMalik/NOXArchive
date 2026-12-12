@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {moveTaskToSprint} from '../dist/features/sprint-movement.js';
+/** Supplies tasks with distinct workflow and effort values to catch accidental status changes. @returns {object} Workspace fixture. */
+function workspace(){return {sprints:[{id:'s1',project:'p',status:'planned'},{id:'s2',project:'p',status:'active'},{id:'closed',project:'p',status:'completed'},{id:'other',project:'q',status:'planned'}],tasks:[{id:'a',project:'p',status:'In review',points:8,key:'BLT-1'},{id:'b',project:'p',sprintId:'s1',status:'Done',points:3,key:'BLT-2'},{id:'c',project:'q',status:'Not started',points:13}]};}
+
+test('backlog to sprint, between sprints and back preserves workflow, points and identity',()=>{const state=workspace();for(const sprint of ['s1','s2','']){assert.equal(moveTaskToSprint(state,'a',sprint,'p'),true);const task=state.tasks.find(t=>t.id==='a');assert.equal(task.sprintId,sprint);assert.equal(task.status,'In review');assert.equal(task.points,8);assert.equal(task.key,'BLT-1');}});
+test('invalid project, completed sprint and mismatched insertion cannot mutate work',()=>{const state=workspace(),before=structuredClone(state);assert.equal(moveTaskToSprint(state,'c','s1','p'),false);assert.equal(moveTaskToSprint(state,'a','s1','p','c'),false);assert.throws(()=>moveTaskToSprint(state,'a','closed','p'));assert.throws(()=>moveTaskToSprint(state,'a','other','p'));assert.deepEqual(state,before);state.tasks[0].sprintId='closed';assert.equal(moveTaskToSprint(state,'a','','p'),false);});
+test('a destination row controls order while self-drops and repeated drops are no-ops',()=>{const state=workspace();assert.equal(moveTaskToSprint(state,'a','s1','p','b'),true);assert.deepEqual(state.tasks.map(t=>t.id),['a','b','c']);assert.equal(moveTaskToSprint(state,'a','s1','p','b'),false);assert.equal(moveTaskToSprint(state,'a','s1','p','a'),false);});

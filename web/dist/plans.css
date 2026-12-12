@@ -1,0 +1,35 @@
+.plans-page { max-width: 1500px; margin: 0 auto; }
+.plan-current-badge { display: inline-flex; padding: 5px 10px; border-radius: 99px; color: var(--accent); background: var(--accent-soft); font-size: 12px; font-weight: 600; }
+.plans-page h1 { margin-top: 14px; }
+.plan-cycle { display: inline-flex; padding: 4px; gap: 4px; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; margin-top: 16px; }
+.plan-cycle button { min-height: 36px; padding: 7px 12px; border-radius: 8px; font-size: 13px; }
+.plan-cycle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.plan-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.plan-card { min-width: 0; display: flex; flex-direction: column; padding: 22px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--glass-rim); }
+.plan-card.plan-recommended { border-color: var(--accent); }
+.plan-card h2 { font-size: 18px; margin: 0 0 8px; }
+.plan-card header p { min-height: 42px; margin: 0; font-size: 12px; color: var(--muted); }
+.plan-price { margin-top: 22px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
+.plan-price strong { font-size: clamp(26px,2.4vw,36px); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.plan-price > span,.plan-price-detail { font-size: 12px; color: var(--muted); }
+.plan-price-detail { min-height: 36px; line-height: 1.6; margin: 6px 0 14px; }
+.plan-card ul { display: grid; gap: 12px; padding: 18px 0 18px 18px; margin: 0 0 14px; border-top: 1px solid var(--border); font-size: 13px; }
+.plan-card > button { margin-top: auto; width: 100%; font-size: 12px; }
+.plan-activation-note { margin-top: 24px; padding: 20px; background: var(--wash); border: 1px solid var(--border); border-radius: 14px; }
+.plan-activation-note h2 { font-size: 16px; margin: 0 0 8px; }
+.plan-activation-note p { font-size: 12px; color: var(--muted); max-width: 100ch; }
+.plan-gate { width: 100%; max-width: 640px; margin: 36px auto; padding: 24px; align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+.plan-gate h1 { font-size: 24px; margin: 14px 0; }
+.plan-gate p { line-height: 1.7; font-size: 14px; }
+.plan-gate .muted { font-size: 12px; }
+.plan-usage { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; }
+.plan-usage span { font-size: 12px; color: var(--muted); }
+.plan-quota-notice { background: var(--accent-soft); border-radius: 10px; padding: 14px; font-size: 13px; }
+.plan-shortcut { padding: 10px 12px; text-align: left; min-height: 40px; color: var(--accent); background: var(--accent-soft); border-radius: 10px; font-size: 12px; font-weight: 600; }
+.sidebar-collapsed .plan-shortcut { font-size: 0; text-align: center; padding-inline: 0; }
+.sidebar-collapsed .plan-shortcut::after { content: "↑"; font-size: 22px; }
+.sidebar-collapsed .plan-shortcut span { display: none; }
+@media(max-width:1000px) { .plan-grid { grid-template-columns: 1fr; } }
+@media(max-width:600px) { .plan-grid { grid-template-columns: 1fr; } .plan-card header p,.plan-price-detail { min-height: 0; } .plan-cycle { display: flex; } .plan-cycle button { flex: 1; } .plan-gate { padding: 18px; } }
+
+.plan-availability { font-size: 13px; color: var(--muted); padding: 12px 14px; border: 1px solid var(--border); background: var(--wash); border-radius: 10px; margin: 0 0 18px; }

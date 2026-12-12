@@ -106,7 +106,7 @@ internal fun TaskDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BoardField("Title", title, saving, singleLine = true, isError = missingTitle)
-                if (missingTitle) RejectionFeedback("Enter an issue title.", rejected)
+                if (missingTitle) RejectionFeedback("Enter a work item title.", rejected)
                 BoardField("Description", details, saving)
                 if (existing == null) StoryPointsField(estimate, !saving)
             }

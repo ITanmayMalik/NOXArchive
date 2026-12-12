@@ -1,0 +1,39 @@
+/* NOX Archive motion layer. Transitions (not keyframes) keep every hover and press interruptible. */
+:root { interpolate-size: allow-keywords; --ease: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.34,1.56,.64,1); }
+/* 01 Button press */
+:is(button,.button,a.icon-button,.project-card,.icon-button) { transition: transform .18s var(--ease), box-shadow .2s, background-color .2s, color .2s; }
+:is(button,.button,a.icon-button):not(:disabled):active { transform: scale(.95); transition-duration: .08s; }
+/* 02 Tab indicator */
+:is(.project-workspace-tabs,.jira-view-tabs,.home-tabs,.chat-tabs,.center-tabs,.account-tabs) [aria-selected="true"]::after,
+:is(.project-workspace-tabs,.jira-view-tabs,.home-tabs,.chat-tabs,.center-tabs,.account-tabs) .active::after { border-bottom-color: transparent !important; background: transparent !important; }
+/* 11 Drag and drop */
+[draggable="true"] { cursor: grab; }
+[draggable="true"]:active { cursor: grabbing; }
+.task-dragging { transform: rotate(2.5deg) scale(1.04); box-shadow: 0 18px 40px #00000033; opacity: .92; transition: transform .15s var(--ease), box-shadow .15s; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* Plan billing toggle: sliding pill behind the active option. */
+.plan-cycle { position: relative; }
+.plan-cycle > button { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; }
+
+/* Responsive polish */
+.home-tabs a[aria-current] { border-bottom-color: transparent; }
+.home-tabs, .project-workspace-tabs, .jira-view-tabs, .chat-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.home-tabs::-webkit-scrollbar, .project-workspace-tabs::-webkit-scrollbar, .jira-view-tabs::-webkit-scrollbar { display: none; }
+.home-tabs a, .project-workspace-tabs a { white-space: nowrap; flex: none; }
+@media (pointer: coarse) {
+  :is(.project-workspace-tabs, .home-tabs) a, .jira-view-tabs button, .icon-button, .global-search { min-width: 44px; }
+  .icon-button { min-height: 44px; }
+}
+@media (max-width: 900px) { .global-search > span:not([aria-hidden]), .global-search kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .global-search { flex: none; justify-content: center; } }
+@media (max-width: 520px) { .project-settings-label { display: none; } .project-settings-button { padding-inline: 12px; margin-left: 0; } .project-title-row { flex-wrap: wrap; gap: 8px; } }
+@media (max-width: 400px) { .top-actions [data-action="import-files"] { display: none; } .topbar { gap: 6px; } .top-actions { gap: 4px; } }
+
+/* Tab indicator via pseudo-element and CSS variables (no extra DOM inside tablists). */
+.has-indicator::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--ind-w, 0); transform: translateX(var(--ind-x, 0)); border-radius: 2px; background: var(--accent, #2d5a3d); pointer-events: none; transition: transform .35s var(--ease), width .35s var(--ease); }
+.has-indicator.no-ind-anim::after { transition: none; }
+.plan-cycle.has-indicator::after { display: none; }
+.plan-cycle.has-indicator::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: var(--ind-w, 0); transform: translateX(var(--ind-x, 0)); border-radius: 9px; background: var(--surface, #fff); box-shadow: var(--control-shadow, 0 1px 4px #0000001f); z-index: 0; transition: transform .35s var(--ease), width .35s var(--ease); }
+.plan-cycle.no-ind-anim::before { transition: none; }
+.task-sort-button { min-width: max-content; }
+body .jira-issue-table th { overflow: visible; }

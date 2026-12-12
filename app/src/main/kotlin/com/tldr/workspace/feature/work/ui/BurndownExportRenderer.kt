@@ -349,7 +349,7 @@ private fun drawBurndownReport(
         textSize = s(10f)
         textAlign = Paint.Align.RIGHT
     }
-    canvas.drawText("Bulletin · Exported ${report.exportedOn.displayDate()}", contentRight, footerY, footerPaint)
+    canvas.drawText("NOX Archive · Exported ${report.exportedOn.displayDate()}", contentRight, footerY, footerPaint)
 }
 
 /**

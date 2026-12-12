@@ -1,0 +1,35 @@
+/* Whole control groups wrap naturally; commonly used tools stay visible. */
+body[data-view="note"] .doc-toolbar { display: flex; flex-wrap: wrap; gap: 8px 3px; align-items: center; padding: 10px; overflow: visible; border-radius: 12px; background: var(--doc-toolbar); position: sticky; top: calc(56px + env(safe-area-inset-top,0px)); z-index: 7; }
+body[data-view="note"] .doc-toolbar > * { flex-shrink: 1; }
+.doc-format-group { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; padding-right: 5px; border-right: 1px solid var(--doc-line); }
+.doc-format-group:last-child { border: 0; padding-right: 0; }
+body[data-view="note"] .doc-toolbar .doc-tool { min-width: 36px; border-radius: 6px; font-size: 16px; }
+body[data-view="note"] .doc-toolbar .doc-tool:hover { background: color-mix(in srgb,var(--doc-blue) 9%,transparent); }
+body[data-view="note"] .doc-toolbar select { border: 1px solid transparent; border-radius: 6px; padding-right: 20px; max-width: 130px; }
+body[data-view="note"] .doc-toolbar select:hover { background: var(--doc-page); border-color: var(--doc-line); }
+body[data-view="note"] .doc-toolbar #doc-size { min-height: 36px; height: 36px; border-radius: 6px; min-width: 54px; max-width: 62px; text-align: center; background: var(--doc-page); }
+body[data-view="note"] .doc-toolbar #doc-paragraph { min-width: 100px; max-width: 120px; }
+body[data-view="note"] .doc-toolbar #doc-font { min-width: 88px; max-width: 112px; }
+.doc-add-comment { border-radius: 6px; padding: 6px 10px; }
+.doc-add-comment:disabled { color: var(--doc-muted); opacity: .6; cursor: default; }
+body[data-view="note"] .note-comments { top: calc(72px + env(safe-area-inset-top,0px) + var(--doc-toolbar-height,100px)); }
+#note-comment-selection-help { margin: 0; padding: 18px; border-top: 1px solid var(--doc-line); color: var(--doc-muted); font-size: 12px; line-height: 1.7; }
+@media (max-width: 600px) {
+  body[data-view="note"] .doc-toolbar { gap: 6px 2px; padding: 8px; }
+  .doc-format-group { gap: 0; padding-right: 4px; }
+  body[data-view="note"] .doc-toolbar .doc-tool { min-width: 44px; height: 44px; }
+  body[data-view="note"] .doc-toolbar select,body[data-view="note"] .doc-toolbar #doc-size { height: 44px; min-height: 44px; }
+  .doc-format-group[aria-label="History"] { order: 0; }
+  .doc-view-controls { order: 1; }
+  .doc-type-controls { order: 2; flex-basis: 100%; border-right: 0; justify-content: space-between; padding-right: 0; }
+  .doc-format-group[aria-label="Text emphasis"] { order: 3; }
+  .doc-format-group[aria-label="Lists"] { order: 4; }
+  .doc-format-group[aria-label="Paragraph alignment"] { order: 5; }
+  .doc-format-group[aria-label="Insert"] { order: 6; padding-right: 0; border: 0; }
+  body[data-view="note"] .doc-toolbar [data-doc-action="clear"],body[data-view="note"] .doc-toolbar [data-doc-action="print"] { display: none; }
+  .doc-add-comment { min-width: 44px; min-height: 44px; padding: 6px; }
+  .doc-add-comment > span { display: none; }
+}
+@media (max-height:560px) { body[data-view="note"] .doc-toolbar { position: static; } }
+@media print { body[data-view="note"] .doc-toolbar { display: none; } }
+

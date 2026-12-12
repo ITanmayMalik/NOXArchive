@@ -1,0 +1,29 @@
+{
+  "app": "NOX Archive",
+  "version": "0.3.21",
+  "versionCode": 33,
+  "applicationId": "com.tldr.workspace",
+  "androidUnitTests": 78,
+  "androidLintFindings": 0,
+  "webUnitTests": 156,
+  "webAccessibilityStates": 101,
+  "webAccessibilityViolations": 0,
+  "responsiveFirstUseStates": 8,
+  "accountStates": 12,
+  "upgrade": {
+    "from": "0.3.20",
+    "installation": "passed",
+    "certificateUnchanged": true,
+    "localFixtureSha256Before": "c8aee8693a414c9b95088b926ac157d130654f456e93e21a93d2bd87af9e5fab",
+    "localFixtureSha256After": "c8aee8693a414c9b95088b926ac157d130654f456e93e21a93d2bd87af9e5fab",
+    "fixtureRemovedAfterCheck": true
+  },
+  "nativeLaunch": {
+    "brandVisibleInAccessibilityTree": true,
+    "parentVisibleInAccessibilityTree": true,
+    "runtimeCrashesObserved": false,
+    "signedInFlowsTested": false
+  },
+  "apkSha256": "67ae466e5d9d42ad63c34dbca8652787d17394fd902b322637ac6723f4ec3dee",
+  "hostedFirebasePagesDeployed": false
+}

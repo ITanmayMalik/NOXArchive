@@ -1,0 +1,5 @@
+
+> test:account
+> node scripts/account-ui-check.mjs
+
+PASS 12 account sign-in/signup AA and responsive states, no page errors

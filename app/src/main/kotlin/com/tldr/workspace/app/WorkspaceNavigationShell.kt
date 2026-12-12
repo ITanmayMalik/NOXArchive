@@ -49,7 +49,7 @@ internal fun WorkspaceNavigationShell(
     NavigationSuiteScaffold(
         state = navigationState,
         navigationItems = {
-            HubTab.entries.forEach { destination ->
+            HubTab.entries.filterNot { it == HubTab.Work }.forEach { destination ->
                 NavigationSuiteItem(
                     selected = destination == selected,
                     enabled = enabled,
@@ -77,12 +77,12 @@ internal fun WorkspaceNavigationShell(
 private fun WorkspaceDestinationLabel(title: String) {
     val preferredSize = LocalTextStyle.current.fontSize
     val autoSize = remember(preferredSize) {
-        TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = preferredSize)
+        TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = preferredSize.value.coerceAtLeast(12f).sp)
     }
     Text(
         title,
         modifier = Modifier.padding(horizontal = 3.dp),
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         autoSize = autoSize,
     )
@@ -96,7 +96,7 @@ private fun WorkspaceDestinationLabel(title: String) {
  */
 @Composable
 internal fun ProjectSectionTabs(selected: ProjectTab, enabled: Boolean, select: (ProjectTab) -> Unit) {
-    val destinations = listOf(ProjectTab.Notes, ProjectTab.Work, ProjectTab.Vault)
+    val destinations = listOf(ProjectTab.Notes, ProjectTab.Work, ProjectTab.Calendar, ProjectTab.Vault)
     PrimaryTabRow(selectedTabIndex = destinations.indexOf(selected).coerceAtLeast(0)) {
         destinations.forEach { destination ->
             Tab(

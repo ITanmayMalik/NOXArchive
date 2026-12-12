@@ -1,0 +1,16 @@
+.doc-paper { position: relative; }
+.doc-block-menu { position: fixed; inset: auto; top: var(--block-menu-top,160px); left: var(--block-menu-left,24px); margin: 0; width: 272px; max-width: calc(100vw - 24px); max-height: min(420px,70dvh); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: inset 0 1px 0 #ffffff14,0 8px 24px #00000010; }
+.doc-block-menu-heading { padding: 8px 10px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
+.doc-block-menu > button { display: block; width: 100%; min-height: 48px; text-align: left; padding: 8px 10px; border-radius: 6px; }
+.doc-block-menu > button.selected,.doc-block-menu > button:hover { background: var(--accent-soft); }
+.doc-block-menu strong { display: block; font-size: 13px; font-weight: 500; }
+.doc-block-menu small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.doc-block-menu > p { font-size: 13px; padding: 14px; }
+@media print { .doc-block-menu { display: none !important; } }
+.doc-empty-hint { position: absolute; top: 54px; left: 58px; right: 58px; max-width: 420px; padding: 28px 0; color: var(--doc-ink); }
+.doc-empty-hint[hidden] { display: none; }
+.doc-empty-hint > svg { width: 30px; height: 30px; color: var(--doc-muted); margin-bottom: 18px; }
+.doc-empty-hint h3 { font-size: 22px; margin-bottom: 10px; }
+.doc-empty-hint p { font-size: 14px; line-height: 1.7; color: var(--doc-muted); margin-bottom: 20px; max-width: 36ch; }
+@media(max-width:600px){.doc-empty-hint{top:30px;left:22px;right:22px;padding:12px 0;}.doc-empty-hint h3{font-size:20px;}}
+@media print { .doc-empty-hint { display: none !important; } }

@@ -1,0 +1,47 @@
+body[data-view="note"] ::highlight(note-comments) { background: #ffdf8480; text-decoration: underline #c4901c; }
+.doc-comments-button,.doc-add-comment { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--doc-line); border-radius: 7px; min-height: 42px; padding: 8px 12px; background: var(--doc-page); color: var(--doc-ink); font-size: 13px; white-space: nowrap; cursor: pointer; }
+.doc-comments-button[aria-expanded="true"] { background: var(--doc-toolbar); border-color: var(--doc-blue); color: var(--doc-blue); }
+.doc-add-comment { min-height: 36px; border: 0; background: transparent; color: var(--doc-blue); }
+.doc-add-comment svg { width: 18px; height: 18px; }
+.note-comments { flex: 0 0 300px; min-width: 0; position: sticky; top: 20px; border: 1px solid var(--doc-line); background: var(--doc-page); border-radius: 12px; overflow: hidden; color: var(--doc-ink); }
+.note-comments[hidden] { display: none; }
+.note-comments > header { display: flex; align-items: flex-start; gap: 8px; padding: 18px; border-bottom: 1px solid var(--doc-line); }
+.note-comments h2 { font-size: 16px; margin: 0 0 6px; }
+#note-comment-count { font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 5px; background: var(--doc-toolbar); font-size: 12px; margin-left: 4px; }
+.note-comments header p { font-size: 12px; line-height: 1.6; color: var(--doc-muted); margin: 0; }
+.note-comments button { cursor: pointer; }
+.note-comments header button { border: 0; background: transparent; color: var(--doc-muted); min-width: 44px; min-height: 44px; font-size: 24px; margin: -10px -10px 0 0; }
+#note-comment-list { max-height: min(46dvh,480px); overflow-y: auto; overscroll-behavior: contain; }
+.comments-empty { padding: 30px 22px; text-align: center; }
+.comments-empty > span { font-size: 26px; color: var(--doc-muted); }
+.comments-empty h3 { font-size: 14px; margin: 8px 0; }
+.comments-empty p { font-size: 13px; line-height: 1.7; color: var(--doc-muted); margin: 0; }
+#note-comment-form { padding: 18px; border-top: 1px solid var(--doc-line); }
+#note-comment-form > label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.note-comments textarea,.note-comments input { width: 100%; border: 1px solid var(--doc-line); border-radius: 7px; padding: 10px; background: var(--doc-page); color: var(--doc-ink); font-family: inherit; font-size: 14px; line-height: 1.6; }
+.note-comments textarea { min-height: 86px; resize: vertical; max-height: 240px; }
+.comment-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.comment-compose-footer small { color: var(--doc-muted); font-size: 11px; }
+.comment-primary { background: var(--doc-blue); color: var(--doc-page); border: 0; border-radius: 7px; min-height: 40px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+#note-comment-error { font-size: 12px; line-height: 1.6; color: var(--doc-ink); margin: 8px 0 0; }
+#note-comment-error:empty { display: none; }
+#note-comment-quote { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid #d9a335; background: #e8b94b1f; font-size: 12px; line-height: 1.6; max-height: 120px; overflow-y: auto; overflow-wrap: anywhere; }
+.comment-clear { font-size: 11px; color: var(--doc-blue); border: 0; background: none; padding: 0 0 12px; text-align: left; }
+.comment-thread { padding: 18px; border-bottom: 1px solid var(--doc-line); }
+.comment-thread:last-child { border-bottom: 0; }
+.comment-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.comment-meta time { margin-left: auto; font-size: 11px; color: var(--doc-muted); }
+.comment-avatar { background: var(--doc-toolbar); color: var(--doc-blue); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; }
+.comment-passage { display: block; max-height: 100px; overflow: auto; width: 100%; margin: 12px 0 4px; text-align: left; border: 0; border-left: 3px solid #d9a335; padding: 6px 10px; background: #e8b94b1f; color: var(--doc-ink); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.comment-anchor-status,.comment-document-label { display: block; font-size: 10px; color: var(--doc-muted); margin-top: 6px; }
+.comment-text,.comment-reply p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; margin: 12px 0; color: var(--doc-ink); }
+.comment-thread-actions { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--doc-muted); }
+.comment-thread-actions button,.comment-reply-form button { border: 0; background: none; min-height: 36px; padding: 4px 0; color: var(--doc-blue); font-size: 12px; }
+.is-resolved { background: var(--doc-chrome); }
+.comment-reply { border-left: 2px solid var(--doc-line); padding-left: 10px; margin-top: 14px; font-size: 12px; }
+.comment-reply p { margin: 4px 0; }
+.comment-reply-form { display: flex; gap: 10px; margin-top: 10px; }
+.comment-reply-form input { min-height: 38px; font-size: 13px; }
+.note-comments [hidden] { display: none; }
+@media (max-width: 1000px) { .note-comments { flex-basis: 100%; position: static; } #note-comment-list { max-height: 50dvh; } }
+@media (max-width: 600px) { .note-comments button { min-height: 44px; } .note-comments textarea,.note-comments input { font-size: 16px; } }

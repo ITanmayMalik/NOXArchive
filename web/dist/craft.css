@@ -1,0 +1,250 @@
+/* Final, quiet finishing layer. Feature styles retain their layout and brand colors. */
+:root {
+  --surface-1: var(--surface);
+  --surface-2: color-mix(in srgb, var(--surface) 66%, var(--wash));
+  --surface-3: var(--wash);
+  --craft-border: rgb(0 0 0 / 8%);
+  --craft-highlight: rgb(255 255 255 / 8%);
+  --craft-ease: cubic-bezier(.22, 1, .36, 1);
+  --craft-duration: 180ms;
+  --craft-radius: 12px;
+}
+:root[data-theme="dark"] { --craft-border: rgb(255 255 255 / 10%); }
+
+/* Tonal elevation uses borders and a restrained inner highlight rather than heavy shadows. */
+:is(.panel, .project-card, .chat-layout, .workspace-shortcut-collection,
+    .project-workspace-empty, .composer) {
+  border-color: var(--craft-border);
+  box-shadow: inset 0 1px 0 var(--craft-highlight);
+}
+:is(.panel, .project-card, .workspace-shortcut-collection) { background: var(--surface-1); }
+:is(.sidebar, .chat-directory) { background: var(--surface-2); }
+.chat-thread { background: var(--surface-3); }
+:is(.workspace-shortcut-popover, .doc-menu-panel, #modal, .doc-dialog,
+    .profile-crop-dialog, .command-palette) {
+  border-color: var(--craft-border);
+  box-shadow: inset 0 1px 0 var(--craft-highlight), 0 8px 32px rgb(0 0 0 / 8%);
+}
+body:is([data-view="work"], [data-view="project"], [data-view="insights"]) {
+  --jira-border: var(--craft-border);
+}
+body:is([data-view="work"], [data-view="project"]) :is(.jira-card, .jira-issue-card) {
+  border-color: var(--craft-border);
+  box-shadow: inset 0 1px 0 var(--craft-highlight);
+}
+
+/* Circle-shaped identity imagery deliberately stays outside the corner treatment. */
+@supports (corner-shape: squircle) {
+  :is(.panel, .project-card, .chat-layout, .chat-tabs, .chat-search, .conversation,
+      .composer, .button, .icon-button, .doc-toolbar, .doc-menu-panel,
+      .workspace-shortcut-popover, .workspace-shortcut-collection, .project-workspace-empty,
+      .jira-card, .jira-issue-card, .jira-lane, .command-palette, #modal,
+      .doc-dialog, .profile-crop-dialog) { corner-shape: squircle; }
+}
+:is(.panel, .project-card, .workspace-shortcut-collection, .project-workspace-empty) {
+  border-radius: var(--craft-radius);
+}
+:is(.doc-menu-panel, .workspace-shortcut-popover, #modal, .doc-dialog,
+    .profile-crop-dialog, .command-palette) { border-radius: 14px; }
+.chat-tabs { border-radius: 11px; }
+.chat-tabs button { border-radius: 8px; }
+.composer { border-radius: 14px; }
+.composer textarea { border-radius: 13px; }
+.composer .send-button { border-radius: 10px; }
+
+/* Opaque fallbacks stay readable when the browser cannot blur backdrop content. */
+:is(.thread-header, .command-palette, #command-palette) { background: var(--surface-1); }
+body[data-view="note"] .doc-toolbar { background: var(--doc-toolbar); }
+@supports (backdrop-filter: blur(16px)) {
+  :is(.thread-header, .command-palette, #command-palette) {
+    background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+    backdrop-filter: blur(16px) saturate(180%);
+  }
+  body[data-view="note"] .doc-toolbar {
+    background: color-mix(in srgb, var(--doc-toolbar) 88%, transparent);
+    backdrop-filter: blur(16px) saturate(180%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(.thread-header, .command-palette, #command-palette) {
+    background: var(--surface-1); backdrop-filter: none;
+  }
+  body[data-view="note"] .doc-toolbar { background: var(--doc-toolbar); backdrop-filter: none; }
+}
+
+/* Stable reading rhythm, with full-width space reserved for structured work. */
+:is(h1, h2, h3) { text-wrap: balance; letter-spacing: -.02em; }
+:is(p, .message-bubble, .comment-body, .doc-comment-text) { text-wrap: pretty; }
+:is(.page-heading p, .jira-heading p, .empty-state p, .project-workspace-empty p) {
+  max-width: 70ch;
+}
+#note-body { max-width: 72ch; margin-inline: auto; }
+#note-body :is(table, pre) { text-wrap: initial; }
+:is(time, kbd, .pill, .issue-key, .jira-issue-key, .jira-points, .story-points,
+    .conversation-time, .workspace-project-count, .stat-grid, .insight-stats,
+    .jira-issue-table, .work-list, .board-heading, .doc-statusbar, #doc-save-status) {
+  font-variant-numeric: tabular-nums;
+}
+:is(.eyebrow, .nav-caption, .local-label) { letter-spacing: .045em; }
+:is(.message-bubble, .project-card, .project-workspace-empty, .workspace-shortcut-empty) {
+  overflow-wrap: anywhere;
+}
+
+/* Icon metrics apply to controls, never to illustrations, charts or identity marks. */
+:is(.button, .text-link, .pill, .tag, .chat-search) > svg { width: 16px; height: 16px; }
+:is(.icon-button, .doc-tool, .send-button, .chat-new-message, .thread-details) > svg {
+  width: 18px; height: 18px;
+}
+:is(#main-nav a, .mobile-nav a, #sidebar-toggle, #mobile-shortcuts-toggle) > svg {
+  width: 20px; height: 20px;
+}
+:is(button, a, .doc-tool, .chat-search) > svg[stroke] { stroke-width: 1.75; }
+
+/* Hit areas are independent from the apparent icon size. */
+:is(button, .button, .icon-button, summary, .doc-tool):not(.panel-resizer) {
+  min-height: 36px;
+}
+:is(.icon-button, .doc-tool, .item-star) { min-width: 36px; }
+#sidebar-toggle { min-height: 36px; width: 36px; }
+#sidebar-toggle::before { content: ""; position: absolute; inset: -4px; }
+:is(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+:is(.doc-tool, .doc-menu summary):focus-visible { outline-color: var(--doc-blue); }
+body[data-view="note"] :is(.doc-tool, .doc-menu summary):focus-visible {
+  outline: 2px solid var(--doc-blue); outline-offset: 3px;
+}
+body[data-view="note"] .doc-menu-panel {
+  border-color: var(--craft-border); border-radius: 14px;
+  box-shadow: inset 0 1px 0 var(--craft-highlight), 0 8px 32px rgb(0 0 0 / 8%);
+}
+:is(button, a, input, textarea, select, summary) { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; }
+
+/* Scrollers have a visible boundary; no fading masks can hide their actions. */
+:is(.sidebar, .conversation-list, .message-scroll, .jira-board, .jira-table-wrap,
+    .workspace-shortcut-popover, .doc-comments-panel, .doc-outline) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 42%, transparent) transparent;
+}
+:is(.jira-board, .jira-table-wrap, .doc-workspace) { min-width: 0; max-width: 100%; }
+:is(.jira-board, .jira-table-wrap) { overscroll-behavior-inline: contain; }
+:is(.thread-header, .chat-tabs, .workspace-shortcut-popup-tabs) { border-color: var(--craft-border); }
+.thread-header { position: relative; z-index: 2; }
+
+/* Empty views retain space for an explanation and a single useful next action. */
+:is(.empty-state, .chat-empty, .project-workspace-empty, .workspace-shortcut-empty) {
+  line-height: 1.65;
+}
+:is(.empty-state, .chat-empty, .project-workspace-empty) :is(h2, h3) { line-height: 1.35; }
+.empty-state { padding-block: clamp(28px, 6vh, 60px); }
+.chat-empty { padding: 20px; }
+.project-workspace-empty { background: var(--surface-2); }
+:root[data-theme="dark"] .project-workspace-empty > span {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+}
+
+/* Feedback moves only with compositor-friendly properties. Layout resizing is immediate. */
+:is(.button, .icon-button, .doc-tool, .workspace-section-chevron) {
+  transition-property: transform, opacity;
+  transition-duration: var(--craft-duration);
+  transition-timing-function: var(--craft-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.button, .icon-button, .doc-tool):not(:disabled):active { transform: translateY(1px); }
+}
+#toast {
+  transition-property: transform, opacity;
+  transition-duration: var(--craft-duration);
+  transition-timing-function: var(--craft-ease);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+}
+.panel-resizer::after { transition: none; }
+
+/* Existing mobile navigation already owns bottom safe-area padding: do not add it twice. */
+@media (max-width: 760px) {
+  .topbar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .mobile-nav { padding-left: max(2px, env(safe-area-inset-left)); padding-right: max(2px, env(safe-area-inset-right)); }
+  body[data-view="note"] :is(.doc-header, .doc-toolbar) { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  body[data-view="note"] .doc-menus { flex-wrap: wrap; }
+  :is(#modal, .doc-dialog, .profile-crop-dialog, .command-palette) {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  :is(.heading-row, .work-toolbar, .jira-toolbar) { min-width: 0; flex-wrap: wrap; }
+  :is(.heading-row, .work-toolbar, .jira-toolbar) > * { max-width: 100%; }
+}
+@media (pointer: coarse) {
+  :is(button, .button, .icon-button, summary, .doc-tool, .text-link):not(.panel-resizer) { min-height: 44px; }
+  :is(.icon-button, .doc-tool, .item-star) { min-width: 44px; }
+  body[data-view="note"] :is(.doc-tool, .doc-menu summary) { min-height: 44px; }
+  /* The sidebar toggle keeps its visual size while its pseudo-element reaches 44px. */
+  #sidebar-toggle { min-height: 36px; min-width: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-property: opacity !important;
+    transition-duration: 120ms !important;
+    transition-timing-function: ease-out !important;
+  }
+  :is(.button, .icon-button, .doc-tool):active { transform: none !important; }
+}
+@media (forced-colors: active) {
+  :is(.panel, .project-card, .composer, .chat-layout, .workspace-shortcut-popover) {
+    border-color: CanvasText; box-shadow: none;
+  }
+  :is(.thread-header, .doc-toolbar, .command-palette) { backdrop-filter: none; }
+}
+@media print {
+  #note-body { max-width: none; }
+  .doc-paper { box-shadow: none; }
+}
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: 180ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*) { animation-duration: 120ms; }
+}
+@media (max-width: 760px) {
+  body[data-view="chats"] .chat-layout { height: calc(100dvh - 132px - env(safe-area-inset-bottom) - var(--keyboard-inset,0px)); }
+  .mobile-nav { transform: translateY(calc(0px - var(--keyboard-inset,0px))); }
+}
+.topbar { height: calc(56px + env(safe-area-inset-top,0px)); padding-top: env(safe-area-inset-top,0px); }
+.sidebar { top: calc(56px + env(safe-area-inset-top,0px)); }
+.workspace-shell { padding-top: calc(56px + env(safe-area-inset-top,0px)); }
+.workspace-resizer { top: calc(56px + env(safe-area-inset-top,0px)); }
+#sidebar-toggle,.brand { top: calc(12px + env(safe-area-inset-top,0px)); }
+body[data-view="note"] .doc-header { padding-top: max(12px,env(safe-area-inset-top,0px)); }
+@media (max-width: 760px) {
+  .topbar { padding-top: calc(8px + env(safe-area-inset-top,0px)); }
+  body[data-view="chats"] .chat-layout { height: calc(100dvh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - var(--keyboard-inset,0px)); }
+}
+.composer:focus-within { outline: none; }
+.composer textarea:focus-visible { outline: none; box-shadow: none; }
+.composer:has(textarea:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.message { align-items: flex-start; }
+.message > .avatar { margin-top: 22px; }
+.message-grouped > .avatar { margin-top: 0; }
+.message-meta time { min-width: 52px; }
+.message-reaction { font-variant-numeric: tabular-nums; }
+.message:hover .message-actions,.doc-paper:hover .doc-block-tools { transition-delay: 90ms; }
+.message:focus-within .message-actions,.message-menu-open .message-actions,.doc-paper:focus-within .doc-block-tools { transition-delay: 0ms; }
+.sidebar,.conversation-list,.message-scroll,#global-results {
+  --scroll-surface: var(--surface-2);
+  background-image: linear-gradient(var(--scroll-surface) 35%,transparent),linear-gradient(to top,var(--scroll-surface) 35%,transparent),radial-gradient(farthest-side at 50% 0,rgb(0 0 0 / 9%),transparent),radial-gradient(farthest-side at 50% 100%,rgb(0 0 0 / 9%),transparent);
+  background-position: top,bottom,top,bottom;
+  background-size: 100% 18px,100% 18px,100% 7px,100% 7px;
+  background-repeat: no-repeat;
+  background-attachment: local,local,scroll,scroll;
+}
+.message-scroll { --scroll-surface: var(--surface-3); }
+#global-results { --scroll-surface: var(--surface-1); }
+.top-actions .avatar { width: 36px; height: 36px; min-width: 36px; min-height: 36px; aspect-ratio: 1; }
+@media (max-width: 760px), (pointer: coarse) { .top-actions .avatar { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
+body[data-view="note"] .doc-toolbar { position: sticky; top: env(safe-area-inset-top,0px); z-index: 25; }
+body[data-view="note"] .note-comments { top: 80px; }
+.chat-empty > svg { width: 28px; height: 28px; color: var(--muted); margin-bottom: 16px; }
+.chat-empty > .button { margin-top: 18px; }

@@ -1,0 +1,17 @@
+dialog.command-palette { width: min(640px,calc(100vw - 24px)); padding: 0; }
+.command-palette > .modal-heading { padding: 16px 20px 0; margin: 0; }
+.command-palette .modal-heading h2 { font-size: 14px; color: var(--muted); }
+.command-search-label { display: grid; padding: 8px 20px 18px; margin: 0; font-size: 0; }
+.command-search-label input { min-height: 48px; font-size: 16px; border: 0; background: transparent; outline: none; padding: 0; }
+#global-results { max-height: min(50dvh,480px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-block: 1px solid var(--border); }
+.command-palette .search-result { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; padding: 10px 12px; text-align: left; border-radius: 8px; }
+.command-palette .search-result > span:first-child { min-width: 0; }
+.command-palette .search-result strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.command-palette .search-result small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+.command-palette .search-result[aria-selected=true] { background: var(--accent-soft); }
+.command-enter { opacity: 0; color: var(--muted); }
+.search-result[aria-selected=true] .command-enter { opacity: 1; }
+.command-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 12px 20px; color: var(--muted); font-size: 10px; }
+kbd { display: inline-grid; place-items: center; min-width: 19px; min-height: 20px; padding: 1px 4px; margin-inline: 2px; border: 1px solid var(--border); border-radius: 4px; box-shadow: inset 0 -1px 0 var(--border); font-family: inherit; font-size: 10px; font-variant-numeric: tabular-nums; }
+.command-empty { padding: 32px 20px; text-align: center; font-size: 14px; }
+.command-empty p { margin-top: 8px; color: var(--muted); font-size: 13px; }

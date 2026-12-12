@@ -1,0 +1,175 @@
+{
+  "results": [
+    {
+      "name": "light/320/legal/index",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/legal/terms",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/legal/privacy",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/legal/cookies",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/legal/billing",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/legal/acceptable-use",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/legal/security",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/320/explicit-dark",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/index",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/terms",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/privacy",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/cookies",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/billing",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/acceptable-use",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/legal/security",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/1440/explicit-dark",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/index",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/terms",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/privacy",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/cookies",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/billing",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/acceptable-use",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/legal/security",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/320/explicit-light",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/index",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/terms",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/privacy",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/cookies",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/billing",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/acceptable-use",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/legal/security",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/1440/explicit-light",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "light/390/faq-open",
+      "violations": [],
+      "overflow": false
+    },
+    {
+      "name": "dark/390/faq-open",
+      "violations": [],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

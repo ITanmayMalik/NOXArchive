@@ -14,6 +14,7 @@ import com.tldr.workspace.data.database.WorkspaceRoomStore
 import com.tldr.workspace.data.database.WorkspaceSyncEntity
 import com.tldr.workspace.feature.notes.data.NoteImport
 import com.tldr.workspace.feature.projects.data.Project
+import com.tldr.workspace.feature.projects.data.userProjectCount
 import com.tldr.workspace.feature.vault.data.Secret
 import com.tldr.workspace.feature.vault.data.VaultCrypto
 import com.tldr.workspace.feature.vault.data.VaultStore
@@ -38,7 +39,7 @@ import org.json.JSONArray
 
 /** Coordinates atomic mutations and projects the existing on-disk schema into immutable records. */
 @ViewModelScoped
-internal class WorkspaceRepository @Inject constructor(@ApplicationContext private val context: Context) {
+internal class WorkspaceRepository @Inject constructor(@ApplicationContext private val context: Context, private val accountPlans: com.tldr.workspace.feature.account.data.AccountPlanRepository) {
     private val lock = Mutex()
     private val syncRequests = MutableSharedFlow<Unit>(replay = 1)
     val syncTriggers = syncRequests.asSharedFlow()
@@ -80,7 +81,9 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
     suspend fun <T> commit(update: Transaction.() -> T): Pair<T, List<Project>> = withContext(Dispatchers.IO) {
         lock.withLock {
             val projects = readProjects()
+            val previousCount = projects.userProjectCount()
             val result = Transaction(projects).update()
+            if (projects.userProjectCount() > previousCount) accountPlans.requireProjectCapacity(projects.objects().map { it.value("id") })
             val snapshot = projects.objects().map { it.toProject() }
             room.write(projects.toString())
             requestSync()
@@ -100,7 +103,9 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
                 val projects = readProjects()
                 val prior = room.receipt(key)
                 if (prior != null) return@withLock prior.result to projects.objects().map { it.toProject() }
+                val previousCount = projects.userProjectCount()
                 val receipt = OperationReceipt(key, Transaction(projects).update())
+                if (projects.userProjectCount() > previousCount) accountPlans.requireProjectCapacity(projects.objects().map { it.value("id") })
                 val snapshot = projects.objects().map { it.toProject() }
                 val duplicate = room.writeOnce(projects.toString(), receipt)
                 if (duplicate == null) {
@@ -199,10 +204,11 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
     /**
      * Reads one selected document.
      * @param uri URI supplied by the Android document provider.
+     * @param limit Account file/note byte limit.
      * @return Extracted document title and body.
      */
-    suspend fun readDocument(uri: Uri): NoteImport.Document = withContext(Dispatchers.IO) {
-        NoteImport.read(context.contentResolver, uri)
+    suspend fun readDocument(uri: Uri, limit: Int = 8_000_000): NoteImport.Document = withContext(Dispatchers.IO) {
+        NoteImport.read(context.contentResolver, uri, limit)
     }
 
     /**
@@ -241,6 +247,7 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
      * @return Decrypted entries.
      */
     suspend fun unlock(projectId: String, password: CharArray): List<Secret> = withContext(Dispatchers.IO) {
+        accountPlans.requireFeature("vault")
         lock.withLock {
             val project = readProjects().requireItem(projectId)
             VaultStore.unlock(projectId, project.value("vault"), password).entries.map { it.toSecret() }
@@ -254,6 +261,7 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
      * @return Key and authenticated entries. The caller must close the key.
      */
     suspend fun vaultSession(projectId: String, password: CharArray): Pair<VaultUnlockKey, List<Secret>> = withContext(Dispatchers.IO) {
+        accountPlans.requireFeature("vault")
         lock.withLock {
             val envelope = readProjects().requireItem(projectId).value("vault")
             val key = VaultCrypto.deriveForVault(password, envelope)
@@ -269,6 +277,7 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
      * @return The authenticated secret entries.
      */
     suspend fun unlock(projectId: String, key: VaultUnlockKey): List<Secret> = withContext(Dispatchers.IO) {
+        accountPlans.requireFeature("vault")
         lock.withLock {
             val envelope = readProjects().requireItem(projectId).value("vault")
             VaultStore.unlock(projectId, envelope, key).entries.map { it.toSecret() }

@@ -1,0 +1,74 @@
+#workspace-shortcuts { min-width: 0; padding-top: 8px; }
+.workspace-shortcut-launchers { display: grid; gap: 2px; padding-bottom: 12px; }
+.workspace-shortcut-launchers > button { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 5px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.workspace-shortcut-launchers > button > span:first-child { display: grid; place-items: center; width: 20px; height: 22px; font-size: 22px; line-height: 1; }
+.workspace-shortcut-launchers > button:hover,
+.workspace-shortcut-launchers > button[aria-expanded="true"] { background: var(--wash); color: var(--ink); }
+.workspace-project-shortcuts { border-top: 1px solid var(--border); padding-top: 8px; }
+.workspace-project-shortcuts > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 8px; cursor: pointer; border-radius: 5px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.workspace-project-shortcuts > summary::-webkit-details-marker { display: none; }
+.workspace-project-shortcuts > summary:hover { background: var(--wash); color: var(--ink); }
+.workspace-section-chevron { font-size: 24px; line-height: 1; width: 14px; text-align: center; transition: transform 120ms ease; }
+.workspace-project-shortcuts[open] > summary .workspace-section-chevron { transform: rotate(90deg); }
+.workspace-project-count { margin-left: auto; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; padding-right: 4px; }
+.workspace-shortcut-item { display: flex; align-items: center; min-width: 0; border-radius: 5px; }
+.workspace-shortcut-open { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; padding: 9px 10px; min-height: 54px; color: var(--ink); border-radius: 5px; text-decoration: none; }
+.workspace-shortcut-open:hover { color: var(--ink); background: var(--wash); text-decoration: none; }
+.workspace-shortcut-icon { display: inline-grid; place-items: center; width: 26px; height: 30px; flex-shrink: 0; color: var(--muted); }
+.workspace-shortcut-copy { display: grid; gap: 1px; min-width: 0; }
+.workspace-shortcut-copy strong { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shortcut-copy small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#project-shortcuts .workspace-shortcut-open { padding: 8px; min-height: 44px; }
+#project-shortcuts .workspace-shortcut-copy small { display: none; }
+.workspace-sidebar-subheading { padding: 12px 10px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.workspace-sidebar-empty { padding: 8px 10px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.workspace-recent-notes .workspace-shortcut-open { padding: 8px; min-height: 52px; }
+.workspace-shortcut-star { display: inline-grid; place-items: center; flex-shrink: 0; min-width: 44px; min-height: 44px; border-radius: 5px; font-size: 22px; color: var(--muted); }
+.workspace-shortcut-star:hover { background: var(--wash); color: var(--ink); }
+.workspace-shortcut-star.is-starred { color: #a16400; }
+:root[data-theme="dark"] .workspace-shortcut-star.is-starred { color: #e9b949; }
+.workspace-shortcut-popover { inset: auto; position: fixed; top: var(--shortcut-popover-top,104px); left: calc(var(--sidebar-width, 232px) + 8px); width: min(400px, calc(100vw - var(--sidebar-width, 232px) - 24px)); max-height: calc(100dvh - 128px); margin: 0; padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 28px #091e4230; overflow-y: auto; }
+.workspace-shortcut-popover::backdrop { background: transparent; }
+.workspace-shortcut-popup-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 6px 18px; }
+.workspace-shortcut-popup-heading h2 { font-size: 18px; line-height: 1.4; }
+.workspace-shortcut-popup-heading button { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; border-radius: 5px; color: var(--muted); }
+.workspace-shortcut-popup-heading button:hover { background: var(--wash); }
+.workspace-shortcut-popup-tabs { display: flex; gap: 4px; padding: 0 12px 10px; border-bottom: 1px solid var(--border); }
+.workspace-shortcut-popup-tabs button { min-height: 40px; padding: 6px 12px; border-radius: 5px; font-size: 14px; color: var(--muted); }
+.workspace-shortcut-popup-tabs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.workspace-shortcut-popup-list { padding: 6px; }
+.workspace-shortcut-popover > footer { padding: 6px 14px; border-top: 1px solid var(--border); }
+.workspace-shortcut-popover > footer a { display: flex; align-items: center; min-height: 42px; padding: 6px; font-size: 14px; font-weight: 500; }
+.workspace-shortcut-empty { padding: 24px 16px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.workspace-shortcut-empty strong,
+.workspace-shortcut-empty h2 { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.workspace-shortcut-empty p { margin-bottom: 12px; }
+.workspace-shortcut-collection { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.workspace-shortcut-collection-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 5px 12px; border-bottom: 1px solid var(--border); }
+.workspace-shortcut-collection-row:last-child { border-bottom: 0; }
+.workspace-shortcut-collection-row > .workspace-shortcut-item { flex: 1; min-width: 0; }
+.workspace-shortcut-collection-row > time,
+.workspace-shortcut-type { font-size: 13px; color: var(--muted); white-space: nowrap; padding-right: 12px; }
+:root.sidebar-collapsed { --sidebar-width: 64px; }
+.sidebar-collapsed .sidebar { padding-inline: 8px; }
+.sidebar-collapsed .workspace-resizer,
+.sidebar-collapsed .sidebar .nav-caption,
+.sidebar-collapsed .sidebar .preview-info,
+.sidebar-collapsed .sidebar .workspace-project-shortcuts { display: none !important; }
+.sidebar-collapsed .topbar { padding-left: 252px; }
+.sidebar-collapsed #main-nav a { justify-content: center; padding-inline: 8px; width: 44px; margin-inline: auto; min-height: 44px; }
+.sidebar-collapsed #main-nav a > span,
+.sidebar-collapsed .workspace-shortcut-label,
+.sidebar-collapsed .profile > span:not(.avatar) { display: none; }
+.sidebar-collapsed .workspace-shortcut-launchers > button { display: grid; place-items: center; gap: 0; padding-inline: 0; width: 44px; margin-inline: auto; }
+.sidebar-collapsed .profile { display: grid; place-items: center; padding: 0; width: 44px; min-height: 44px; margin-inline: auto; }
+.sidebar-collapsed #workspace-shortcuts { padding-top: 4px; }
+@media (max-width: 760px) {
+  .workspace-shortcut-popover { top: 72px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 92px); }
+  .workspace-shortcut-collection-row { flex-wrap: wrap; gap: 0; padding-bottom: 12px; }
+  .workspace-shortcut-collection-row > .workspace-shortcut-item { flex-basis: 100%; }
+  .workspace-shortcut-collection-row > time,
+  .workspace-shortcut-type { padding-left: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .workspace-section-chevron { transition: none; } }
+

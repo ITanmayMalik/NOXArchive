@@ -1,5 +1,21 @@
 package com.tldr.workspace.app
 
+import com.tldr.workspace.feature.notes.data.parseTaskCsv
+import com.tldr.workspace.feature.notes.data.CsvTask
+import com.tldr.workspace.feature.notes.data.ImportUndo
+import com.tldr.workspace.feature.notes.data.importUndo
+import com.tldr.workspace.feature.notes.data.undoImport
+import com.tldr.workspace.core.workspace.items
+import com.tldr.workspace.core.workspace.objects
+import com.tldr.workspace.core.workspace.value
+import com.tldr.workspace.feature.projects.data.ensurePersonalDocuments
+import com.tldr.workspace.feature.projects.data.PERSONAL_DOCUMENTS_ID
+import com.tldr.workspace.feature.work.data.saveTask
+import com.tldr.workspace.feature.work.data.setStatus
+import com.tldr.workspace.feature.work.data.saveIssueDetails
+import com.tldr.workspace.feature.work.data.IssueDetails
+import com.tldr.workspace.feature.work.data.WorkType
+
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,13 +63,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import com.tldr.workspace.feature.calendar.data.observeCalendarFeeds
+import com.tldr.workspace.feature.calendar.data.CalendarSubscription
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal data class WorkspaceState(
     val projects: List<Project> = emptyList(), val loading: Boolean = true, val loadFailed: Boolean = false,
     val saving: Boolean = false, val importing: Boolean = false, val message: String? = null,
-    val report: ImportReport? = null, val vault: OpenVault? = null, val vaultGeneration: Int = 0,
+    val report: ImportReport? = null, val importUndo: ImportUndo? = null, val vault: OpenVault? = null, val vaultGeneration: Int = 0,
     val undo: WorkUndo? = null, val vaultFailure: VaultFailure? = null,
     val sync: WorkspaceSyncStatus = WorkspaceSyncStatus(),
 )
@@ -71,6 +90,8 @@ internal class WorkspaceModel @Inject constructor(
     private val repository: WorkspaceRepository, private val appearance: AppearanceStore,
     private val owners: WorkspaceOwnerStore, private val cloud: WorkspaceSync,
     private val projectAccess: ProjectAccessRepository,
+    private val accountPlans: com.tldr.workspace.feature.account.data.AccountPlanRepository,
+    private val calendarSubscriptions: CalendarSubscription,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(WorkspaceState())
     val state = mutable.asStateFlow()
@@ -78,6 +99,7 @@ internal class WorkspaceModel @Inject constructor(
     private var owner: WorkspaceOwner? = null
     private var accountActive = false
     private var cloudJob: Job? = null
+    private var calendarJob: Job? = null
     private var vaultKey: VaultUnlockKey? = null
     private val authoredBy = MutableStateFlow("")
     val noteAuthor = authoredBy.asStateFlow()
@@ -99,6 +121,7 @@ internal class WorkspaceModel @Inject constructor(
         accountActive = false
         cloudJob?.cancel()
         cloudJob = null
+        calendarJob?.cancel(); calendarJob = null
     }
 
     /** Requests a sync pass while the authenticated account is open. */
@@ -112,6 +135,7 @@ internal class WorkspaceModel @Inject constructor(
      */
     private fun startCloudSync(uid: String) {
         if (!accountActive || cloudJob?.isActive == true) return
+        calendarJob = viewModelScope.launch { observeCalendarFeeds(state.map { it.projects }, uid, calendarSubscriptions) }
         cloudJob = viewModelScope.launch {
             try {
                 refreshFromCloud()
@@ -261,6 +285,18 @@ internal class WorkspaceModel @Inject constructor(
     }
 
     /**
+     * Renames a project owned by this workspace.
+     * @param projectId Stable project ID.
+     * @param name Replacement title.
+     * @param done Runs after the local save has completed.
+     */
+    fun renameProject(projectId: String, name: String, done: () -> Unit) = runSave {
+        val (_, projects) = persistOnce(UUID.randomUUID().toString()) { renameProject(projectId, name); projectId }
+        mutable.update { it.copy(projects = projects, undo = null, message = "Project renamed.") }
+        done()
+    }
+
+    /**
      * Previews a workflow edit immediately and offers Undo after a successful write.
      * @param change Issue and expected transition.
      * @param actor Local name attached to its history event.
@@ -279,7 +315,7 @@ internal class WorkspaceModel @Inject constructor(
             state.first { !it.saving && !it.importing }
             val pending = mutable.value.undo?.takeIf { it.key == key } ?: return@launch
             if (!submitWork(pending.change, pending.actor, offerUndo = false)) {
-                mutable.update { it.copy(undo = null, message = "This issue has changed. Undo is no longer available.") }
+                mutable.update { it.copy(undo = null, message = "This work item has changed. Undo is no longer available.") }
             }
         }
     }
@@ -319,7 +355,7 @@ internal class WorkspaceModel @Inject constructor(
             } else null
             mutable.update {
                 it.copy(projects = projects, undo = undo, message = when {
-                    !wasApplied -> "This issue has changed. The update could not be applied."
+                    !wasApplied -> "This work item has changed. The update could not be applied."
                     !offerUndo -> "Change undone"
                     else -> it.message
                 })
@@ -363,30 +399,58 @@ internal class WorkspaceModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val failures = mutableListOf<String>()
-                val documents = files.mapIndexedNotNull { index, uri ->
+                val tasks = mutableListOf<CsvTask>()
+                val tier = try { accountPlans.plan() } catch (error: Exception) { if (error is CancellationException) throw error; "free" }
+                val limit = when (tier) { "premium" -> 4_000_000; "business", "solo" -> 8_000_000; else -> 1_000_000 }
+                files.drop(20).forEachIndexed { index, _ -> failures.add("File ${index + 21}: only 20 files can be imported at once.") }
+                val documents = files.take(20).mapIndexedNotNull { index, uri ->
                     try {
-                        repository.readDocument(uri)
+                        val document = repository.readDocument(uri, limit)
+                        if (document.taskCsv) {
+                            val parsed = withContext(Dispatchers.Default) { parseTaskCsv(document.body, document.title) }
+                            failures.addAll(parsed.failures)
+                            if (projectId == PERSONAL_DOCUMENTS_ID) failures.add("${document.title}: CSV work items need a project. Choose a project and try again.")
+                            else {
+                                val remaining = (500 - tasks.size).coerceAtLeast(0)
+                                tasks.addAll(parsed.tasks.take(remaining))
+                                if (parsed.tasks.size > remaining) failures.add("${document.title}: records after the 500-work-item batch limit were skipped.")
+                            }
+                            null
+                        } else document
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
                         val reason = when (error) {
                             is SecurityException -> "Access expired. Select the file again."
-                            is java.nio.charset.CharacterCodingException -> "Use UTF-8 text."
+                            is java.nio.charset.CharacterCodingException -> "Use UTF-8 text or UTF-16 text with a byte-order mark."
                             is org.xmlpull.v1.XmlPullParserException -> "The Word document could not be read."
-                            is IOException -> error.message ?: "The file could not be opened."
+                            is IOException, is IllegalArgumentException -> error.message ?: "The file could not be opened."
                             else -> "The file could not be read."
                         }
                         failures.add("File ${index + 1}: $reason")
                         null
                     }
-                } + listOfNotNull(text)
-                if (documents.isNotEmpty()) {
+                } + listOfNotNull(text?.takeIf { it.body.toByteArray().size <= limit })
+                if (text != null && text.body.toByteArray().size > limit) failures.add("Shared text exceeds this plan's per-note limit.")
+                var undoBatch: ImportUndo? = null
+                if (documents.isNotEmpty() || tasks.isNotEmpty()) {
                     val (_, projects) = persistOnce(UUID.randomUUID().toString()) {
+                        if (projectId == PERSONAL_DOCUMENTS_ID) ensurePersonalDocuments()
+                        val previousNoteIds = project(projectId).items("notes").objects().map { it.value("id") }.toSet()
+                        val taskIds = mutableSetOf<String>()
                         importNotes(projectId, documents, addedBy)
+                        tasks.forEach { task ->
+                            val id = saveTask(projectId, null, null, WorkType.Task, task.title, "", addedBy, task.points)
+                            taskIds.add(id)
+                            setStatus(projectId, id, task.status, addedBy)
+                            val assignee = task.assignee.takeIf { it == addedBy || it == "You" }.orEmpty()
+                            saveIssueDetails(projectId, id, IssueDetails(assignee = assignee), addedBy)
+                        }
+                        undoBatch = importUndo(projectId, previousNoteIds, taskIds)
                         ""
                     }
                     mutable.update { it.copy(projects = projects) }
                 }
-                mutable.update { it.copy(report = ImportReport(documents.size, failures)) }
+                mutable.update { it.copy(report = ImportReport(documents.size + tasks.size, failures), importUndo = undoBatch) }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 mutable.update { it.copy(report = ImportReport(0, listOf("Unable to save the imported notes."))) }
@@ -395,6 +459,21 @@ internal class WorkspaceModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * Reverses a successful import only while its imported records are unchanged.
+     * @param key Pending import identity.
+     */
+    fun undoImportBatch(key: String) {
+        val batch = mutable.value.importUndo?.takeIf { it.key == key } ?: return
+        runSave {
+            val (_, projects) = repository.commit { undoImport(batch) }
+            mutable.update { it.copy(projects = projects, importUndo = null, message = "Import undone.") }
+        }
+    }
+
+    /** Clears a dismissed import reversal. @param key Expected pending batch. */
+    fun dismissImportUndo(key: String) { mutable.update { if (it.importUndo?.key == key) it.copy(importUndo = null) else it } }
 
     /** Drops unlocked data and invalidates results from vault work already in flight. */
     fun lockVault() {
@@ -586,13 +665,14 @@ internal class WorkspaceModel @Inject constructor(
         onStart()
         viewModelScope.launch {
             try {
+                if (vaultProject != null) accountPlans.requireFeature("vault")
                 action()
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 onFail()
                 val message = when (error) {
                     is GeneralSecurityException -> "Could not unlock the encrypted data. Check the password and try again."
-                    is IllegalArgumentException -> error.message?.takeIf { it.length < 120 }
+                    is IllegalArgumentException -> error.message?.takeIf { it.length < 240 }
                     else -> null
                 }
                 val text = message ?: "Could not save. Your previous data is still available."

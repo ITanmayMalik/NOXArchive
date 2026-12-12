@@ -1,0 +1,237 @@
+/* Progressive-disclosure message actions never alter the reading layout. */
+body[data-view="chats"] .message {
+  position: relative;
+  isolation: isolate;
+}
+body[data-view="chats"] .message-actions,
+body[data-view="chats"] .reaction-picker {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 11px;
+  corner-shape: squircle;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 4px 14px #0000000b;
+  backdrop-filter: blur(16px) saturate(180%);
+}
+body[data-view="chats"] .message-actions {
+  right: 30px;
+  top: -15px;
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(.22, 1, .36, 1);
+}
+body[data-view="chats"] .message:hover .message-actions,
+body[data-view="chats"] .message:focus-within .message-actions,
+body[data-view="chats"] .message-menu-open .message-actions {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+body[data-view="chats"] .message-actions button,
+body[data-view="chats"] .reaction-picker button,
+body[data-view="chats"] .message-more-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+body[data-view="chats"] .message-actions button:first-child {
+  font-size: 22px;
+}
+body[data-view="chats"] .message-actions svg,
+body[data-view="chats"] .message-more-button svg,
+body[data-view="chats"] .composer-context svg {
+  width: 18px;
+  height: 18px;
+}
+body[data-view="chats"] .message-actions button:hover,
+body[data-view="chats"] .reaction-picker button:hover,
+body[data-view="chats"] .message-more-button:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+body[data-view="chats"] .message-more-button {
+  opacity: 0;
+  position: absolute;
+  right: 6px;
+  top: 0;
+  transition: opacity 160ms ease;
+}
+body[data-view="chats"] .message:hover .message-more-button,
+body[data-view="chats"] .message:focus-within .message-more-button {
+  opacity: 1;
+}
+body[data-view="chats"] .reaction-picker {
+  right: 28px;
+  top: 26px;
+  max-width: calc(100% - 48px);
+  flex-wrap: wrap;
+}
+body[data-view="chats"] .reaction-picker button {
+  font-size: 20px;
+}
+body[data-view="chats"] .message-content {
+  min-width: 0;
+}
+body[data-view="chats"] .message-bubble {
+  text-wrap: pretty;
+}
+body[data-view="chats"] .message-reactions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+body[data-view="chats"] .message-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 42px;
+  min-height: 36px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--wash);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-view="chats"] .message-reaction.is-mine {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+body[data-view="chats"] .message-edited,
+body[data-view="chats"] .message-save-state {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-view="chats"] .message-pending .message-bubble {
+  opacity: .7;
+}
+body[data-view="chats"] .message-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 100%;
+  border-left: 3px solid var(--accent);
+  padding: 6px 10px;
+  margin: 0 0 6px;
+  border-radius: 3px 7px 7px 3px;
+  color: var(--muted);
+  background: var(--wash);
+  font-size: 13px;
+}
+body[data-view="chats"] .message-quote span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-view="chats"] .composer-context,
+body[data-view="chats"] .composer-failed-draft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--wash);
+  border-radius: inherit;
+  font-size: 13px;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+}
+body[data-view="chats"] .composer {
+  flex-wrap: wrap;
+}
+body[data-view="chats"] .composer-context > div {
+  flex: 1;
+  min-width: 0;
+  border-left: 3px solid var(--accent);
+  padding-left: 9px;
+}
+body[data-view="chats"] .composer-context strong,
+body[data-view="chats"] .composer-context span {
+  display: block;
+}
+body[data-view="chats"] .composer-context span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+body[data-view="chats"] .composer-context button {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 6px;
+}
+body[data-view="chats"] .composer-failed-draft span {
+  flex: 1;
+}
+body[data-view="chats"] .composer-failed-draft button {
+  color: var(--accent);
+  min-height: 36px;
+}
+body[data-view="chats"] .chat-action-error {
+  border-color: var(--error, #c9372c);
+  animation: chat-reject 350ms cubic-bezier(.22, 1, .36, 1);
+  box-shadow: 0 0 0 2px #c9372c20;
+}
+@keyframes chat-reject {
+  0%, 100% { transform: translateX(0); }
+  18%, 52% { transform: translateX(-5px); }
+  35%, 70% { transform: translateX(4px); }
+}
+@media (hover: none), (pointer: coarse) {
+  body[data-view="chats"] .message-more-button {
+    opacity: 1;
+    position: static;
+    order: 3;
+    flex: 0 0 44px;
+    align-self: center;
+  }
+  body[data-view="chats"] .message-actions button,
+  body[data-view="chats"] .reaction-picker button,
+  body[data-view="chats"] .message-more-button,
+  body[data-view="chats"] .message-reaction,
+  body[data-view="chats"] .composer-context button,
+  body[data-view="chats"] .composer-failed-draft button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  body[data-view="chats"] .message-content {
+    padding-right: 0;
+  }
+}
+@media (max-width: 480px) {
+  body[data-view="chats"] .message-actions {
+    right: 8px;
+    top: -22px;
+  }
+  body[data-view="chats"] .reaction-picker {
+    right: 8px;
+    top: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-view="chats"] .message-actions,
+  body[data-view="chats"] .message-more-button {
+    transition: opacity 120ms linear;
+    transform: none;
+  }
+  body[data-view="chats"] .chat-action-error {
+    animation: none;
+  }
+}

@@ -1,0 +1,89 @@
+/* Original NOX Archive material layer; component reference: Obra shadcn/ui Community. */
+:root {
+  --bg: #f3f5fa; --surface: #ffffff; --wash: #edf1f7; --ink: #19263e; --muted: #56647a; --border: #d8e0eb;
+  --accent: #145cdd; --accent-soft: #e9f0ff; --focus: #2563eb;
+  --glass-fill: rgb(255 255 255 / 83%); --glass-raised: rgb(255 255 255 / 94%);
+  --glass-line: rgb(255 255 255 / 85%); --glass-edge: rgb(134 153 185 / 24%);
+  --glass-specular: rgb(255 255 255 / 95%); --glass-shadow: 0 8px 28px rgb(35 56 92 / 7%);
+  --glass-rim: inset 0 1px 0 var(--glass-specular), inset 0 -1px 0 rgb(130 151 182 / 9%);
+  --glass-blur: blur(22px) saturate(150%); --glass-ease: cubic-bezier(.2,.8,.2,1);
+  --craft-radius: 16px; --craft-border: var(--glass-edge);
+}
+:root[data-theme="dark"] {
+  --bg: #10141d; --surface: #1b2230; --wash: #202938; --ink: #eef2fa; --muted: #acb8cc; --border: #354154;
+  --accent: #a3c4ff; --accent-soft: #263c61; --focus: #a8c7ff;
+  --glass-fill: rgb(26 34 49 / 86%); --glass-raised: rgb(29 38 54 / 96%);
+  --glass-line: rgb(170 190 225 / 14%); --glass-edge: rgb(164 183 214 / 17%);
+  --glass-specular: rgb(209 225 255 / 13%); --glass-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+}
+body { background: var(--bg); background-image: radial-gradient(ellipse at 4% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 48%),radial-gradient(ellipse at 100% 24%,rgb(132 117 237 / 5%),transparent 45%); }
+/* Substantial material on navigation; content surfaces retain strong contrast. */
+:is(.topbar,.sidebar,.mobile-nav,.thread-header,.chat-directory,.account-tabs) { background: var(--surface); }
+:is(.topbar,.sidebar,.mobile-nav) { border-color: var(--glass-edge); box-shadow: var(--glass-rim); }
+.topbar { box-shadow: var(--glass-rim),0 2px 16px rgb(30 50 85 / 3%); }
+.sidebar { border-right: 1px solid var(--glass-edge); background: var(--glass-fill); }
+.brand { letter-spacing: -.045em; font-weight: 700; }
+:is(#main-nav a,.workspace-switch,.profile,.conversation) { border-radius: 12px; }
+#main-nav a[aria-current="page"] { background: linear-gradient(135deg,color-mix(in srgb,var(--accent-soft) 80%,var(--surface)),var(--accent-soft)); box-shadow: inset 0 1px 0 var(--glass-specular),0 3px 9px rgb(30 65 120 / 5%); }
+:is(.global-search,.chat-search) { border-radius: 12px; border-color: var(--glass-edge); background: color-mix(in srgb,var(--surface) 72%,var(--wash)); box-shadow: inset 0 1px 2px rgb(55 73 108 / 3%); }
+.global-search { min-height: 38px; }
+:is(.button,.icon-button,.doc-save-button,.doc-comments-button,.doc-add-comment,.send-button) { border-radius: 10px; }
+:is(.button.primary,.doc-save-button,.send-button) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%),0 3px 8px rgb(20 75 170 / 13%); }
+:is(.button.secondary,.icon-button) { border-color: var(--glass-edge); }
+:is(.panel,.project-card,.project-workspace-panel,.insights-stat,.insights-chart-card,.project-planning-group,.jira-table-wrap,.project-document-list) { border-color: var(--glass-edge); border-radius: 16px; background: var(--surface); box-shadow: var(--glass-rim),0 4px 18px rgb(25 50 90 / 3%); }
+.project-card { padding: 22px; }
+.project-card .project-mark { border-radius: 12px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%); }
+:is(.page-heading h1,.project-title-row h1,.insights-heading h1) { font-weight: 650; letter-spacing: -.035em; }
+.page-heading .eyebrow,.jira-breadcrumb { color: var(--muted); }
+.summary-strip { border-radius: 14px; border-color: var(--glass-edge); background: color-mix(in srgb,var(--surface) 84%,var(--wash)); box-shadow: var(--glass-rim); }
+.jira-lane { border-radius: 16px; background: color-mix(in srgb,var(--wash) 72%,transparent); border: 1px solid var(--glass-edge); }
+.jira-issue-card { border-radius: 12px; background: var(--surface); box-shadow: var(--glass-rim),0 3px 10px rgb(20 45 80 / 4%); }
+.jira-inline-status { border-radius: 6px; }
+.project-workspace-tabs a.selected,.jira-view-tabs .selected { color: var(--accent); }
+.chat-thread { background: color-mix(in srgb,var(--bg) 70%,var(--wash)); }
+.chat-tabs { border-color: var(--glass-edge); background: color-mix(in srgb,var(--wash) 72%,transparent); padding: 4px; border-radius: 12px; }
+.chat-tabs button.selected { background: var(--surface); box-shadow: var(--glass-rim),0 2px 7px rgb(30 50 85 / 7%); }
+.conversation.selected { border-color: color-mix(in srgb,var(--accent) 22%,transparent); background: var(--accent-soft); box-shadow: var(--glass-rim); }
+.message-bubble { border-color: var(--glass-edge); border-radius: 16px 16px 16px 5px; box-shadow: inset 0 1px 0 var(--glass-specular); }
+.message.own .message-bubble { border-radius: 16px 16px 5px 16px; }
+.composer { border-radius: 18px; border-color: var(--glass-edge); box-shadow: var(--glass-rim),var(--glass-shadow); }
+.composer textarea { border-radius: 18px; }
+body[data-view="note"] { --doc-chrome: var(--bg); --doc-toolbar: color-mix(in srgb,var(--surface) 72%,var(--wash)); --doc-line: var(--border); --doc-blue: var(--accent); }
+body[data-view="note"] .doc-toolbar { border-radius: 16px; border-color: var(--glass-edge); box-shadow: var(--glass-rim),0 3px 14px rgb(35 55 90 / 4%); }
+body[data-view="note"] .doc-paper { background: var(--doc-page); border-radius: 8px; box-shadow: 0 8px 32px rgb(20 35 65 / 4%); }
+.note-comments { border-radius: 16px; border-color: var(--glass-edge); }
+:is(#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker) { background: var(--surface); border-color: var(--glass-edge); box-shadow: var(--glass-rim),0 18px 60px rgb(10 25 50 / 15%); border-radius: 18px; }
+dialog::backdrop { background: rgb(17 28 48 / 28%); backdrop-filter: blur(4px); }
+#toast.craft-toast { border: 1px solid rgb(255 255 255 / 18%); border-radius: 14px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%),0 12px 32px rgb(10 25 50 / 18%); }
+.surface-setting { padding: 18px; margin-top: 18px; border: 1px solid var(--glass-edge); border-radius: 14px; background: var(--wash); }
+.surface-setting label { display: flex; align-items: center; gap: 16px; justify-content: space-between; cursor: pointer; }
+.surface-setting strong,.surface-setting small { display: block; }
+.surface-setting strong { font-size: 14px; }
+.surface-setting small,.surface-setting p { font-size: 12px; color: var(--muted); }
+.surface-setting input { width: 20px; height: 20px; min-height: 20px; flex-shrink: 0; }
+.surface-setting p { margin: 10px 0 0; }
+#surface-style-status:empty { display: none; }
+/* Blur only navigation and floating surfaces; never blur document text or message lists. */
+@supports (backdrop-filter: blur(20px)) {
+  :root:not([data-material="solid"]) :is(.topbar,.mobile-nav,.thread-header,.composer) { background: linear-gradient(135deg,var(--glass-fill),color-mix(in srgb,var(--glass-fill) 92%,transparent)); backdrop-filter: var(--glass-blur); }
+  :root:not([data-material="solid"]) :is(#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker) { background: var(--glass-raised); backdrop-filter: var(--glass-blur); }
+  :root:not([data-material="solid"]) body[data-view="note"] .doc-toolbar { background: var(--glass-fill); backdrop-filter: var(--glass-blur); }
+}
+@media (hover:hover) and (pointer:fine) {
+  :is(.button,.icon-button,.project-card,.conversation,#main-nav a,.doc-tool,.message-options button) { transition: background-color 160ms var(--glass-ease),border-color 160ms var(--glass-ease),box-shadow 180ms var(--glass-ease),transform 160ms var(--glass-ease); }
+  .project-card:hover { border-color: color-mix(in srgb,var(--accent) 28%,var(--border)); box-shadow: var(--glass-rim),0 8px 24px rgb(25 55 100 / 9%); transform: translateY(-2px); }
+  :is(.button,.send-button):active:not(:disabled) { transform: scale(.98); }
+}
+/* Accessibility preferences and explicit Solid mode always override glass. */
+:root[data-material="solid"] :is(.topbar,.sidebar,.mobile-nav,.thread-header,.composer,#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker,.doc-toolbar) { background: var(--surface); backdrop-filter: none; }
+:root[data-material="solid"] dialog::backdrop { backdrop-filter: none; }
+@supports not (backdrop-filter:blur(20px)) { :root :is(.topbar,.sidebar,.mobile-nav,.thread-header,.composer,#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker,.doc-toolbar) { background: var(--surface); } }
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  :root :is(.topbar,.sidebar,.mobile-nav,.thread-header,.composer,#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker,.doc-toolbar) { background: var(--surface) !important; backdrop-filter: none !important; border-color: var(--border); }
+  dialog::backdrop { backdrop-filter: none; }
+  body { background-image: none; }
+}
+@media (prefers-reduced-motion:reduce) { :is(.button,.icon-button,.project-card,.conversation,#main-nav a,.doc-tool,.message-options button) { transition: opacity 100ms linear; transform: none !important; } }
+@media (forced-colors:active) { body { background: Canvas; } :root :is(.topbar,.sidebar,.mobile-nav,.thread-header,.composer,#modal,.doc-toolbar,.project-card,.message-options) { background: Canvas !important; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; backdrop-filter: none !important; } }
+@media print { body { background: white; } :root body[data-view="note"] .doc-paper { box-shadow: none; } }
+

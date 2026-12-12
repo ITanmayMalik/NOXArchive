@@ -1,0 +1,65 @@
+import { esc } from "../../store.js";
+import { signedInAccount, syncPhase } from "./account-session.js";
+
+/** Renders email/Google login without mixing authentication operations into markup. @param {string} mode Login or signup. @returns {string} Account form. */
+export function signInView(mode = "login") {
+  const signup = mode === "signup";
+  const tab = (key, label) => `<button type="button" role="tab" aria-selected="${(key === "signup") === signup}" data-cloud-action="${key}">${label}</button>`;
+  return `<section class="cloud-auth cloud-auth-screen" data-auth-screen>
+    <aside class="auth-aside"><div class="nox-auth-brand"><img src="./brand/nox-compact-sage.svg" alt="" width="116" height="48"><div><span>by The NOX Projects</span></div></div>
+      <div class="auth-pitch"><p class="auth-eyebrow">Projects · Docs · Chat</p><h2>A clear place for the work ahead.</h2><p>Tasks, documents and conversations in one calm workspace that stays in sync with the Android app.</p>
+      <div class="auth-preview" aria-hidden="true"><div class="auth-preview-bar"><i></i><i></i><i></i><span>Website relaunch · Sprint 2</span></div>
+        <div class="auth-preview-board"><div><b>Not started</b><span class="ap-card"><em class="ap-bug"></em>Fix mobile nav</span><span class="ap-card"><em class="ap-story"></em>Pricing page</span></div><div><b>In progress</b><span class="ap-card ap-hot"><em class="ap-story"></em>Landing page</span><span class="ap-card"><em class="ap-task"></em>Write the story</span></div><div><b>Done</b><span class="ap-card ap-done"><em class="ap-task"></em>Audit content</span></div></div>
+        <div class="auth-preview-foot"><span>Sprint progress</span><span class="ap-bar"><i></i></span><strong>64%</strong></div></div>
+      <ul><li><span aria-hidden="true">✓</span>Boards, sprints, epics and insights</li><li><span aria-hidden="true">✓</span>Notes and docs that stay in context</li><li><span aria-hidden="true">✓</span>An encrypted vault for secrets</li><li><span aria-hidden="true">✓</span>One account on every device</li></ul></div>
+      <small class="auth-aside-foot">Free to start. No card needed.</small></aside>
+    <div class="auth-panel"><div class="auth-card">
+      <div class="auth-tabs" role="tablist" aria-label="Account">${tab("login", "Sign in")}${tab("signup", "Create account")}</div>
+      <h3>${signup ? "Create your account" : "Welcome back"}</h3>
+      <p class="auth-sub">${signup ? "Start free and sync across all your devices." : "Sign in to pick up where you left off."}</p>
+      <button class="button secondary cloud-google" type="button" data-cloud-action="google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+      <div class="cloud-divider"><span>or use email</span></div>
+      <form id="cloud-auth-form" data-mode="${mode}">${signup ? '<label>Username<input name="username" autocomplete="username" pattern="[a-z0-9][a-z0-9_]{2,23}" minlength="3" maxlength="24" required aria-describedby="cloud-username-help" placeholder="yourname"><small id="cloud-username-help" class="muted">3–24 lowercase letters, numbers or underscores. Unique and permanent.</small></label>' : ""}<label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label><label><span class="auth-label-row">Password${signup ? "" : '<button type="button" class="auth-link" data-cloud-action="reset">Forgot password?</button>'}</span><span class="auth-password"><input name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" ${signup ? 'minlength="12"' : ""} maxlength="1024" required placeholder="${signup ? "At least 12 characters" : "Your password"}"><button type="button" class="auth-reveal" data-auth-reveal aria-label="Show password" aria-pressed="false">Show</button></span>${signup ? '<small class="muted">Use at least 12 characters.</small>' : ""}</label><p id="cloud-auth-error" role="alert"></p><button class="button primary auth-submit" type="submit">${signup ? "Create free account" : "Sign in"}</button></form>
+      <p class="auth-switch">${signup ? "Already have an account?" : "New to NOX Archive?"} <button type="button" class="auth-link" data-cloud-action="${signup ? "login" : "signup"}">${signup ? "Sign in" : "Create an account"}</button></p>
+      <p class="auth-trust"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Encrypted in transit. Your work stays yours.</p><p class="cloud-policy-notice">By continuing you agree to our <a href="/legal/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      <p class="auth-guest muted">Your guest workspace stays separate. You can import it after signing in. <button type="button" class="auth-link" data-auth-close>Continue as guest</button></p>
+    </div></div></section>`;
+}
+/** Renders a real enrolled authenticator challenge. @param {Array} factors Firebase TOTP factors. @returns {string} Verification form. */
+export function factorView(factors) {
+  return `<section class="cloud-auth"><h3>Authenticator verification</h3><p>Enter the current six-digit code from your authenticator app.</p><form id="cloud-factor-form"><label>Authenticator<select name="factor">${factors.map((factor) => `<option value="${esc(factor.uid)}">${esc(factor.displayName || "Authenticator")}</option>`).join("")}</select></label><label>Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Verify and sign in</button></form></section>`;
+}
+/** Explains email verification without opening an unverified workspace. @param {string} email Account email. @returns {string} Verification controls. */
+export function verifyView(email) {
+  return `<section class="cloud-auth"><h3>Verify your email</h3><p>We sent a verification link to <strong>${esc(email)}</strong>. Verify your address, then return here.</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="verified">I have verified my email</button><button class="button secondary" type="button" data-cloud-action="resend">Resend verification email</button><button class="button secondary" type="button" data-cloud-action="signout">Use a different account</button></section>`;
+}
+/** Requests a permanent username for a verified identity that has none. @returns {string} Username form. */
+export function usernameView() {
+  return `<section class="cloud-auth"><h3>Choose your username</h3><p>This is unique across NOX Archive and cannot be changed later.</p><form id="cloud-username-form"><label>Username<input name="username" autocomplete="username" pattern="[a-z0-9][a-z0-9_]{2,23}" minlength="3" maxlength="24" required></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Save username</button></form><button class="button secondary" type="button" data-cloud-action="signout">Sign out</button></section>`;
+}
+/** Renders actual identity and sync status for settings. @returns {string} Public account summary. */
+export function accountConnectionView() {
+  const account = signedInAccount();
+  return account
+    ? `<section class="cloud-account-card cloud-account-connected"><div class="cloud-account-summary"><strong>${esc(account.email)}</strong><span>@${esc(account.username || "NOX Archive user")}</span><p data-account-sync-label>${esc(syncLabel())}</p></div><div class="cloud-account-actions"><button class="button secondary" type="button" data-cloud-action="retry">Sync now</button><button class="button secondary" type="button" data-cloud-action="import-guest">Import guest work</button><button class="button secondary" type="button" data-cloud-action="signout">Sign out</button></div></section>`
+    : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button></div></section>`;
+}
+/** Describes a real network phase without implying delivery while offline. @returns {string} Status label. */
+export function syncLabel() {
+  return (
+    {
+      guest: "Saved on this browser",
+      connecting: "Connecting to your account…",
+      syncing: "Syncing…",
+      synced: "Synced with your account",
+      "synced-conflicts": "Synced · conflicting versions preserved",
+      pending: "Saved here · sync pending",
+      error: "Account connection unavailable",
+    }[syncPhase()] || "Sync pending"
+  );
+}
+
+/** Renders an explicit import confirmation before any guest data reaches an account. @param {number} count Guest project count. @param {string} email Verified destination email. @returns {string} Confirmation. */
+export function guestImportView(count, email) {
+  return `<section class="cloud-auth"><h3>Bring your local work into this account?</h3><p>${count} ${count === 1 ? "project" : "projects"} will be added to <strong>${esc(email)}</strong> and synced to your signed-in devices. Existing account data stays intact.</p><p>The original guest copy stays on this browser.</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="confirm-import">Import and sync</button></section>`;
+}

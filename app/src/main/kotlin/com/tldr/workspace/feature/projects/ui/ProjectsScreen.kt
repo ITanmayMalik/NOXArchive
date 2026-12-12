@@ -38,7 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tldr.workspace.R
 import com.tldr.workspace.core.design.ActionHeading
@@ -117,6 +120,8 @@ internal fun ProjectsPage(
                         if (projects.isNotEmpty() && !hasDemo) add(MenuAction("Open demo workspace", openDemo))
                     })
                 }
+                Text("A home for every team and every idea.", Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (projects.isNotEmpty() || sharedChats.isNotEmpty()) item {
                 WorkspaceSearchField(query, "Search projects")
@@ -126,14 +131,17 @@ internal fun ProjectsPage(
                 EmptyPanel("Shared chats could not load", "Check your connection.", "Retry", retryChats)
             }
             if (matchingChats.isNotEmpty()) {
-                item { Text("Shared projects", style = MaterialTheme.typography.titleMedium) }
+                item { Text("Shared with you", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium) }
                 items(matchingChats, key = { "chat:${it.id}" }) { link ->
                     EntryCard(link.title, "Shared work and chat", AppIcon.Drafts,
                         longPress = { if (!saving) sharedActions(link) }) { openChat(link.id) }
                 }
             }
+            if (matching.isNotEmpty() && matchingChats.isNotEmpty()) item {
+                Text("Your projects", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+            }
             when {
-                projects.isEmpty() -> item {
+                projects.isEmpty() && sharedChats.isEmpty() -> item {
                     EmptyPanel("No projects yet", "Try a sample workspace to explore notes, work, chats, and the vault.",
                         "Open demo workspace") { if (!saving) openDemo() }
                 }
@@ -189,28 +197,30 @@ private fun ProjectCard(project: Project, enabled: Boolean, actions: () -> Unit,
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().combinedClickable(enabled = enabled, role = Role.Button, onClick = open,
-            onLongClick = actions, onLongClickLabel = "Show project actions").padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            onLongClick = actions, onLongClickLabel = "Show project actions").padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
-                    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { TldrIcon(AppIcon.Work) }
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { TldrIcon(AppIcon.Projects) }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(project.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(project.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         pluralStringResource(R.plurals.note_count, project.notes.size, project.notes.size)
                             + " · " + pluralStringResource(R.plurals.work_item_count, project.tasks.size, project.tasks.size),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -220,11 +230,14 @@ private fun ProjectCard(project: Project, enabled: Boolean, actions: () -> Unit,
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         "${sprint.title} · $completed of ${sprintItems.size} done",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     LinearProgressIndicator(
                         progress = { if (sprintItems.isEmpty()) 0f else completed.toFloat() / sprintItems.size },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "${sprint.title}: $completed of ${sprintItems.size} work items complete"
+                        },
                     )
                 }
             }

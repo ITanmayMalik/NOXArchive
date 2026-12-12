@@ -1,0 +1,57 @@
+/* NOX Archive brand theme. Core colours come from brand/nox-tokens.css (copied from brand-kit/tokens, the single source of truth). */
+:root {
+  --bg: var(--nox-mist); --surface: #fff; --wash: #edf1ec;
+  --ink: var(--nox-ink); --muted: #4a574e; --border: #b3beb5; --border-strong: #7f8c82;
+  --accent: var(--nox-forest); --accent-soft: #e4ecdf; --on-accent: #fff; --focus: var(--nox-forest);
+  --brand: var(--accent); --accent-ink: var(--accent);
+  --glass-fill: rgb(255 255 255 / 88%); --glass-raised: rgb(255 255 255 / 96%);
+  --glass-edge: rgb(74 87 78 / 30%); --glass-line: rgb(255 255 255 / 85%);
+}
+:root[data-theme="dark"] {
+  --bg: #121513; --surface: #1a1e1b; --wash: #161916;
+  --ink: var(--nox-mist); --muted: #d0e0c8; --border: #3b443d; --border-strong: #7d8a80;
+  --accent: var(--nox-sage); --accent-soft: #232a25; --on-accent: var(--nox-night-forest); --focus: var(--nox-sage);
+  --glass-fill: rgb(26 30 27 / 88%); --glass-raised: rgb(33 38 34 / 97%);
+  --glass-edge: rgb(182 216 168 / 26%); --glass-line: rgb(182 216 168 / 12%);
+}
+/* Flat Mist and Night Forest page backgrounds; the card pattern is used only on hero and empty states. */
+body { background-image: none; }
+body:is([data-view="work"],[data-view="project"],[data-view="insights"]),
+:root[data-theme="dark"] body:is([data-view="work"],[data-view="project"],[data-view="insights"]) {
+  --jira-blue: var(--accent); --jira-blue-wash: var(--accent-soft);
+  --jira-ink: var(--ink); --jira-muted: var(--muted); --jira-border: var(--border);
+  --jira-card: var(--surface); --jira-lane: var(--wash); --jira-hover: var(--wash);
+}
+body[data-view="note"],:root[data-theme="dark"] body[data-view="note"] {
+  --doc-blue: var(--accent); --doc-chrome: var(--bg); --doc-line: var(--border);
+  --doc-toolbar: var(--wash); --doc-muted: var(--muted);
+}
+body .button.primary,body .button.primary:hover,body[data-view="work"] .button.primary,body[data-view="project"] .button.primary,
+body[data-view="work"] .button.primary:hover,body[data-view="project"] .button.primary:hover,
+body[data-view="note"] .doc-save-button,body[data-view="note"] .doc-save-button:hover,
+body .send-button,body .workspace-avatar {
+  background: var(--accent); color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%),0 3px 8px rgb(32 62 44 / 13%);
+}
+body .avatar:is(.mine,.blue) { background: var(--accent-soft); color: var(--accent); }
+body .note-symbol,body .status-1,body[data-view="note"] .doc-file-mark { color: var(--accent); }
+body:is([data-view="work"],[data-view="project"]) .jira-type:not(.jira-type-quality) { background: var(--accent); color: var(--on-accent); }
+body progress::-webkit-progress-value { background: var(--accent); }
+body progress::-moz-progress-bar { background: var(--accent); }
+body #toast button { color: var(--nox-sage); }
+body .file-drop-overlay { background: color-mix(in srgb,var(--surface) 94%,transparent); color: var(--accent); border-color: var(--accent); }
+body .profile-crop-dialog :is(button,input):focus-visible { outline-color: var(--focus); }
+body .insights-color-0 { --insights-color: var(--accent); }
+@media(forced-colors:active) {
+  body { background: Canvas; background-image: none; }
+  body .button.primary,body[data-view="work"] .button.primary,body[data-view="project"] .button.primary,
+  body[data-view="note"] .doc-save-button,body .send-button { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+}
+
+/* Logo pair: primary lockup on light surfaces, sage lockup on dark surfaces. */
+.brand-logo-dark, :root[data-theme="dark"] .brand-logo-light { display: none; }
+:root[data-theme="dark"] .brand-logo-dark { display: block; }
+
+/* Higher contrast: form-control boundaries reach 3:1 against their surface in light and dark mode. */
+body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="hidden"]),select,textarea) { border-color: var(--border-strong); }
+body :is(.button.secondary,.icon-button) { border-color: var(--border-strong); }

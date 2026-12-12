@@ -1,0 +1,536 @@
+import { firebaseClient } from "./firebase-client.js";
+import {
+  setAccountSession,
+  signedInAccount,
+  setAccountPlan,
+  setSyncPhase,
+  workspaceStorageKey,
+} from "./account-session.js";
+import { firestoreWorkspace } from "./firestore-workspace.js";
+import { createWorkspaceSync } from "./workspace-sync.js";
+import { toNative, importGuestWorkspace } from "./workspace-adapter.js";
+import {
+  signInView,
+  factorView,
+  verifyView,
+  usernameView,
+  syncLabel,
+  guestImportView,
+} from "./auth-view.js";
+import { authError } from "./auth-errors.js";
+import { createSocialController } from "../social/social-controller.js";
+import { createCloudChat } from "./cloud-chat.js";
+import { sameData } from "./workspace-merge.js";
+
+/** Connects real Firebase identity to account-private Android-compatible workspace sync. @param {object} host Storage, rendering and dialog callbacks. @returns {object} Local-save and connection controls. */
+export function createAccountConnection(host) {
+  let client = null,
+    engine = null,
+    authOff = null,
+    billingOff = null,
+    photoOff = null,
+    generation = 0,
+    resolver = null,
+    busy = false,
+    desiredUsername = "",
+    currentUid = null,
+    chat = null,
+    social = null,
+    lastName = "";
+  /** Paints a lightweight sync control without rerendering editors or message composers. */
+  function paintStatus() {
+    let button = document.querySelector("#account-sync-status");
+    if (!button) {
+      button = document.createElement("button");
+      button.id = "account-sync-status";
+      button.className = "cloud-sync-status";
+      button.type = "button";
+      button.dataset.cloudAction = "account";
+      document.querySelector(".top-actions")?.prepend(button);
+    }
+    button.textContent = signedInAccount() ? syncLabel() : "Sign in";
+    button.title = signedInAccount()
+      ? `${signedInAccount().email} · ${syncLabel()}`
+      : "Sign in to sync with Android";
+    button.dataset.phase = signedInAccount() ? "account" : "guest";
+  }
+  /** Updates a live status independently of the saved document. @param {string} phase Sync phase. */
+  function status(phase) {
+    setSyncPhase(phase);
+    paintStatus();
+    document
+      .querySelectorAll("[data-account-sync-label]")
+      .forEach((element) => (element.textContent = syncLabel()));
+  }
+  /** Writes only generic errors to the current account dialog. @param {unknown} error Failure. */
+  function report(error) {
+    const field = document.querySelector("#cloud-auth-error");
+    if (field) {
+      field.textContent = authError(error);
+      const target =
+        document.querySelector('#modal input[aria-invalid="true"]') ||
+        document.querySelector(
+          '#modal input[name="code"],#modal input[name="password"]',
+        );
+      if (target) {
+        target.setAttribute("aria-invalid", "true");
+        target.focus();
+      }
+    } else host.onNotice(authError(error));
+  }
+  /** Opens a real sign-in form. @param {string} mode Login/signup. */
+  function open(mode = "login") {
+    resolver = null;
+    host.openDialog(
+      mode === "signup" ? "Create account" : "Sign in to NOX Archive",
+      signInView(mode),
+    );
+  }
+  /** Reserves an immutable username atomically using the existing Android rule paths. @param {string} value Chosen handle. @returns {Promise<void>} Completion. */
+  async function claimUsername(value) {
+    const username = value.trim().toLowerCase(),
+      { sdk, db, auth } = client,
+      user = auth.currentUser;
+    if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(username))
+      throw { code: "bulletin/username-invalid" };
+    if (!user?.emailVerified) throw Error("Verify your email first.");
+    await sdk.runTransaction(db, async (transaction) => {
+      const identity = sdk.doc(
+          db,
+          "contextAccounts",
+          user.uid,
+          "identity",
+          "username",
+        ),
+        handle = sdk.doc(db, "contextUsernames", username),
+        [old, taken] = await Promise.all([
+          transaction.get(identity),
+          transaction.get(handle),
+        ]);
+      if (old.exists()) {
+        if (old.data().username !== username)
+          throw { code: "bulletin/username-taken" };
+        return;
+      }
+      if (taken.exists()) throw { code: "bulletin/username-taken" };
+      transaction.set(identity, { username, claimedAt: sdk.serverTimestamp() });
+      transaction.set(handle, {
+        ownerUid: user.uid,
+        claimedAt: sdk.serverTimestamp(),
+      });
+    });
+    desiredUsername = "";
+  }
+  /** Stops listeners before any account switch can publish into a different owner's cache. */
+  function disconnect() {
+    engine?.stop();
+    engine = null;
+    billingOff?.();
+    billingOff = null;
+    photoOff?.();
+    photoOff = null;
+    social?.stop();
+    social = null;
+    chat?.stop();
+    chat = null;
+  }
+  /** Activates a verified account and restores only its own offline cache. @param {object|null} user Firebase identity. @returns {Promise<void>} Ready state. */
+  async function changed(user) {
+    if (user && resolver) return;
+    const turn =
+      user?.emailVerified && user.uid === currentUid
+        ? generation
+        : ++generation;
+    try {
+      if (!user || !user.emailVerified) {
+        disconnect();
+        if (currentUid !== null) {
+          if ((await host.switchOwner(null, { force: true })) === false) return;
+          setAccountSession(null);
+          currentUid = null;
+        }
+        status("guest");
+        if (user) host.openDialog("Verify email", verifyView(user.email));
+        return;
+      }
+      const { sdk, db } = client,
+        token = await user.getIdTokenResult();
+      if (turn !== generation || resolver) return;
+      const identity = await sdk.getDocFromServer(
+        sdk.doc(db, "contextAccounts", user.uid, "identity", "username"),
+      );
+      if (turn !== generation || resolver) return;
+      if (!identity.exists()) {
+        if (desiredUsername) {
+          await claimUsername(desiredUsername);
+          if (turn !== generation) return;
+          return changed(user);
+        }
+        disconnect();
+        host.openDialog("Choose username", usernameView());
+        return;
+      }
+      const account = {
+        uid: user.uid,
+        email: user.email,
+        username: identity.data().username,
+        mfa: !!token.claims.firebase?.sign_in_second_factor,
+        authTime: Number(token.claims.auth_time) * 1000,
+      };
+      if (currentUid === user.uid) {
+        setAccountSession(account);
+        paintStatus();
+        return;
+      }
+      disconnect();
+      if ((await host.switchOwner(account)) === false) {
+        await sdk.signOut(client.auth);
+        return;
+      }
+      setAccountSession(account);
+      currentUid = user.uid;
+      if (turn !== generation) return;
+      const remote = firestoreWorkspace(client, user.uid);
+      engine = createWorkspaceSync({
+        remote,
+        capture: () => ({
+          document: toNative(host.getState()),
+          baseline: host.getState()._cloud?.baseline || null,
+        }),
+        apply: (local, frame) => {
+          if (turn !== generation) return false;
+          return host.applyRemote(local, frame);
+        },
+        onStatus: status,
+      });
+      engine.start();
+      billingOff = sdk.onSnapshot(
+        sdk.doc(db, "billingAccounts", user.uid),
+        (snapshot) => {
+          if (turn !== generation) return;
+          const data = snapshot.data();
+          setAccountPlan(
+            data && ["active", "trialing"].includes(data.status)
+              ? data.plan
+              : "free",
+          );
+          host.onChange();
+        },
+        () => {
+          setAccountPlan("free");
+        },
+      );
+      photoOff = sdk.onSnapshot(
+        sdk.doc(db, "contextAccounts", user.uid, "profile", "photo"),
+        (snapshot) => {
+          if (turn !== generation || snapshot.metadata.hasPendingWrites) return;
+          host.applyPhoto(snapshot.data()?.photo || null);
+        },
+        () => {},
+      );
+      social = createSocialController(client, account, {
+        getState: host.getState,
+        cache: host.cacheChat,
+        refreshInbox: host.refreshInbox,
+        dialog: host.openDialog,
+        notice: host.onNotice,
+      });
+      chat = createCloudChat(client, {
+        newConversation: () => social.create(),
+        getState: host.getState,
+        ui: host.ui,
+        cache: host.cacheChat,
+        refresh: host.refreshChat,
+        notice: host.onNotice,
+        dialog: host.openDialog,
+      });
+      if (document.querySelector("#modal .cloud-auth"))
+        document.querySelector("#modal").close();
+      paintStatus();
+    } catch (error) {
+      if (turn === generation) {
+        if (currentUid !== user?.uid) disconnect();
+        status("pending");
+        report(error);
+      }
+    }
+  }
+  /** Completes either a first-factor sign-in or the Firebase TOTP challenge it returns. @param {Function} operation Firebase credential operation. @returns {Promise<void>} Completion. */
+  async function authorize(operation) {
+    try {
+      await operation();
+    } catch (error) {
+      if (error.code === "auth/multi-factor-auth-required") {
+        resolver = client.sdk.getMultiFactorResolver(client.auth, error);
+        const factors = resolver.hints.filter(
+          (factor) => factor.factorId === "totp",
+        );
+        if (!factors.length) throw Error("No supported authenticator.");
+        host.openDialog("Two-factor authentication", factorView(factors));
+        return;
+      }
+      throw error;
+    }
+  }
+  /** Imports guest content only after an explicit choice and successful local save. */
+  function importGuest() {
+    const guest = JSON.parse(
+      localStorage.getItem("bulletin.workspace.v1") || "null",
+    );
+    if (!guest?.projects?.length) {
+      host.onNotice("There is no guest project to import.");
+      return;
+    }
+    host.openDialog(
+      "Import guest workspace",
+      guestImportView(guest.projects.length, signedInAccount().email),
+    );
+  }
+  /** Handles account buttons without changing workspace data until authentication succeeds. @param {MouseEvent} event Activation. @returns {Promise<void>} Completion. */
+  async function click(event) {
+    const button = event.target.closest?.("[data-cloud-action]");
+    if (!button) return;
+    event.preventDefault();
+    if (busy) return;
+    const action = button.dataset.cloudAction;
+    try {
+      if (["login", "signup"].includes(action)) {
+        open(action);
+        return;
+      }
+      if (action === "account") {
+        if (signedInAccount()) host.openSettings();
+        else open();
+        return;
+      }
+      if (action === "import-guest") {
+        importGuest();
+        return;
+      }
+      if (action === "confirm-import") {
+        const guest = JSON.parse(
+          localStorage.getItem("bulletin.workspace.v1") || "null",
+        );
+        if (
+          host.importState(importGuestWorkspace(host.getState(), guest)) !==
+          false
+        ) {
+          engine?.schedule(true);
+          document.querySelector("#modal").close();
+          host.onNotice("Guest project imported. Account sync is queued.");
+        }
+        return;
+      }
+      if (action === "retry") {
+        engine?.schedule(true);
+        return;
+      }
+      busy = true;
+      client ||= await firebaseClient();
+      const { sdk, auth } = client;
+      if (action === "google") {
+        await authorize(() =>
+          sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()),
+        );
+      }
+      if (action === "signout") {
+        await host.beforeSignOut?.();
+        await sdk.signOut(auth);
+        document.querySelector("#modal").close();
+      }
+      if (action === "verified") {
+        await sdk.reload(auth.currentUser);
+        await auth.currentUser.getIdToken(true);
+        await changed(auth.currentUser);
+      }
+      if (action === "resend") {
+        await sdk.sendEmailVerification(auth.currentUser, {
+          url: "https://context-haveitall.web.app/auth/verified",
+          handleCodeInApp: true,
+          android: { packageName: "com.tldr.workspace", installApp: false },
+        });
+        host.onNotice("Verification email sent.");
+      }
+      if (action === "reset") {
+        const email = document
+          .querySelector('#cloud-auth-form [name="email"]')
+          ?.value?.trim();
+        if (
+          !email ||
+          !document
+            .querySelector('#cloud-auth-form [name="email"]')
+            .checkValidity()
+        ) {
+          host.onNotice("Enter your email in the sign-in form first.");
+          return;
+        }
+        await sdk.sendPasswordResetEmail(auth, email);
+        host.onNotice(
+          "If this email has an account, a password reset email has been sent.",
+        );
+      }
+    } catch (error) {
+      report(error);
+    } finally {
+      busy = false;
+    }
+  }
+  /** Submits credentials without saving passwords to application state or logs. @param {SubmitEvent} event Account form. @returns {Promise<void>} Completion. */
+  async function submit(event) {
+    const form = event.target;
+    if (
+      !["cloud-auth-form", "cloud-factor-form", "cloud-username-form"].includes(
+        form.id,
+      )
+    )
+      return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (busy || !form.reportValidity()) return;
+    busy = true;
+    const data = new FormData(form);
+    form
+      .querySelectorAll('[type="password"]')
+      .forEach((field) => (field.value = ""));
+    try {
+      client ||= await firebaseClient();
+      const { sdk, auth } = client;
+      if (form.id === "cloud-username-form") {
+        await claimUsername(String(data.get("username")));
+        await changed(auth.currentUser);
+      } else if (form.id === "cloud-factor-form") {
+        if (!resolver) throw Error("Challenge expired.");
+        const assertion = sdk.TotpMultiFactorGenerator.assertionForSignIn(
+          String(data.get("factor")),
+          String(data.get("code")),
+        );
+        const result = await resolver.resolveSignIn(assertion);
+        resolver = null;
+        await changed(result.user);
+      } else if (form.dataset.mode === "signup") {
+        desiredUsername = String(data.get("username")).trim().toLowerCase();
+        const result = await sdk.createUserWithEmailAndPassword(
+          auth,
+          String(data.get("email")).trim(),
+          String(data.get("password")),
+        );
+        await sdk.sendEmailVerification(result.user, {
+          url: "https://context-haveitall.web.app/auth/verified",
+          handleCodeInApp: true,
+          android: { packageName: "com.tldr.workspace", installApp: false },
+        });
+        host.openDialog("Verify email", verifyView(result.user.email));
+      } else
+        await authorize(() =>
+          sdk.signInWithEmailAndPassword(
+            auth,
+            String(data.get("email")).trim(),
+            String(data.get("password")),
+          ),
+        );
+    } catch (error) {
+      report(error);
+    } finally {
+      data.delete("password");
+      data.delete("code");
+      busy = false;
+    }
+  }
+  /** Loads returning sessions and handles Firebase verification action codes in place. @returns {Promise<void>} Startup completion. */
+  async function start() {
+    paintStatus();
+    try {
+      client = await firebaseClient();
+      const params = new URLSearchParams(location.search);
+      if (params.get("mode") === "verifyEmail" && params.get("oobCode")) {
+        await client.sdk.applyActionCode(client.auth, params.get("oobCode"));
+        if (client.auth.currentUser)
+          await client.sdk.reload(client.auth.currentUser);
+        history.replaceState(null, "", location.pathname + location.hash);
+        host.onNotice("Email verified. You can sign in on this device.");
+      }
+      authOff = client.sdk.onIdTokenChanged(
+        client.auth,
+        (user) => void changed(user),
+      );
+    } catch {
+      status("error");
+    }
+  }
+  document.addEventListener("click", (event) => void click(event));
+  document.addEventListener("submit", (event) => void submit(event), true);
+  document.addEventListener(
+    "beforetoggle",
+    (event) => {
+      if (
+        event.target.id !== "modal" ||
+        event.newState !== "closed" ||
+        !event.target.querySelector(".cloud-auth")
+      )
+        return;
+      event.target
+        .querySelectorAll('input[type="password"],input[name="code"]')
+        .forEach((field) => {
+          field.value = "";
+          field.defaultValue = "";
+        });
+      resolver = null;
+    },
+    true,
+  );
+  window.addEventListener("storage", (event) => {
+    if (event.key === workspaceStorageKey() && currentUid)
+      engine?.schedule(true);
+  });
+  return {
+    start,
+    /** Queues only changed account data and preserves a truthful pending status. */
+    localSaved() {
+      if (
+        engine &&
+        !sameData(
+          toNative(host.getState()),
+          host.getState()._cloud?.baseline?.document,
+        )
+      ) {
+        status("pending");
+        engine.schedule();
+      } else paintStatus();
+      const name = host.getState().profile?.displayName;
+      if (name !== lastName) {
+        lastName = name;
+        void chat?.syncIdentity().catch(() => {});
+      }
+    },
+    /** Maintains listeners for the currently visible conversation. */
+    routeChanged() {
+      void chat?.route();
+    },
+    open,
+    paintStatus,
+    /** Publishes the canonical Android-compatible account thumbnail. @param {string|null} photo Cropped JPEG data URL. @returns {Promise<void>} Acknowledged write. */
+    async savePhoto(photo) {
+      if (!client || !currentUid) return;
+      await client.sdk.setDoc(
+        client.sdk.doc(
+          client.db,
+          "contextAccounts",
+          currentUid,
+          "profile",
+          "photo",
+        ),
+        {
+          photo: photo ? photo.replace(/^data:image\/jpeg;base64,/, "") : null,
+          updatedAt: client.sdk.serverTimestamp(),
+        },
+      );
+      await chat?.syncIdentity();
+    },
+    /** Invalidates account callbacks and releases every owned subscription. */
+    stop() {
+      generation++;
+      disconnect();
+      authOff?.();
+    },
+  };
+}

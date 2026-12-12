@@ -1,0 +1,7 @@
+PASS real sign-in and initial Android workspace restore
+PASS web-to-web and Android-protocol bidirectional updates
+PASS offline retry
+PASS real group message delivery
+PASS Android-compatible DMs across accounts/devices and real peer read receipts
+PASS real authenticator MFA and encrypted vault cross-device unlock
+PASS real Firebase email login, two isolated devices, Android GZIP read/write compatibility, realtime bidirectional note/task updates, offline retry, real group chat/unsend, account isolation and guest restoration

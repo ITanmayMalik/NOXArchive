@@ -1,5 +1,7 @@
 package com.tldr.workspace.feature.chat.ui
 
+import com.tldr.workspace.feature.account.ui.ProfileAvatar
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,13 +35,14 @@ private enum class SpaceDialog { Members, Invite, Direct, Join, Leave }
  * @param project Local project when the account owns the space.
  * @param openThread Opens a group or private conversation.
  * @param openJoined Opens a newly joined shared chat.
+ * @param ownedIds Private projects already counted toward the account limit.
  * @param openWork Opens the work board protected by the project's membership.
  * @param showDrafts Opens private drafts saved by an earlier version.
  * @param back Returns from a shared chat after leaving it.
  */
 @Composable
 internal fun ChatSpacePage(
-    repository: ChatRepository, identity: ChatIdentity, spaceId: String, project: Project?,
+    repository: ChatRepository, identity: ChatIdentity, spaceId: String, project: Project?, ownedIds: List<String>,
     openThread: (String?, String) -> Unit, openJoined: (String) -> Unit,
     showDrafts: (() -> Unit)?, openWork: () -> Unit, back: () -> Unit,
 ) {
@@ -79,7 +82,7 @@ internal fun ChatSpacePage(
         }
     }
     if (dialog == SpaceDialog.Join) JoinChatDialog({ dialog = null }) { code ->
-        val joined = repository.join(identity, code)
+        val joined = repository.join(identity, code, ownedIds)
         dialog = null
         if (joined != spaceId) openJoined(joined)
     }
@@ -162,8 +165,8 @@ private fun JoinedChat(
                 Text("Choose a project member to start a private conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(directs, key = { it.id }) { thread ->
-                val name = people.getValue(thread.peer).name
-                EntryCard(name, "Direct message", AppIcon.Account) { openThread(thread.id, name) }
+                val peer = people.getValue(thread.peer)
+                ConversationRow(peer.name, "Direct message", false, !task.busy, photo = peer.photo) { openThread(thread.id, peer.name) }
             }
         }
     }
@@ -209,7 +212,7 @@ private fun DirectMemberDialog(peers: List<ChatMember>, task: ChatTask, dismiss:
             Column {
                 LazyColumn(Modifier.heightIn(max = 300.dp)) {
                     items(peers, key = { it.uid }) { peer ->
-                        TextButton(enabled = !task.busy, onClick = { open(peer) }) { Text(peer.name) }
+                        ConversationRow(peer.name, "Project teammate", false, !task.busy, photo = peer.photo) { open(peer) }
                     }
                 }
                 ChatTaskError(task)

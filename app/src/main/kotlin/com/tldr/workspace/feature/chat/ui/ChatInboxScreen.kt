@@ -1,5 +1,7 @@
 package com.tldr.workspace.feature.chat.ui
 
+import com.tldr.workspace.feature.account.ui.ProfileAvatar
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -13,10 +15,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tldr.workspace.core.design.AppIcon
+import com.tldr.workspace.core.design.ActionMenu
+import com.tldr.workspace.core.design.MenuAction
 import com.tldr.workspace.core.design.EmptyPanel
 import com.tldr.workspace.core.design.ItemAction
 import com.tldr.workspace.core.design.ItemActionsSheet
@@ -108,23 +114,33 @@ internal fun ChatInboxPage(
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 Modifier.widthIn(max = 760.dp).fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 item {
                     WorkspaceSearchField(query, "Search chats", Modifier.padding(horizontal = 16.dp))
                 }
                 item {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(if (directTab) "Your conversations" else "Your teams", Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            val count = if (directTab) activeDirects.size else activeGroups.size
+                            Text("$count active", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         if (directTab) {
-                            TextButton(onClick = { composing = true }, enabled = !task.busy) { Text("New message") }
+                            FilledTonalButton(onClick = { composing = true }, enabled = !task.busy) { Text("New message") }
                         } else {
-                            if (unenabledProjects.isNotEmpty()) {
-                                TextButton(onClick = { starting = true }, enabled = !task.busy) { Text("Start chat") }
+                            FilledTonalButton(onClick = { if (unenabledProjects.isNotEmpty()) starting = true else joining = true },
+                                enabled = !task.busy) {
+                                Text(if (unenabledProjects.isNotEmpty()) "Start chat" else "Join chat")
                             }
-                            TextButton(onClick = { joining = true }, enabled = !task.busy) { Text("Join chat") }
+                            if (unenabledProjects.isNotEmpty()) ActionMenu("More chat actions", !task.busy,
+                                listOf(MenuAction("Join chat") { joining = true }))
                         }
                     }
                     ChatTaskError(task)
@@ -150,7 +166,7 @@ internal fun ChatInboxPage(
                             ConversationRow(
                                 contact.name, contact.project, false, !task.busy,
                                 modifier = Modifier.animateItem(),
-                                lastMessageAt = contact.lastMessageAt, archived = true,
+                                lastMessageAt = contact.lastMessageAt, archived = true, photo = contact.photo,
                                 longPress = { menuTarget = InboxThreadTarget(contact.space, contact.direct, contact.name, true) },
                             ) {
                                 task.run("Could not open this conversation. Check your connection and try again.") { openDirect(contact) }
@@ -161,7 +177,7 @@ internal fun ChatInboxPage(
                         ConversationRow(
                             contact.name, contact.project, false, !task.busy,
                             modifier = Modifier.animateItem(),
-                            lastMessageAt = contact.lastMessageAt,
+                            lastMessageAt = contact.lastMessageAt, photo = contact.photo,
                             longPress = { menuTarget = InboxThreadTarget(contact.space, contact.direct, contact.name, false) },
                         ) {
                             task.run("Could not open this conversation. Check your connection and try again.") { openDirect(contact) }
@@ -248,6 +264,12 @@ internal fun ChatInboxPage(
     }
 }
 
+/**
+ * Expands archived conversations without mixing them with the active inbox.
+ * @param count Number of matching archived conversations.
+ * @param expanded Whether archived rows are visible.
+ * @param toggle Changes the archived section visibility.
+ */
 @Composable
 private fun ArchivedToggleRow(count: Int, expanded: Boolean, toggle: () -> Unit) {
     Surface(
@@ -274,6 +296,8 @@ private fun ArchivedToggleRow(count: Int, expanded: Boolean, toggle: () -> Unit)
  * @param subtitle Conversation context.
  * @param group Whether the conversation is a project group.
  * @param enabled Whether the row accepts input.
+ * @param modifier Additional list animation or layout behavior.
+ * @param photo Optional participant profile photo for direct messages.
  * @param lastMessageAt Optional latest activity timestamp.
  * @param archived Whether the conversation is currently in the archived section.
  * @param longPress Optional long-press callback for archive/delete actions.
@@ -283,7 +307,7 @@ private fun ArchivedToggleRow(count: Int, expanded: Boolean, toggle: () -> Unit)
 internal fun ConversationRow(
     title: String, subtitle: String, group: Boolean, enabled: Boolean,
     modifier: Modifier = Modifier,
-    lastMessageAt: Instant? = null, archived: Boolean = false,
+    lastMessageAt: Instant? = null, archived: Boolean = false, photo: String? = null,
     longPress: (() -> Unit)? = null, open: () -> Unit,
 ) {
     val clickModifier = if (longPress == null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = open)
@@ -291,34 +315,36 @@ internal fun ConversationRow(
         enabled = enabled, role = Role.Button, onClick = open, onLongClick = longPress, onLongClickLabel = "Chat options",
     )
     ListItem(
-        modifier = modifier.then(clickModifier),
+        modifier = modifier.padding(horizontal = 8.dp).then(clickModifier).heightIn(min = 84.dp),
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = if (lastMessageAt != null || archived) {
             {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     lastMessageAt?.let {
-                        Text(formatInboxTimestamp(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatInboxTimestamp(it), style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (archived) Text("Archived", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
         } else null,
         leadingContent = {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    if (group) TldrIcon(AppIcon.Drafts)
-                    else Text(title.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+            if (group) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { TldrIcon(AppIcon.Drafts) }
                 }
-            }
+            } else ProfileAvatar(title, photo, size = 48.dp)
         },
-    ) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+        maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
+/**
+ * Uses compact local time for today's activity and a readable date for older chats.
+ * @param instant Latest conversation activity.
+ * @return Locale-formatted time or date.
+ */
 private fun formatInboxTimestamp(instant: Instant): String {
     val zone = ZoneId.systemDefault()
     val date = instant.atZone(zone).toLocalDate()

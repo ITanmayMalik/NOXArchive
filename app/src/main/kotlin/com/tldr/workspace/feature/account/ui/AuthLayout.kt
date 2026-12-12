@@ -1,6 +1,5 @@
 package com.tldr.workspace.feature.account.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,15 +31,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import com.tldr.workspace.R
 import com.tldr.workspace.core.design.AppIcon
@@ -76,7 +73,7 @@ internal fun AuthLayout(
                 Modifier.widthIn(max = if (wide) 1024.dp else 488.dp).fillMaxWidth()
                     .verticalScroll(rememberScrollState()).heightIn(min = viewport)
                     .padding(horizontal = gutter, vertical = if (wide) 28.dp else 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (wide) 24.dp else 14.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(if (wide) 32.dp else 24.dp, Alignment.CenterVertically),
             ) {
                 AuthBrandBar(appName, dark, toggleTheme)
                 if (wide) {
@@ -94,7 +91,7 @@ internal fun AuthLayout(
 }
 
 /**
- * Shows Bulletin's wordmark and an accessible appearance control.
+ * Shows NOX Archive's wordmark and an accessible appearance control.
  * @param name Product name.
  * @param dark Whether the current palette is dark.
  * @param toggleTheme Changes to the other palette.
@@ -103,11 +100,15 @@ internal fun AuthLayout(
 private fun AuthBrandBar(name: String, dark: Boolean, toggleTheme: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(Color(0xFF273117)),
+        Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(Color(0xFF203E2C)),
             contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.bulletin_mark), contentDescription = null, Modifier.requiredSize(76.dp))
+            Image(painterResource(R.drawable.nox_mark), contentDescription = null, Modifier.requiredSize(54.dp))
         }
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.brand_parent), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         val label = if (dark) "Switch to light mode" else "Switch to dark mode"
         FilledTonalIconButton(toggleTheme, modifier = Modifier.semantics { contentDescription = label }) {
             TldrIcon(AppIcon.Appearance)
@@ -116,7 +117,7 @@ private fun AuthBrandBar(name: String, dark: Boolean, toggleTheme: () -> Unit) {
 }
 
 /**
- * Displays the current authentication step inside Bulletin's accent panel.
+ * Gives the sign-in step an editorial heading with a restrained brand accent.
  * @param heading Step title and instructions.
  * @param wide Whether to use the large layout beside the form.
  * @param modifier Position and width allocated by the layout.
@@ -124,26 +125,23 @@ private fun AuthBrandBar(name: String, dark: Boolean, toggleTheme: () -> Unit) {
 @Composable
 private fun AuthBanner(heading: AuthHeading, wide: Boolean, modifier: Modifier) {
     val palette = MaterialTheme.colorScheme
-    val ink = palette.onPrimaryContainer
-    Box(
-        modifier.heightIn(min = if (wide) 368.dp else 104.dp).clip(MaterialTheme.shapes.extraLarge)
-            .background(Brush.linearGradient(listOf(palette.primaryContainer, lerp(palette.primaryContainer, palette.surface, 0.28f)))),
-        contentAlignment = if (wide) Alignment.BottomStart else Alignment.CenterStart,
+    Column(
+        modifier.heightIn(min = if (wide) 368.dp else 104.dp)
+            .padding(horizontal = if (wide) 24.dp else 4.dp, vertical = if (wide) 32.dp else 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            val radius = size.minDimension * if (wide) 0.36f else 0.58f
-            val center = Offset(size.width * if (wide) 0.84f else 0.96f, size.height * if (wide) 0.18f else 0.2f)
-            drawCircle(ink.copy(alpha = 0.08f), radius, center)
-            for (scale in listOf(0.7f, 1f, 1.32f)) {
-                drawCircle(ink.copy(alpha = 0.14f), radius * scale, center, style = Stroke(width = 1.dp.toPx()))
+        if (wide) {
+            Surface(shape = MaterialTheme.shapes.small, color = palette.secondaryContainer) {
+                Text(stringResource(R.string.brand_tagline), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge, color = palette.onSecondaryContainer)
             }
-            drawCircle(ink.copy(alpha = 0.2f), 4.dp.toPx(), Offset(center.x - radius, center.y))
         }
-        Column(Modifier.fillMaxWidth().padding(if (wide) 32.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(heading.title, Modifier.headingLabel(), color = ink, fontWeight = FontWeight.Bold,
-                style = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium)
-            heading.detail?.let { Text(it, color = ink, style = MaterialTheme.typography.bodyMedium) }
-        }
+        Text(heading.title, Modifier.headingLabel(), color = palette.onSurface, fontWeight = FontWeight.Bold,
+            style = (if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge)
+                .copy(lineBreak = LineBreak.Heading))
+        heading.detail?.let { Text(it, color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge) }
+        if (wide) Text("Documents, work and conversations. One place to move forward.\n\nBy The NOX Projects.",
+            Modifier.padding(top = 16.dp), color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -158,11 +156,11 @@ private fun AuthBanner(heading: AuthHeading, wide: Boolean, modifier: Modifier) 
 private fun AuthFormSurface(
     busy: Boolean, compact: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = "Checking your account" })
-            Column(Modifier.fillMaxWidth().padding(if (compact) 14.dp else 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+            Column(Modifier.fillMaxWidth().padding(if (compact) 16.dp else 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
         }
     }
 }

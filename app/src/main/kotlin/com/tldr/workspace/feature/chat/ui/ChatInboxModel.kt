@@ -83,7 +83,8 @@ internal class ChatInboxModel(private val repository: ChatRepository, private va
      * Redeems the invitation using the current member identity.
      * @param identity Signed-in member redeeming the code.
      * @param code Project invitation code.
+     * @param ownedIds Private projects already counted toward the limit.
      * @return Shared project ID opened after joining.
      */
-    suspend fun join(identity: ChatIdentity, code: String): String = repository.join(identity, code)
+    suspend fun join(identity: ChatIdentity, code: String, ownedIds: List<String>): String = repository.join(identity, code, ownedIds)
 }

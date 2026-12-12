@@ -10,7 +10,7 @@ private val emailLinkPaths = setOf("/__/auth/links", "/__/auth/action")
 /**
  * Recognizes the return link after verification on a different device or browser.
  * @param link Incoming HTTPS URL.
- * @return Whether the link belongs to Bulletin's verification return page.
+ * @return Whether the link belongs to NOX Archive's verification return page.
  */
 internal fun isEmailVerificationReturnLink(link: String): Boolean = runCatching {
     val uri = URI(link)

@@ -9,6 +9,7 @@ internal data class WorkItem(
     val details: IssueDetails = IssueDetails(),
     val comments: List<IssueComment> = emptyList(),
     val storyPoints: Int? = null,
+    val calendar: String = "",
 )
 internal enum class WorkType { Task, Bug }
 

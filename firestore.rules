@@ -5,6 +5,50 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    match /billingAccounts/{uid} {
+      allow get: if owns(uid) && verifiedAccount();
+    }
+
+    /** Reads server-owned grants without exposing another account's billing record. */
+    function paidAccount(uid) {
+      let path = /databases/$(database)/documents/billingAccounts/$(uid);
+      return exists(path) && get(path).data.status in ['active', 'trialing']
+        && get(path).data.plan in ['premium', 'business', 'solo'];
+    }
+
+    /** Invitations require the sender's own team-capable plan. */
+    function canInvite(uid) {
+      return paidAccount(uid) && get(/databases/$(database)/documents/billingAccounts/$(uid)).data.plan in ['premium', 'business'];
+    }
+
+    /** Only a minimal capability flag is public to signed-in users; clients cannot grant access. */
+    match /contextMessagingAccess/{uid} {
+      allow get: if verifiedAccount();
+    }
+
+    /** Enforces an atomic three-slot membership ceiling for Free accounts across devices. */
+    function projectSlot(spaceId, uid) {
+      return paidAccount(uid)
+        || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/0)
+          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/0).data.spaceId == spaceId)
+        || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/1)
+          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/1).data.spaceId == spaceId)
+        || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/2)
+          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/2).data.spaceId == spaceId);
+    }
+
+    match /contextAccounts/{uid}/projectSlots/{slot} {
+      allow get: if owns(uid);
+      allow create, update: if owns(uid) && verifiedAccount() && slot in ['0','1','2']
+        && request.resource.data.keys().hasOnly(['spaceId'])
+        && request.resource.data.spaceId is string
+        && existsAfter(linkPath(request.resource.data.spaceId, uid))
+        && getAfter(linkPath(request.resource.data.spaceId, uid)).data.get('kind','project') == 'project'
+        && (resource == null || resource.data.spaceId == request.resource.data.spaceId
+          || !existsAfter(linkPath(resource.data.spaceId, uid)) || !projectOpen(resource.data.spaceId));
+      allow delete: if owns(uid) && (!existsAfter(linkPath(resource.data.spaceId, uid)) || !projectOpen(resource.data.spaceId));
+    }
+
     function validUsername(value) {
       return value is string && value.matches('[a-z0-9][a-z0-9_]{2,23}');
     }
@@ -19,6 +63,26 @@ service cloud.firestore {
 
     function identityPath(uid) {
       return /databases/$(database)/documents/contextAccounts/$(uid)/identity/username;
+    }
+
+    function photoPath(uid) {
+      return /databases/$(database)/documents/contextAccounts/$(uid)/profile/photo;
+    }
+
+    function validPhoto(photo) {
+      return photo == null || (photo is string && photo.size() <= 44000 && photo.matches('/9j/[A-Za-z0-9+/=]+'));
+    }
+
+    function matchesAccountPhoto(uid, photo) {
+      return validPhoto(photo) && (existsAfter(photoPath(uid))
+        ? getAfter(photoPath(uid)).data.photo == photo : photo == null);
+    }
+
+    match /contextAccounts/{uid}/profile/photo {
+      allow get: if owns(uid) && verifiedAccount();
+      allow create, update: if owns(uid) && verifiedAccount()
+        && request.resource.data.keys().hasOnly(['photo', 'updatedAt'])
+        && validPhoto(request.resource.data.photo) && request.resource.data.updatedAt == request.time;
     }
 
     match /contextAccounts/{uid}/identity/username {
@@ -104,7 +168,8 @@ service cloud.firestore {
     }
 
     function chatMember(spaceId) {
-      return request.auth != null && projectOpen(spaceId) && exists(memberPath(spaceId, request.auth.uid));
+      return request.auth != null && projectOpen(spaceId) && exists(memberPath(spaceId, request.auth.uid))
+        && (get(chatPath(spaceId)).data.get('kind', 'project') == 'project' || paidAccount(request.auth.uid));
     }
 
     match /contextProjectClosures/{spaceId} {
@@ -172,7 +237,7 @@ service cloud.firestore {
 
     function participant(spaceId, directId) {
       let participants = get(/databases/$(database)/documents/contextChatSpaces/$(spaceId)/direct/$(directId)).data.participants;
-      return chatMember(spaceId) && request.auth.uid in participants
+      return chatMember(spaceId) && paidAccount(participants[0]) && paidAccount(participants[1]) && request.auth.uid in participants
         && exists(memberPath(spaceId, participants[0])) && exists(memberPath(spaceId, participants[1]));
     }
 
@@ -185,13 +250,135 @@ service cloud.firestore {
           || (resource != null && fields.readAt == resource.data.get('readAt', null)));
     }
 
+    /** Returns a username invitation record path. */
+    function conversationRequestPath(id) {
+      return /databases/$(database)/documents/contextConversationRequests/$(id);
+    }
+
+    /** Returns the single accepted/pending connection pointer for a UID pair. */
+    function connectionPath(pairId) {
+      return /databases/$(database)/documents/contextDirectConnections/$(pairId);
+    }
+
+    /** Allows a participant to inspect its deterministic connection, including a missing record. */
+    function pairParticipant(pairId) {
+      return verifiedAccount() && request.auth.uid.matches('[A-Za-z0-9_-]{1,128}')
+        && (pairId.matches(request.auth.uid + '~[A-Za-z0-9_-]{1,128}')
+          || pairId.matches('[A-Za-z0-9_-]{1,128}~' + request.auth.uid));
+    }
+
+    /** Binds immutable username invitations to registered identities and an exact future/existing conversation. */
+    function conversationRequestShape(data, id) {
+      return data.keys().hasOnly(['fromUid', 'toUid', 'fromUsername', 'toUsername', 'kind', 'spaceId', 'title',
+          'pairId', 'createdAt', 'expiresAt', 'status', 'respondedAt'])
+        && owns(data.fromUid) && paidAccount(data.fromUid) && paidAccount(data.toUid) && data.fromUid != data.toUid
+        && data.toUid is string && data.toUid.matches('[A-Za-z0-9_-]{1,128}')
+        && validUsername(data.fromUsername) && validUsername(data.toUsername)
+        && get(identityPath(data.fromUid)).data.username == data.fromUsername
+        && get(usernamePath(data.toUsername)).data.ownerUid == data.toUid
+        && data.createdAt == request.time && data.respondedAt == null && data.status == 'pending'
+        && data.expiresAt is timestamp && data.expiresAt > request.time
+        && data.expiresAt <= request.time + duration.value(7, 'd')
+        && ((data.kind == 'direct' && data.title == 'Direct message'
+            && data.pairId in [data.fromUid + '~' + data.toUid, data.toUid + '~' + data.fromUid]
+            && data.spaceId == data.fromUid + '_dm-' + data.pairId
+            && getAfter(connectionPath(data.pairId)).data.requestId == id
+            && getAfter(connectionPath(data.pairId)).data.spaceId == '')
+          || (data.kind == 'group' && canInvite(data.fromUid) && data.pairId == '' && chatOwner(data.spaceId)
+            && get(chatPath(data.spaceId)).data.get('kind', 'project') == 'group'
+            && data.title == get(chatPath(data.spaceId)).data.title
+            && !exists(memberPath(data.spaceId, data.toUid))));
+    }
+
+    /** Authorizes only the atomic pending-to-accepted DM transition, never replay or rejoining. */
+    function directAcceptance(spaceId) {
+      let space = getAfter(chatPath(spaceId)).data;
+      let before = get(conversationRequestPath(space.get('requestId', '__none__'))).data;
+      let after = getAfter(conversationRequestPath(space.get('requestId', '__none__'))).data;
+      return verifiedAccount() && paidAccount(before.fromUid) && paidAccount(before.toUid) && space.kind == 'direct' && before.kind == 'direct'
+        && before.status == 'pending' && after.status == 'accepted' && owns(before.toUid)
+        && before.spaceId == spaceId && before.expiresAt > request.time
+        && space.ownerUid == before.fromUid && space.title == 'Direct message'
+        && getAfter(connectionPath(before.pairId)).data.spaceId == spaceId
+        && getAfter(connectionPath(before.pairId)).data.requestId == space.requestId;
+    }
+
+    /** Validates either participant's initial member record during receiver-approved DM creation. */
+    function acceptedDirectMember(spaceId, uid) {
+      let invitation = getAfter(conversationRequestPath(getAfter(chatPath(spaceId)).data.get('requestId', '__none__'))).data;
+      let fields = request.resource.data;
+      return directAcceptance(spaceId) && uid in [invitation.fromUid, invitation.toUid]
+        && fields.keys().hasOnly(['name', 'owner', 'inviteCode', 'joinedAt', 'photo'])
+        && fields.name == (uid == invitation.fromUid ? invitation.fromUsername : invitation.toUsername)
+        && fields.owner == (uid == invitation.fromUid) && fields.inviteCode == getAfter(chatPath(spaceId)).data.requestId
+        && fields.joinedAt == request.time && fields.photo == null;
+    }
+
+    /** Validates the invited account's single-use consent to enter a standalone group. */
+    function acceptedGroupMember(spaceId, uid) {
+      let fields = request.resource.data;
+      let before = get(conversationRequestPath(fields.inviteCode)).data;
+      let after = getAfter(conversationRequestPath(fields.inviteCode)).data;
+      return verifiedAccount() && paidAccount(uid) && canInvite(before.fromUid) && owns(uid) && before.kind == 'group' && before.status == 'pending'
+        && before.toUid == uid && before.spaceId == spaceId && before.expiresAt > request.time
+        && after.status == 'accepted' && chatOwnerFor(spaceId, before.fromUid)
+        && fields.keys().hasOnly(['name', 'owner', 'inviteCode', 'joinedAt', 'photo'])
+        && fields.name == before.toUsername && fields.owner == false
+        && fields.joinedAt == request.time && fields.photo == null;
+    }
+
+    /** Resolves the existing owner without requiring the accepting account to already be a member. */
+    function chatOwnerFor(spaceId, uid) {
+      return projectOpen(spaceId) && get(chatPath(spaceId)).data.ownerUid == uid;
+    }
+
+    match /contextDirectConnections/{pairId} {
+      allow get: if pairParticipant(pairId);
+      allow create, update: if pairParticipant(pairId)
+        && request.resource.data.keys().hasOnly(['participants', 'requestId', 'spaceId'])
+        && request.resource.data.participants is list && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && paidAccount(request.resource.data.participants[0]) && paidAccount(request.resource.data.participants[1])
+          && request.resource.data.participants[0] != request.resource.data.participants[1]
+        && pairId == request.resource.data.participants[0] + '~' + request.resource.data.participants[1]
+        && (resource == null || (resource.data.spaceId == ''
+          && request.resource.data.participants == resource.data.participants))
+        && revision(request.resource.data.requestId)
+        && ((request.resource.data.spaceId == ''
+            && getAfter(conversationRequestPath(request.resource.data.requestId)).data.fromUid == request.auth.uid
+            && getAfter(conversationRequestPath(request.resource.data.requestId)).data.pairId == pairId
+            && getAfter(conversationRequestPath(request.resource.data.requestId)).data.status == 'pending')
+          || (resource != null && request.resource.data.requestId == resource.data.requestId
+            && directAcceptance(request.resource.data.spaceId)));
+    }
+
+    match /contextConversationRequests/{requestId} {
+      allow get: if verifiedAccount() && (resource == null
+        || request.auth.uid in [resource.data.fromUid, resource.data.toUid]);
+      allow list: if verifiedAccount() && request.query.limit <= 100
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if verifiedAccount() && revision(requestId) && conversationRequestShape(request.resource.data, requestId);
+      allow update: if verifiedAccount() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+        && request.resource.data.respondedAt == request.time
+        && ((owns(resource.data.fromUid) && request.resource.data.status == 'cancelled')
+          || (owns(resource.data.toUid) && request.resource.data.status == 'declined')
+          || (owns(resource.data.toUid) && resource.data.expiresAt > request.time
+            && request.resource.data.status == 'accepted'
+            && getAfter(memberPath(resource.data.spaceId, request.auth.uid)).data.inviteCode == requestId
+            && existsAfter(linkPath(resource.data.spaceId, request.auth.uid))));
+    }
+
     match /contextAccounts/{uid}/chatLinks/{spaceId} {
       allow get: if owns(uid);
       allow list: if owns(uid) && request.query.limit <= 100;
-      allow create: if owns(uid) && !existsAfter(closurePath(spaceId))
-        && request.resource.data.keys().hasOnly(['title', 'owner', 'joinedAt'])
+      allow create: if (owns(uid) || directAcceptance(spaceId)) && !existsAfter(closurePath(spaceId))
+        && request.resource.data.keys().hasOnly(['title', 'owner', 'joinedAt', 'kind'])
         && request.resource.data.title == getAfter(chatPath(spaceId)).data.title
         && request.resource.data.owner == getAfter(memberPath(spaceId, uid)).data.owner
+        && request.resource.data.get('kind', 'project') == getAfter(chatPath(spaceId)).data.get('kind', 'project')
+        && (request.resource.data.get('kind','project') != 'project' || projectSlot(spaceId,uid))
+        && (owns(uid) || uid in getAfter(connectionPath(getAfter(conversationRequestPath(getAfter(chatPath(spaceId)).data.requestId)).data.pairId)).data.participants)
         && request.resource.data.joinedAt == request.time;
       allow delete: if resource.data.owner == false && (owns(uid) || chatOwner(spaceId))
         && !existsAfter(memberPath(spaceId, uid));
@@ -221,26 +408,40 @@ service cloud.firestore {
     match /contextChatSpaces/{spaceId} {
       allow get: if chatMember(spaceId);
       allow create: if ownsSpaceId(spaceId) && !existsAfter(closurePath(spaceId))
-        && request.resource.data.keys().hasOnly(['title', 'ownerUid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['title', 'ownerUid', 'createdAt', 'kind'])
+        && ((request.resource.data.get('kind', 'project') == 'project'
+          && !spaceId.matches(request.auth.uid + '_(dm-|group-).*'))
+          || (request.resource.data.get('kind', 'project') == 'group' && canInvite(request.auth.uid)
+            && spaceId.matches(request.auth.uid + '_group-[a-f0-9-]{36}')))
         && owns(request.resource.data.ownerUid) && sizedText(request.resource.data.title, 120)
         && request.resource.data.createdAt == request.time
         && getAfter(memberPath(spaceId, request.auth.uid)).data.owner == true
         && existsAfter(linkPath(spaceId, request.auth.uid));
+      allow create: if request.resource.data.keys().hasOnly(['title', 'ownerUid', 'createdAt', 'kind', 'requestId'])
+        && request.resource.data.kind == 'direct' && request.resource.data.createdAt == request.time
+        && directAcceptance(spaceId)
+        && existsAfter(memberPath(spaceId, request.resource.data.ownerUid))
+        && existsAfter(memberPath(spaceId, request.auth.uid));
       allow update: if chatMember(spaceId) && threadActivityUpdate();
 
       match /members/{uid} {
         allow get: if chatMember(spaceId);
         allow list: if chatMember(spaceId) && request.query.limit <= 100;
         allow create: if owns(uid) && !existsAfter(closurePath(spaceId))
-          && request.resource.data.keys().hasOnly(['name', 'owner', 'inviteCode', 'joinedAt'])
+          && request.resource.data.keys().hasOnly(['name', 'owner', 'inviteCode', 'joinedAt', 'photo'])
+          && (!('photo' in request.resource.data) || matchesAccountPhoto(uid, request.resource.data.photo))
           && sizedText(request.resource.data.name, 120) && request.resource.data.joinedAt == request.time
           && existsAfter(linkPath(spaceId, uid))
           && ((request.resource.data.owner == true && request.resource.data.inviteCode == null
               && getAfter(chatPath(spaceId)).data.ownerUid == uid)
             || (request.resource.data.owner == false && revision(request.resource.data.inviteCode)
               && redeemedFor(spaceId, uid, request.resource.data.inviteCode)));
+        allow create: if !existsAfter(closurePath(spaceId)) && existsAfter(linkPath(spaceId, uid))
+          && (acceptedDirectMember(spaceId, uid) || acceptedGroupMember(spaceId, uid));
         allow update: if chatMember(spaceId) && owns(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photo'])
+            || matchesAccountPhoto(uid, request.resource.data.get('photo', null)))
           && sizedText(request.resource.data.name, 120);
         allow delete: if resource.data.owner == false && (owns(uid) || chatOwner(spaceId))
           && !existsAfter(linkPath(spaceId, uid));
@@ -365,17 +566,18 @@ service cloud.firestore {
       }
 
       match /direct/{directId} {
-        allow get: if chatMember(spaceId) && (resource == null || request.auth.uid in resource.data.participants);
-        allow list: if chatMember(spaceId) && request.query.limit <= 100
+        allow get: if chatMember(spaceId) && paidAccount(request.auth.uid) && (resource == null || request.auth.uid in resource.data.participants);
+        allow list: if chatMember(spaceId) && paidAccount(request.auth.uid) && request.query.limit <= 100
           && request.auth.uid in resource.data.participants;
-        allow create: if chatMember(spaceId)
+        allow create: if (chatMember(spaceId) || directAcceptance(spaceId))
           && request.resource.data.keys().hasOnly(['participants', 'createdAt'])
           && request.resource.data.participants is list && request.resource.data.participants.size() == 2
           && request.auth.uid in request.resource.data.participants
+          && paidAccount(request.resource.data.participants[0]) && paidAccount(request.resource.data.participants[1])
           && request.resource.data.participants[0] != request.resource.data.participants[1]
           && directId == request.resource.data.participants[0] + '~' + request.resource.data.participants[1]
-          && exists(memberPath(spaceId, request.resource.data.participants[0]))
-          && exists(memberPath(spaceId, request.resource.data.participants[1]))
+          && existsAfter(memberPath(spaceId, request.resource.data.participants[0]))
+          && existsAfter(memberPath(spaceId, request.resource.data.participants[1]))
           && request.resource.data.createdAt == request.time;
         allow update: if participant(spaceId, directId) && threadActivityUpdate();
 
@@ -398,7 +600,7 @@ service cloud.firestore {
     match /contextChatInvites/{code} {
       allow get: if projectOpen(resource.data.spaceId)
         && (invitedEmail(resource.data.email) || chatOwner(resource.data.spaceId));
-      allow create: if revision(code) && chatOwner(request.resource.data.spaceId)
+      allow create: if revision(code) && canInvite(request.auth.uid) && chatOwner(request.resource.data.spaceId)
         && request.resource.data.keys().hasOnly(['spaceId', 'title', 'email', 'expiresAt', 'usedBy'])
         && request.resource.data.title == get(chatPath(request.resource.data.spaceId)).data.title
         && sizedText(request.resource.data.email, 254)

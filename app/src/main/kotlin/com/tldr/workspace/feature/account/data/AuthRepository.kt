@@ -42,7 +42,7 @@ internal enum class WorkspaceAccess { Ready, VerifyEmail, EnrollAuthenticator, U
 
 /**
  * Evaluates which entry steps an authenticated Firebase identity still needs.
- * @return Whether Bulletin can open the local workspace.
+ * @return Whether NOX Archive can open the local workspace.
  */
 internal fun AuthAccount.workspaceAccess(): WorkspaceAccess = when {
     passwordAccount && !verified -> WorkspaceAccess.VerifyEmail
@@ -341,7 +341,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
 }
 
 /**
- * Reads Firebase provider and enrollment metadata used by Bulletin's account gate.
+ * Reads Firebase provider and enrollment metadata used by NOX Archive's account gate.
  * @return Identity and prerequisites without credentials.
  */
 private fun FirebaseUser.account(): AuthAccount = AuthAccount(

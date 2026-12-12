@@ -1,0 +1,124 @@
+/* Shared glass materials: translucent chrome, dense content layers and tactile controls. */
+:root {
+  --material-face: linear-gradient(155deg, color-mix(in srgb, var(--surface) 97%, white), color-mix(in srgb, var(--surface) 94%, var(--wash)));
+  --material-control: linear-gradient(160deg, color-mix(in srgb, var(--surface) 98%, white), color-mix(in srgb, var(--surface) 88%, var(--wash)));
+  --material-chrome: linear-gradient(135deg, rgb(255 255 255 / 89%), rgb(247 249 244 / 78%));
+  --material-rim: inset 0 1px 0 rgb(255 255 255 / 92%), inset 1px 0 0 rgb(255 255 255 / 48%), inset 0 -1px 0 rgb(55 70 42 / 7%);
+  --material-selection: linear-gradient(140deg, color-mix(in srgb, var(--accent-soft) 93%, var(--surface)), var(--accent-soft));
+  --material-accent: linear-gradient(165deg, color-mix(in srgb, var(--accent) 94%, white), var(--accent));
+}
+:root[data-theme="dark"] {
+  /* Deep green-black page, quiet cards, Sage text: flat brand colours instead of neutral grey gradients. */
+  --material-face: var(--surface);
+  --material-control: #212622;
+  --material-chrome: #161a17;
+  --material-rim: inset 0 1px 0 rgb(182 216 168 / 10%), inset 1px 0 0 rgb(182 216 168 / 5%), inset 0 -1px 0 rgb(0 0 0 / 20%);
+  --material-selection: var(--accent-soft);
+  --material-accent: var(--accent);
+}
+/* Cards use optically dense material rather than one expensive blur per item. */
+:root body[data-view] :is(.panel,.project-card,.project-workspace-panel,.insights-stat,.insights-chart-card,.project-planning-group,.jira-table-wrap,.project-document-list,.summary-strip,.jira-issue-card,.plan-card,.plan-gate,.plan-usage,.app-download-card,.account-storage-note,.surface-setting,.document-library-list,.note-comments,.social-match) {
+  background: var(--material-face);
+  box-shadow: var(--material-rim), var(--elevation-1);
+}
+:root body[data-view] :is(.topbar,.sidebar,.mobile-nav,.chat-directory,.thread-header,.account-tabs,.doc-toolbar,.composer,.work-bulk-actions,.header-center) {
+  background: var(--material-chrome);
+  box-shadow: var(--material-rim), var(--elevation-1);
+}
+:root body[data-view] :is(.button.secondary,.icon-button,.doc-comments-button,.plan-shortcut,.doc-toolbar-select,.project-team-button,.global-search,.search-field,.profile) {
+  background: var(--material-control);
+  box-shadow: var(--material-rim), var(--control-shadow);
+}
+:root body[data-view] :is(.button.primary,.doc-save-button,.send-button) {
+  background: var(--material-accent);
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), inset 0 -1px 0 rgb(0 0 0 / 15%), 0 3px 9px rgb(40 60 22 / 17%);
+}
+/* Composite fields retain a single boundary and focus ring. */
+:root body[data-view] .search-field input,
+:root body[data-view] .composer textarea {
+  background: transparent;
+  box-shadow: none;
+}
+:root body[data-view] :is(.chat-tabs,.center-tabs,.jira-view-tabs,.billing-switch) {
+  background: color-mix(in srgb, var(--wash) 84%, var(--surface));
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 7%);
+}
+:root body[data-view] :is(.chat-tabs button.selected,.center-tabs button[aria-selected="true"],.account-theme-card:has(input:checked)) {
+  background: var(--material-control);
+  box-shadow: var(--material-rim), var(--elevation-1);
+}
+:root body[data-view] :is(#main-nav a[aria-current="page"],.mobile-nav a[aria-current="page"],.account-tabs [aria-selected="true"],.conversation.selected) {
+  background: var(--material-selection);
+  box-shadow: var(--material-rim), 0 2px 6px rgb(35 55 20 / 6%);
+}
+:root body[data-view] :is(#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.doc-more-panel,.message-options,.reaction-picker) {
+  background: var(--material-face);
+  box-shadow: var(--material-rim), var(--elevation-3);
+}
+/* Sidebar contains the viewport-fixed brand; keep its material dense to preserve that positioning. */
+:root body[data-view] .sidebar { background: var(--material-face); }
+/* Paper and long reading surfaces stay opaque; formatting chrome carries the material. */
+:root body[data-view] .doc-paper { background: var(--doc-page, var(--surface)); }
+@supports (backdrop-filter: blur(20px)) {
+  :root:not([data-material="solid"]) body[data-view] :is(.topbar,.mobile-nav,.chat-directory,.thread-header,.account-tabs,.doc-toolbar,.composer,.work-bulk-actions,.header-center) {
+    backdrop-filter: blur(20px) saturate(135%);
+  }
+  :root:not([data-material="solid"]) body[data-view] :is(#modal,.doc-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker) {
+    background: var(--material-chrome);
+    backdrop-filter: blur(24px) saturate(135%);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-material="solid"]) body[data-view] :is(.button.secondary,.icon-button,.doc-comments-button,.plan-shortcut,.project-team-button):hover:not(:disabled) {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--surface) 90%, var(--accent-soft)), var(--surface));
+    box-shadow: var(--material-rim), var(--elevation-1);
+  }
+}
+/* Explicit and system accessibility preferences flatten every new material consistently. */
+:root[data-material="solid"] {
+  --material-face: var(--surface);
+  --material-control: var(--surface);
+  --material-chrome: var(--surface);
+  --material-accent: var(--accent);
+  --material-selection: var(--accent-soft);
+  --material-rim: inset 0 0 0 transparent;
+}
+:root[data-material="solid"] body[data-view] :is(.topbar,.sidebar,.mobile-nav,.chat-directory,.thread-header,.account-tabs,.doc-toolbar,.composer,.work-bulk-actions,.header-center,#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker) {
+  backdrop-filter: none;
+}
+@supports not (backdrop-filter: blur(20px)) {
+  :root, :root[data-theme] { --material-chrome: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, :root[data-theme] {
+    --material-face: var(--surface);
+    --material-control: var(--surface);
+    --material-chrome: var(--surface);
+    --material-accent: var(--accent);
+    --material-selection: var(--accent-soft);
+    --material-rim: inset 0 0 0 transparent;
+  }
+  :root body[data-view] :is(.topbar,.sidebar,.mobile-nav,.chat-directory,.thread-header,.account-tabs,.doc-toolbar,.composer,.work-bulk-actions,.header-center,#modal,.doc-dialog,.profile-crop-dialog,.workspace-shortcut-popover,.doc-menu-panel,.message-options,.reaction-picker) {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  :root, :root[data-theme] {
+    --material-face: Canvas;
+    --material-control: ButtonFace;
+    --material-chrome: Canvas;
+    --material-accent: ButtonFace;
+    --material-rim: none;
+  }
+  :root body[data-view] :is(.panel,.project-card,.insights-chart-card,.plan-card,.summary-strip,.button,.icon-button,.doc-save-button,.send-button,.search-field,.global-search,.profile,.social-match) {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
+@media print {
+  :root, :root[data-theme] { --material-face: white; --material-control: white; --material-chrome: white; --material-rim: none; }
+}

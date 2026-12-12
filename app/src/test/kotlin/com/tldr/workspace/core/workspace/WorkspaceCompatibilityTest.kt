@@ -22,6 +22,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WorkspaceCompatibilityTest {
+    /** Renames a project in place and rejects empty or oversized titles. */
+    @Test
+    fun renamesProjects() {
+        val projects = JSONArray()
+        val workspace = Transaction(projects)
+        val projectId = workspace.createProject("Old")
+        workspace.renameProject(projectId, "  New name ")
+        assertEquals("New name", projects.getJSONObject(0).getString("name"))
+        assertThrows(IllegalArgumentException::class.java) { workspace.renameProject(projectId, "   ") }
+        assertThrows(IllegalArgumentException::class.java) { workspace.renameProject(projectId, "x".repeat(81)) }
+    }
+
     /** Keeps original attribution through edits and attributes imported notes to the importer. */
     @Test
     fun preservesNoteCreator() {

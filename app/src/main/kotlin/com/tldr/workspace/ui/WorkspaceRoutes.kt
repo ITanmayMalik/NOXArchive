@@ -18,13 +18,13 @@ import kotlinx.serialization.Serializable
 @Serializable internal data class ChatThreadRoute(val space: String, val direct: String?, val title: String) : NavKey
 @Serializable internal data class BugRoute(val project: String) : NavKey
 @Serializable internal enum class ProjectTab(val title: String, val icon: AppIcon) {
-    Notes("Notes", AppIcon.Notes), Work("Work", AppIcon.Work),
+    Notes("Notes", AppIcon.Notes), Work("Work", AppIcon.Work), Calendar("Calendar", AppIcon.Activity),
     Drafts("Chat", AppIcon.Drafts), Vault("Vault", AppIcon.Vault),
 }
 
 @kotlinx.serialization.Serializable
 internal enum class HubTab(val label: String, val icon: AppIcon) {
-    Home("Home", AppIcon.Home), Projects("Projects", AppIcon.Projects), Work("All Works", AppIcon.Work),
+    Home("Home", AppIcon.Home), Projects("Projects", AppIcon.Projects), Docs("Docs", AppIcon.Notes), Work("All Works", AppIcon.Work),
     Insights("Insights", AppIcon.Insights), @kotlinx.serialization.SerialName("Activity") Chats("Chats", AppIcon.Drafts),
 }
 

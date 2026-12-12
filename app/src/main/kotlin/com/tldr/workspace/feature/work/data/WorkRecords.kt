@@ -17,7 +17,7 @@ internal fun JSONObject.readTasks(): List<WorkItem> = items("tasks").objects().m
         record.readWorkStatus(),
         record.value("sprint").ifEmpty { null },
         record.optJSONObject("attachment")?.let { file -> BugAttachment(file.value("id"), file.value("name"), file.value("mime")) },
-        record.optInt("issueNumber", index + 1), record.readIssueDetails(), record.readIssueComments(), storyPoints(record.opt(STORY_POINTS)))
+        record.optInt("issueNumber", index + 1), record.readIssueDetails(), record.readIssueComments(), storyPoints(record.opt(STORY_POINTS)), record.optJSONObject("calendar")?.toString().orEmpty())
 }
 
 /**

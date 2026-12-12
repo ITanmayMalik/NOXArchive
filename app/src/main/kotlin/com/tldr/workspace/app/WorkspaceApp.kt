@@ -1,5 +1,8 @@
 package com.tldr.workspace.app
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import android.net.Uri
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -28,8 +31,10 @@ import com.tldr.workspace.core.design.ItemActionsSheet
 import com.tldr.workspace.core.design.MissingPage
 import com.tldr.workspace.core.design.WorkspaceBar
 import com.tldr.workspace.core.design.WorkspaceFeedbackHost
+import com.tldr.workspace.core.design.showUndoFeedback
 import com.tldr.workspace.core.design.workspacePopTransition
 import com.tldr.workspace.core.design.workspacePushTransition
+import com.tldr.workspace.core.design.workspaceTabTransition
 import com.tldr.workspace.core.preferences.ThemeMode
 import com.tldr.workspace.core.workspace.Workspace
 import com.tldr.workspace.feature.account.data.AuthAccount
@@ -62,6 +67,7 @@ import com.tldr.workspace.feature.projects.data.openDemo
 import com.tldr.workspace.feature.projects.ui.ChooseDestination
 import com.tldr.workspace.feature.projects.ui.ProjectSwitcher
 import com.tldr.workspace.feature.projects.ui.ProjectDeletionDialog
+import com.tldr.workspace.feature.projects.ui.ProjectRenameDialog
 import com.tldr.workspace.feature.projects.ui.ProjectsPage
 import com.tldr.workspace.feature.vault.data.VaultStore
 import com.tldr.workspace.feature.vault.ui.VaultPage
@@ -123,6 +129,7 @@ internal fun WorkspaceApp(
     inviteCode: String?, consumeInvite: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val visibleProjects = state.projects.filterNot { it.kind == "personal-documents" }
     val noteAuthor by model.noteAuthor.collectAsStateWithLifecycle(initialValue = "")
     val writer = account.writerName(noteAuthor, username)
     val chatIdentity = ChatIdentity(account.uid, writer)
@@ -140,6 +147,7 @@ internal fun WorkspaceApp(
     var recentProjects by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var showSwitcher by rememberSaveable { mutableStateOf(false) }
     var deletingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renamingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var projectMenuId by rememberSaveable { mutableStateOf<String?>(null) }
     var invitingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var accountSecurity by remember { mutableStateOf(false) }
@@ -157,21 +165,31 @@ internal fun WorkspaceApp(
     }
     var importProject by rememberSaveable { mutableStateOf<String?>(null) }
     var importAuthor by rememberSaveable { mutableStateOf("") }
+    var importSources by rememberSaveable { mutableStateOf(false) }
+    var importUris by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files: List<Uri> ->
-        importProject?.let { if (files.isNotEmpty()) model.import(it, files, addedBy = importAuthor.ifBlank { writer }) }
-        importProject = null
-        importAuthor = ""
+        if (files.isNotEmpty()) importUris = files.map(Uri::toString)
+        else { importProject = null; importAuthor = "" }
     }
     val snackbar = remember { SnackbarHostState() }
+    val undoTimeout = androidx.compose.ui.platform.LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(3000L, containsIcons = true, containsText = true, containsControls = true) ?: 3000L
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); model.clearMessage() }
     }
     LaunchedEffect(state.undo?.key) {
         val undo = state.undo ?: return@LaunchedEffect
-        val result = snackbar.showSnackbar(undo.message, actionLabel = "Undo", withDismissAction = true,
-            duration = SnackbarDuration.Long)
+        val result = snackbar.showUndoFeedback(undo.message, undoTimeout)
         if (result == SnackbarResult.ActionPerformed) model.undoWork(undo.key)
         else model.dismissUndo(undo.key)
+    }
+    LaunchedEffect(state.importUndo?.key, state.report) {
+        val batch = state.importUndo?.takeIf { state.report == null } ?: return@LaunchedEffect
+        val imported = listOfNotNull(
+            batch.notes.size.takeIf { it > 0 }?.let { "$it documents" },
+            batch.tasks.size.takeIf { it > 0 }?.let { "$it tasks" },
+        ).joinToString(" and ")
+        val result = snackbar.showUndoFeedback("Imported $imported.", undoTimeout)
+        if (result == SnackbarResult.ActionPerformed) model.undoImportBatch(batch.key) else model.dismissImportUndo(batch.key)
     }
     val actions = AppActions(
         open = { navigation.open(it) },
@@ -184,14 +202,23 @@ internal fun WorkspaceApp(
         },
         openNoteAfterEdit = { projectId, noteId ->
             if (navigation.route is EditorRoute) navigation.back()
-            navigation.open(NoteRoute(projectId, noteId), HubTab.Projects)
+            navigation.open(NoteRoute(projectId, noteId))
         },
         importFiles = { id ->
             importProject = id
             importAuthor = writer
-            picker.launch(arrayOf("text/plain", "text/markdown", "text/x-markdown", "text/html", NoteImport.DOCX))
+            importSources = true
         },
         share = share,
+    )
+    if (importSources) com.tldr.workspace.feature.notes.ui.ImportSourceSheet(
+        dismiss = { importSources = false; importProject = null },
+        pick = { importSources = false; picker.launch(arrayOf("text/plain", "text/markdown", "text/x-markdown", "text/html", "text/csv", "text/comma-separated-values", NoteImport.DOCX)) },
+    )
+    if (importUris.isNotEmpty()) com.tldr.workspace.feature.notes.ui.ImportReviewSheet(
+        files = importUris.map(Uri::parse), projects = visibleProjects, initialDestination = importProject,
+        dismiss = { importUris = emptyList(); importProject = null; importAuthor = "" },
+        confirm = { destination -> model.import(destination, importUris.map(Uri::parse), addedBy = importAuthor.ifBlank { writer }); importUris = emptyList(); importProject = null; importAuthor = "" },
     )
     val openProject: (String, WorkView?) -> Unit = { id, view ->
         recentProjects = (listOf(id) + recentProjects.filterNot { it == id }).take(4)
@@ -203,8 +230,16 @@ internal fun WorkspaceApp(
         model.lockVault()
         navigation.browseProjects()
     }
+    var switchingTabs by remember { mutableStateOf(false) }
+    LaunchedEffect(switchingTabs) {
+        if (switchingTabs) {
+            delay(450)
+            switchingTabs = false
+        }
+    }
     val selectWorkspaceTab: (HubTab) -> Unit = { tab ->
         if (tab != navigation.tab) {
+            switchingTabs = true
             if (secure) model.lockVault()
             showSwitcher = false
             if (route == AccountRoute) auth.clearAccountNotice()
@@ -234,6 +269,7 @@ internal fun WorkspaceApp(
                                 else -> navigation.tab.label
                             },
                             projectSelected = selected != null,
+                            showLogo = route !is AccountRoute && selected == null && navigation.tab in listOf(HubTab.Home, HubTab.Projects),
                             canGoBack = route !is HubRoute,
                             back = {
                                 if (backDispatcher != null && (!state.loadFailed || route == AccountRoute)) {
@@ -278,8 +314,8 @@ internal fun WorkspaceApp(
                     else -> NavDisplay(
                         modifier = Modifier.fillMaxSize().clipToBounds(),
                         onBack = actions.back,
-                        transitionSpec = { workspacePushTransition() },
-                        popTransitionSpec = { workspacePopTransition() },
+                        transitionSpec = { if (switchingTabs) workspaceTabTransition() else workspacePushTransition() },
+                        popTransitionSpec = { if (switchingTabs) workspaceTabTransition() else workspacePopTransition() },
                         predictivePopTransitionSpec = { edge ->
                             workspacePopTransition(
                                 direction = if (edge == BackEventCompat.EDGE_RIGHT) -1 else 1,
@@ -315,7 +351,7 @@ internal fun WorkspaceApp(
                                         val links by remember(account.uid, chatLinksRetry) { chat.links(account.uid) }
                                             .collectAsStateWithLifecycle(null)
                                         ProjectsPage(
-                                            state.projects, state.saving, chooseProject,
+                                            visibleProjects, state.saving, chooseProject,
                                             openDemo = { model.saveRecord({ openDemo() }, chooseProject) },
                                             sharedChats = links?.getOrNull().orEmpty().filterNot { it.owner },
                                             chatLinksFailed = links?.isFailure == true,
@@ -328,10 +364,12 @@ internal fun WorkspaceApp(
                                             model.saveRecord({ createProject(name) }, chooseProject)
                                         }
                                         if (joiningChat) JoinChatDialog({ joiningChat = false }) { code ->
-                                            val id = chat.join(chatIdentity, code)
+                                            val id = chat.join(chatIdentity, code, state.projects.map { it.id })
                                             joiningChat = false
                                             actions.open(ChatSpaceRoute(id))
                                         }
+                                    } else if (key.tab == HubTab.Docs) {
+                                        com.tldr.workspace.feature.notes.ui.DocumentLibraryPage(state.projects, model, actions, state.saving || state.importing)
                                     } else if (key.tab == HubTab.Chats) {
                                         val inbox: ChatInboxModel = viewModel(key = "chat-inbox:${account.uid}",
                                             factory = remember(chat, account.uid) {
@@ -345,7 +383,7 @@ internal fun WorkspaceApp(
                                         }
                                         val unenabledProjects = remember(conversations, state.projects, account.uid) {
                                             if (conversations?.isSuccess == true) {
-                                                state.projects.filter { projectChatId(account.uid, it.id) !in existingSpaces }
+                                                visibleProjects.filter { projectChatId(account.uid, it.id) !in existingSpaces }
                                             } else emptyList()
                                         }
                                         ChatInboxPage(
@@ -356,7 +394,7 @@ internal fun WorkspaceApp(
                                             unenabledProjects = unenabledProjects,
                                             retry = inbox::retry,
                                             observeDirects = inbox::observeDirects,
-                                            join = { inbox.join(chatIdentity, it) },
+                                            join = { inbox.join(chatIdentity, it, state.projects.map { project -> project.id }) },
                                             startProjectChat = { project ->
                                                 val space = inbox.enableProjectChat(chatIdentity, project.id, project.title)
                                                 actions.open(ChatThreadRoute(space, null, project.title))
@@ -370,7 +408,7 @@ internal fun WorkspaceApp(
                                             },
                                         )
                                     } else {
-                                        WorkspaceHub(key.tab, state.projects, account.uid, writer, recentProjects, openProject,
+                                        WorkspaceHub(key.tab, visibleProjects, account.uid, writer, recentProjects, openProject,
                                             openIssue = { project, issue -> navigation.open(IssueRoute(project, issue, key.tab), key.tab) },
                                             projectActions = projectMenu,
                                             showProjects = returnToProjects, showAllWork = { selectWorkspaceTab(HubTab.Work) },
@@ -387,10 +425,13 @@ internal fun WorkspaceApp(
                                         ProjectTab.Work -> WorkPage(project, model, state.saving, writer, key.workView) { issue ->
                                             actions.open(IssueRoute(project.id, issue))
                                         }
+                                        ProjectTab.Calendar -> com.tldr.workspace.feature.calendar.ui.ProjectCalendarPage(project, model, writer, state.saving,
+                                            openIssue = { id -> actions.open(IssueRoute(project.id, id)) },
+                                            openSprint = { actions.open(SectionRoute(project.id, ProjectTab.Work, WorkView.Board)) })
                                         ProjectTab.Drafts -> {
                                             val space = projectChatId(account.uid, project.id)
                                             ChatSpacePage(
-                                                repository = chat, identity = chatIdentity, spaceId = space, project = project,
+                                                repository = chat, identity = chatIdentity, spaceId = space, project = project, ownedIds = state.projects.map { it.id },
                                                 openThread = { id, title -> actions.open(ChatThreadRoute(space, id, title)) },
                                                 openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
                                                 showDrafts = { actions.open(SavedDraftsRoute(project.id)) },
@@ -448,7 +489,7 @@ internal fun WorkspaceApp(
                             entry<ChatSpaceRoute> { key ->
                                 NavScreenSurface {
                                     ChatSpacePage(
-                                        repository = chat, identity = chatIdentity, spaceId = key.id, project = null,
+                                        repository = chat, identity = chatIdentity, spaceId = key.id, project = null, ownedIds = state.projects.map { it.id },
                                         openThread = { id, title -> actions.open(ChatThreadRoute(key.id, id, title)) },
                                         openJoined = { id -> actions.open(ChatSpaceRoute(id)) },
                                         showDrafts = null, openWork = { actions.open(SharedWorkRoute(key.id)) }, back = actions.back,
@@ -497,7 +538,7 @@ internal fun WorkspaceApp(
     }
     if (showSwitcher && selected != null) {
         ProjectSwitcher(
-            projects = state.projects, selected = selected,
+            projects = visibleProjects, selected = selected,
             dismiss = { showSwitcher = false },
             choose = { id -> showSwitcher = false; chooseProject(id) },
             allProjects = { showSwitcher = false; returnToProjects() },
@@ -527,9 +568,15 @@ internal fun WorkspaceApp(
     }
     state.projects.firstOrNull { it.id == projectMenuId }?.let { project ->
         ItemActionsSheet(project.title, listOf(
+            ItemAction("Rename project", AppIcon.Notes) { renamingProjectId = project.id },
             ItemAction("Invite teammate", AppIcon.Account) { invitingProjectId = project.id },
             ItemAction("Delete project", AppIcon.Delete, destructive = true) { deletingProjectId = project.id },
         )) { projectMenuId = null }
+    }
+    state.projects.firstOrNull { it.id == renamingProjectId }?.let { project ->
+        ProjectRenameDialog(project.title, state.saving, { renamingProjectId = null }) { name ->
+            model.renameProject(project.id, name) { renamingProjectId = null }
+        }
     }
     state.projects.firstOrNull { it.id == invitingProjectId }?.let { project ->
         InviteChatDialog(dismiss = { invitingProjectId = null }) { email ->
@@ -553,7 +600,7 @@ internal fun WorkspaceApp(
         }
     }
     inviteCode?.let { code ->
-        IncomingInvite(code, chatIdentity, chat, consumeInvite) { id -> actions.open(ChatSpaceRoute(id)) }
+        IncomingInvite(code, chatIdentity, chat, state.projects.map { it.id }, consumeInvite) { id -> actions.open(ChatSpaceRoute(id)) }
     }
     if (accountSecurity) VaultSecurityDialog(account, auth, "Enable authenticator codes for this account and vault access.",
         { accountSecurity = false }, { accountSecurity = false })
@@ -563,10 +610,9 @@ internal fun WorkspaceApp(
             onDismissRequest = model::clearReport,
             title = { Text("Import complete") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${report.imported} imported · ${report.failures.size} failed")
-                    report.failures.take(8).forEach { Text(it) }
-                    if (report.failures.size > 8) Text("${report.failures.size - 8} more files failed.")
+                    report.failures.forEach { Text(it) }
                 }
             },
             confirmButton = { TextButton(onClick = model::clearReport) { Text("Done") } },

@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 internal data class EmailVerificationState(val busy: Boolean, val error: Boolean, val message: String, val retry: Boolean = false)
 
 /**
- * Confirms email verification inside Bulletin and makes failed links recoverable.
+ * Confirms email verification inside NOX Archive and makes failed links recoverable.
  * @param state Current application of the email action.
  * @param dismiss Closes the result.
  * @param retry Retries a transient verification error.

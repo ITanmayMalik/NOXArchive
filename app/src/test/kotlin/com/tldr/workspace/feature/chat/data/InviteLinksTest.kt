@@ -14,13 +14,13 @@ class InviteLinksTest {
         assertEquals(sampleUuid, parseInviteCode("  ${sampleUuid.uppercase()} \n"))
     }
 
-    /** Extracts the invite code from a full Bulletin join URL or shared invite message text. */
+    /** Extracts the invite code from a full NOX Archive join URL or shared invite message text. */
     @Test
     fun parsesJoinUrlAndSharedMessageText() {
         assertEquals(sampleUuid, parseInviteCode("https://$INVITE_HOST/join?code=${sampleUuid.uppercase()}"))
         assertEquals(
             sampleUuid,
-            parseInviteCode("Join my project in Bulletin. https://$INVITE_HOST/join?code=$sampleUuid."),
+            parseInviteCode("Join my project in NOX Archive. https://$INVITE_HOST/join?code=$sampleUuid."),
         )
     }
 

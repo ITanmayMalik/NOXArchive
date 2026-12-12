@@ -13,7 +13,7 @@ import androidx.annotation.MainThread
 import com.tldr.workspace.R
 import java.util.UUID
 
-/** Marks copied secrets as sensitive and clears only the clip created by Bulletin. */
+/** Marks copied secrets as sensitive and clears only the clip created by NOX Archive. */
 internal object SensitiveClipboard {
     private const val CLIP_ID = "com.tldr.workspace.clip_id"
     private const val EXPIRY_MS = 30_000L

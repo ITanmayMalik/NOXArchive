@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.flowOf
 internal data class ChatContact(
     val space: String, val project: String, val uid: String, val name: String, val direct: String?,
     val lastMessageAt: Instant? = null, val lastSender: String? = null,
+    val photo: String? = null,
 )
 internal data class ChatDirectory(val contacts: List<ChatContact>, val failedProjects: List<String> = emptyList())
 
@@ -51,6 +52,6 @@ internal fun chatContacts(uid: String, link: ChatLink, members: List<ChatMember>
     val byPeer = directs.associateBy { it.peer }
     return members.filter { it.uid != uid }.map { member ->
         val thread = byPeer[member.uid]
-        ChatContact(link.id, link.title, member.uid, member.name, thread?.id, thread?.lastMessageAt, thread?.lastSender)
+        ChatContact(link.id, link.title, member.uid, member.name, thread?.id, thread?.lastMessageAt, thread?.lastSender, member.photo)
     }.sortedBy { it.name.lowercase() }
 }

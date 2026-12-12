@@ -1,3 +1,13 @@
 <resources>
-    <color name="launcher_background">#202719</color>
+    <!-- NOX Archive brand palette (brand-kit/tokens/palette.json). -->
+    <color name="nox_forest">#203E2C</color>
+    <color name="nox_night_forest">#142A1D</color>
+    <color name="nox_sage">#B6D8A8</color>
+    <color name="nox_leaf">#6FA35F</color>
+    <color name="nox_mist">#F5F7F4</color>
+    <color name="nox_ink">#202923</color>
+    <color name="nox_stone">#5D6B61</color>
+    <color name="nox_lantern">#E6C36A</color>
+    <color name="launcher_background">@color/nox_forest</color>
+    <color name="splash_background">@color/nox_night_forest</color>
 </resources>

@@ -48,10 +48,10 @@ internal fun Modifier.issueCardGestures(projectId: String, issueId: String, issu
     val start: () -> Unit = {
         val size = with(density) { Point(104.dp.roundToPx(), 44.dp.roundToPx()) }
         val shadow = IssueDragShadow(issueKey, size, background, foreground)
-        view.startDragAndDrop(ClipData.newPlainText("Bulletin issue", ""), shadow, DraggedIssue(projectId, issueId), 0)
+        view.startDragAndDrop(ClipData.newPlainText("NOX Archive work item", ""), shadow, DraggedIssue(projectId, issueId), 0)
     }
-    return minimumInteractiveComponentSize().combinedClickable(onClick = open, onClickLabel = "Open issue", role = Role.Button,
-        onLongClickLabel = "Drag issue", onLongClick = start.takeIf { canDrag })
+    return minimumInteractiveComponentSize().combinedClickable(onClick = open, onClickLabel = "Open work item", role = Role.Button,
+        onLongClickLabel = "Drag work item", onLongClick = start.takeIf { canDrag })
 }
 
 /** Draws a small issue key for the system to display under the pointer during a drag. */

@@ -1,0 +1,33 @@
+{
+  "name": "nox-archive-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:legal": "node scripts/build-legal.mjs",
+    "prestart": "node scripts/build-legal.mjs",
+    "test:legal": "node scripts/build-legal.mjs && node scripts/legal-check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "audit:a11y": "node scripts/accessibility-audit.mjs",
+    "test:a11y": "node scripts/accessibility-interactions.mjs",
+    "test:notifications": "node scripts/notification-center-check.mjs",
+    "test:download": "node scripts/app-download-check.mjs",
+    "test:vault": "node scripts/vault-check.mjs",
+    "build:sdk": "esbuild cloud-sdk-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=linked --outfile=dist/vendor/firebase.js",
+    "test:account": "node scripts/account-ui-check.mjs",
+    "test:sync:live": "node scripts/account-sync-live-check.mjs"
+  },
+  "dependencies": {
+    "firebase": "13.4.0",
+    "stripe": "23.2.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.65.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
+  }
+}

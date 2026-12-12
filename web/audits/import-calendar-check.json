@@ -1,0 +1,42 @@
+[
+  {
+    "name": "light/390/calendar",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "light/390/import-entry",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "light/1440/calendar",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "light/1440/import-entry",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "dark/390/calendar",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "dark/390/import-entry",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "dark/1440/calendar",
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "name": "dark/1440/import-entry",
+    "violations": [],
+    "overflow": false
+  }
+]
