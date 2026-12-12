@@ -7,6 +7,10 @@ export function openDialog(title, body) {
   const modal = document.getElementById("modal"); if (!modal) return;
   modal.classList.remove("command-palette");
   modal.innerHTML = `<div class="modal-heading"><h2 id="modal-title">${esc(title)}</h2><button class="icon-button" data-action="close-modal" aria-label="Close dialog">${icon("close")}</button></div>${body}`;
+  // Take this content out again on close, or the next popup sharing #modal would show under it.
+  const added = [...modal.childNodes];
+  const clear = () => { if (modal.open) return; added.forEach((n) => n.remove()); modal.removeEventListener("close", clear); };
+  modal.addEventListener("close", clear);
   if (!modal.open) modal.showModal();
   modal.querySelector("input,textarea,select")?.focus({ preventScroll: true });
 }

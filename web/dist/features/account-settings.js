@@ -1,7 +1,6 @@
 import { esc,initials } from "../store.js";
 import { icon } from "../icons.js";
 import { profilePhotoEditor } from "./profile.js";
-import {surfaceSettings} from "./surface-preferences.js";
 import {accountPlanSummary} from "./plan-screens.js";
 import {appDownloadCard} from "./app-download.js";
 import {accountConnectionView} from "./cloud/auth-view.js";
@@ -80,7 +79,7 @@ function preferencesPanel(state) {
       <label class="account-theme-card"><input type="radio" name="account-theme" value="light" ${state.theme !== "dark" ? "checked" : ""}><span class="account-theme-preview account-theme-light" aria-hidden="true"><i></i><i></i><i></i></span><strong>Light</strong><span>Clear, bright surfaces</span></label>
       <label class="account-theme-card"><input type="radio" name="account-theme" value="dark" ${state.theme === "dark" ? "checked" : ""}><span class="account-theme-preview account-theme-dark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Dark</strong><span>Quieter, darker surfaces</span></label>
     </div><p id="account-preferences-status" role="status" aria-live="polite"></p></fieldset>
-    ${surfaceSettings()}</div><div class="account-secondary-grid">${appDownloadCard()}<section class="account-storage-note"><span>${icon("projects")}</span><div><h4>${signedInAccount()?"Account workspace":"Saved on this browser"}</h4><p>${signedInAccount()?"Workspace changes sync with your signed-in Android devices. Theme and layout stay on this browser.":"Guest data stays local. Sign in to use your Android workspace, then choose whether to import guest work."}</p></div></section></div>
+    </div><div class="account-secondary-grid">${appDownloadCard()}<section class="account-storage-note"><span>${icon("projects")}</span><div><h4>${signedInAccount()?"Account workspace":"Saved on this browser"}</h4><p>${signedInAccount()?"Workspace changes sync with your signed-in Android devices. Theme and layout stay on this browser.":"Guest data stays local. Sign in to use your Android workspace, then choose whether to import guest work."}</p></div></section></div>
   </section>`;
 }
 

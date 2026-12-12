@@ -39,11 +39,10 @@ export function Modal({ title, onClose, fixed = false, children }) {
     host.classList.remove("command-palette");
     if (fixed) host.classList.add("project-fixed-dialog");
     const onNativeClose = () => close.current();
-    const onBackdrop = (e) => { if (e.target === host) host.close(); };
-    host.addEventListener("close", onNativeClose); host.addEventListener("click", onBackdrop);
+    host.addEventListener("close", onNativeClose);
     host.showModal();
     host.querySelector("input,textarea,select")?.focus({ preventScroll: true });
-    return () => { host.removeEventListener("close", onNativeClose); host.removeEventListener("click", onBackdrop); host.classList.remove("project-fixed-dialog"); if (host.open) host.close(); };
+    return () => { host.removeEventListener("close", onNativeClose); host.classList.remove("project-fixed-dialog"); if (host.open) host.close(); };
   }, [host, fixed]);
   if (!host) return null;
   return createPortal(<>
