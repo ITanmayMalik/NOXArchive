@@ -17,7 +17,7 @@ export function setAccountSession(value) {
 }
 /** Applies a server-read billing grant. @param {string} value Server plan ID. */
 export function setAccountPlan(value) {
-  plan = ["premium", "business"].includes(value) ? value : "free";
+  plan = ["premium", "business", "solo"].includes(value) ? value : "free";
 }
 /** Resolves the effective verified identity tier. @returns {string} Plan ID. */
 export function accountPlan() {

@@ -92,8 +92,10 @@ internal fun BoardMenu(
 @Composable
 internal fun TaskDialog(
     existing: WorkItem?, saving: Boolean, close: () -> Unit, type: WorkType = WorkType.Task,
-    submit: (String, String, Int?) -> Unit,
+    project: com.tldr.workspace.feature.projects.data.Project? = null, under: String = "",
+    submit: (String, String, Int?, com.tldr.workspace.feature.work.data.Classification) -> Unit,
 ) {
+    var classification by remember { mutableStateOf(com.tldr.workspace.feature.work.data.Classification(parent = under)) }
     val title = rememberTextFieldState(existing?.title.orEmpty())
     val details = rememberTextFieldState(existing?.description.orEmpty())
     val estimate = rememberTextFieldState()
@@ -102,21 +104,22 @@ internal fun TaskDialog(
     val missingTitle = rejected > 0 && title.text.isBlank()
     AlertDialog(
         onDismissRequest = { if (!saving) close() },
-        title = { Text(if (existing == null) "New ${type.name.lowercase()}" else "Edit ${existing.type.name.lowercase()}") },
+        title = { Text(if (existing == null) "New ${if (project == null) type.name.lowercase() else "work item"}" else "Edit ${existing.type.name.lowercase()}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BoardField("Title", title, saving, singleLine = true, isError = missingTitle)
                 if (missingTitle) RejectionFeedback("Enter a work item title.", rejected)
                 BoardField("Description", details, saving)
+                if (existing == null && project != null) ClassificationFields(project, classification, !saving) { classification = it }
                 if (existing == null) StoryPointsField(estimate, !saving)
             }
         },
         confirmButton = {
             TextButton(enabled = !saving && (estimate.text.isBlank() || points != null), onClick = {
                 if (title.text.isBlank()) rejected++
-                else submit(title.text.trim().toString(), details.text.toString(), points)
+                else submit(title.text.trim().toString(), details.text.toString(), points, classification)
             }) {
-                Text(if (existing == null) "Create ${type.name.lowercase()}" else "Save changes")
+                Text(if (existing == null) "Create ${if (project == null) type.name.lowercase() else "work item"}" else "Save changes")
             }
         },
         dismissButton = { TextButton(onClick = close, enabled = !saving) { Text("Cancel") } },

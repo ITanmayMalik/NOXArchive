@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
-import com.google.firebase.auth.FirebaseAuth
 import com.tldr.workspace.app.WorkspaceModel
 import com.tldr.workspace.core.design.WorkspaceSheet
 import com.tldr.workspace.feature.account.data.AccountPlanRepository
@@ -26,8 +25,8 @@ import com.tldr.workspace.feature.projects.data.Project
 @Composable
 internal fun CalendarTransferControls(project: Project, model: WorkspaceModel, actor: String, busy: Boolean) {
     val context = LocalContext.current.applicationContext; val latest by rememberUpdatedState(project)
-    val transfer: CalendarTransferModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "calendar:${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid}:${project.id}",
-        factory = androidx.lifecycle.viewmodel.viewModelFactory { initializer { CalendarTransferModel(context.contentResolver, CalendarSubscription(context), AccountPlanRepository()) } })
+    val transfer: CalendarTransferModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "calendar:${com.tldr.workspace.core.backend.Backends.userId()}:${project.id}",
+        factory = androidx.lifecycle.viewmodel.viewModelFactory { initializer { CalendarTransferModel(context.contentResolver, com.tldr.workspace.core.backend.Backends.calendars(context), com.tldr.workspace.core.backend.Backends.plans()) } })
     val transferState by transfer.state.collectAsStateWithLifecycle()
     val loading = transferState.busy
     val notice = transferState.notice

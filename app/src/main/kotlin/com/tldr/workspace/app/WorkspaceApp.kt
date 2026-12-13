@@ -63,6 +63,7 @@ import com.tldr.workspace.feature.notes.ui.NotePage
 import com.tldr.workspace.feature.notes.ui.NotesPage
 import com.tldr.workspace.feature.overview.ui.WorkspaceHub
 import com.tldr.workspace.feature.projects.data.createProject
+import com.tldr.workspace.feature.projects.data.saveProjectIdentity
 import com.tldr.workspace.feature.projects.data.openDemo
 import com.tldr.workspace.feature.projects.ui.ChooseDestination
 import com.tldr.workspace.feature.projects.ui.ProjectSwitcher
@@ -80,6 +81,8 @@ import com.tldr.workspace.feature.work.ui.WorkPage
 import com.tldr.workspace.feature.work.ui.SharedWorkPage
 import com.tldr.workspace.feature.projects.ui.ProjectDeleteRequestDialog
 import com.tldr.workspace.ui.AccountRoute
+import com.tldr.workspace.ui.CalendarRoute
+import com.tldr.workspace.ui.NotificationsRoute
 import com.tldr.workspace.ui.BugRoute
 import com.tldr.workspace.ui.ConversationRoute
 import com.tldr.workspace.ui.ChatSpaceRoute
@@ -148,6 +151,7 @@ internal fun WorkspaceApp(
     var showSwitcher by rememberSaveable { mutableStateOf(false) }
     var deletingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var renamingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var projectMenuId by rememberSaveable { mutableStateOf<String?>(null) }
     var invitingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var accountSecurity by remember { mutableStateOf(false) }
@@ -264,12 +268,14 @@ internal fun WorkspaceApp(
                         WorkspaceBar(
                             title = when {
                                 route == AccountRoute -> "Account & settings"
+                                route == CalendarRoute -> "Calendar"
+                                route == NotificationsRoute -> "Notifications"
                                 selected != null -> selected.title
                                 navigation.tab in listOf(HubTab.Home, HubTab.Projects) -> stringResource(R.string.app_name)
                                 else -> navigation.tab.label
                             },
                             projectSelected = selected != null,
-                            showLogo = route !is AccountRoute && selected == null && navigation.tab in listOf(HubTab.Home, HubTab.Projects),
+                            showLogo = route !is AccountRoute && route != CalendarRoute && route != NotificationsRoute && selected == null && navigation.tab in listOf(HubTab.Home, HubTab.Projects),
                             canGoBack = route !is HubRoute,
                             back = {
                                 if (backDispatcher != null && (!state.loadFailed || route == AccountRoute)) {
@@ -323,6 +329,27 @@ internal fun WorkspaceApp(
                             )
                         },
                         entries = navigation.entries(entryProvider {
+                            entry<NotificationsRoute> {
+                                NavScreenSurface {
+                                    com.tldr.workspace.feature.notifications.ui.NotificationsPage(state.projects, model, state.saving) { project, issue ->
+                                        navigation.open(IssueRoute(project, issue, navigation.tab))
+                                    }
+                                }
+                            }
+                            entry<com.tldr.workspace.ui.DevelopmentRoute> { key ->
+                                NavScreenSurface {
+                                    state.projects.firstOrNull { it.id == key.project }?.let {
+                                        com.tldr.workspace.feature.development.ui.DevelopmentPage(it)
+                                    }
+                                }
+                            }
+                            entry<CalendarRoute> {
+                                NavScreenSurface {
+                                    com.tldr.workspace.feature.calendar.ui.AllProjectsCalendar(state.projects) { project, issue ->
+                                        navigation.open(IssueRoute(project, issue, navigation.tab))
+                                    }
+                                }
+                            }
                             entry<AccountRoute> {
                                 NavScreenSurface {
                                     AccountPage(
@@ -360,8 +387,10 @@ internal fun WorkspaceApp(
                                             openChat = { id -> actions.open(ChatSpaceRoute(id)) },
                                             projectActions = projectMenu,
                                             sharedActions = { sharedProjectMenu = it },
-                                        ) { name ->
-                                            model.saveRecord({ createProject(name) }, chooseProject)
+                                        ) { name, description, icon, color ->
+                                            model.saveRecord({
+                                                createProject(name).also { saveProjectIdentity(it, name, description, icon, color) }
+                                            }, chooseProject)
                                         }
                                         if (joiningChat) JoinChatDialog({ joiningChat = false }) { code ->
                                             val id = chat.join(chatIdentity, code, state.projects.map { it.id })
@@ -414,6 +443,9 @@ internal fun WorkspaceApp(
                                             openIssue = { project, issue -> navigation.open(IssueRoute(project, issue, key.tab), key.tab) },
                                             projectActions = projectMenu,
                                             showProjects = returnToProjects, showAllWork = { selectWorkspaceTab(HubTab.Work) },
+                                            openCalendar = { navigation.open(CalendarRoute) },
+                                            openNotifications = { navigation.open(NotificationsRoute) },
+                                            openNote = { project, note -> navigation.open(NoteRoute(project, note)) },
                                         )
                                     }
                                 }
@@ -424,9 +456,9 @@ internal fun WorkspaceApp(
                                     if (project == null) MissingPage(returnToProjects)
                                     else when (key.tab) {
                                         ProjectTab.Notes -> NotesPage(project, actions, model, state.importing || state.saving)
-                                        ProjectTab.Work -> WorkPage(project, model, state.saving, writer, key.workView) { issue ->
-                                            actions.open(IssueRoute(project.id, issue))
-                                        }
+                                        ProjectTab.Work -> WorkPage(project, model, state.saving, writer, key.workView,
+                                            openIssue = { issue -> actions.open(IssueRoute(project.id, issue)) },
+                                            openDevelopment = { navigation.open(com.tldr.workspace.ui.DevelopmentRoute(project.id)) })
                                         ProjectTab.Calendar -> com.tldr.workspace.feature.calendar.ui.ProjectCalendarPage(project, model, writer, state.saving,
                                             openIssue = { id -> actions.open(IssueRoute(project.id, id)) },
                                             openSprint = { actions.open(SectionRoute(project.id, ProjectTab.Work, WorkView.Board)) })
@@ -453,6 +485,7 @@ internal fun WorkspaceApp(
                                     val project = state.projects.firstOrNull { it.id == key.project }
                                     val note = project?.notes?.firstOrNull { it.id == key.id }
                                     if (note == null) MissingPage(actions.back)
+                                    else if (note.sheet != null) com.tldr.workspace.feature.sheets.ui.SheetPage(key.project, note, model, state.saving)
                                     else NotePage(key.project, note, model, actions, state.saving, writer)
                                 }
                             }
@@ -572,10 +605,14 @@ internal fun WorkspaceApp(
     }
     state.projects.firstOrNull { it.id == projectMenuId }?.let { project ->
         ItemActionsSheet(project.title, listOf(
+            ItemAction("Project settings", AppIcon.Projects) { settingsProjectId = project.id },
             ItemAction("Rename project", AppIcon.Notes) { renamingProjectId = project.id },
             ItemAction("Invite teammate", AppIcon.Account) { invitingProjectId = project.id },
             ItemAction("Delete project", AppIcon.Delete, destructive = true) { deletingProjectId = project.id },
         )) { projectMenuId = null }
+    }
+    state.projects.firstOrNull { it.id == settingsProjectId }?.let { project ->
+        com.tldr.workspace.feature.projects.ui.ProjectSettingsDialog(project, model, account.uid, state.saving) { settingsProjectId = null }
     }
     state.projects.firstOrNull { it.id == renamingProjectId }?.let { project ->
         ProjectRenameDialog(project.title, state.saving, { renamingProjectId = null }) { name ->

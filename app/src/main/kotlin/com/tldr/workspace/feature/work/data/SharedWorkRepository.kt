@@ -14,12 +14,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import com.tldr.workspace.core.backend.PageCursor
 
 internal data class SharedSprint(val id: String, val title: String, val start: LocalDate, val end: LocalDate)
-internal data class SharedPage<T>(val records: List<T>, val last: DocumentSnapshot?)
+internal data class SharedPage<T>(val records: List<T>, val last: PageCursor?)
 
 /** Reads and writes the shared board without accessing any member’s private workspace. */
-internal class SharedWorkRepository {
+internal class FirebaseSharedWorkRepository : SharedWorkRepository {
     private val database get() = ContextFirestore.database
 
     /**
@@ -28,8 +29,8 @@ internal class SharedWorkRepository {
      * @param after Cursor for the previous page, or null for the first page.
      * @return Active issues and the next-page cursor.
      */
-    fun issues(spaceId: String, after: DocumentSnapshot? = null): Flow<Result<SharedPage<WorkItem>>> =
-        pageQuery(spaceId, "workIssues", after).observe { documents ->
+    override fun issues(spaceId: String, after: PageCursor?): Flow<Result<SharedPage<WorkItem>>> =
+        pageQuery(spaceId, "workIssues", after as DocumentSnapshot?).observe { documents ->
             SharedPage(documents.map { item ->
                 WorkItem(
                     item.id, item.getString("title").orEmpty(), item.getString("body").orEmpty(),
@@ -50,7 +51,7 @@ internal class SharedWorkRepository {
      * @param spaceId Shared project ID.
      * @return Shared issues across pages.
      */
-    fun allIssues(spaceId: String): Flow<Result<List<WorkItem>>> =
+    override fun allIssues(spaceId: String): Flow<Result<List<WorkItem>>> =
         observePages(null) { cursor -> issues(spaceId, cursor) }
 
     /**
@@ -58,9 +59,9 @@ internal class SharedWorkRepository {
      * @param spaceId Shared project ID.
      * @return Current sprint records and subsequent updates.
      */
-    fun sprints(spaceId: String): Flow<Result<List<SharedSprint>>> =
+    override fun sprints(spaceId: String): Flow<Result<List<SharedSprint>>> =
         observePages(null) { cursor ->
-            pageQuery(spaceId, "workSprints", cursor).observe { documents ->
+            pageQuery(spaceId, "workSprints", cursor as DocumentSnapshot?).observe { documents ->
                 SharedPage(documents.map { item ->
                     SharedSprint(item.id, item.getString("title").orEmpty(), LocalDate.ofEpochDay(checkNotNull(item.getLong("start"))),
                         LocalDate.ofEpochDay(checkNotNull(item.getLong("end"))))
@@ -74,10 +75,10 @@ internal class SharedWorkRepository {
      * @param sprintId Selected sprint ID.
      * @return Point contributions before and after each change.
      */
-    fun pointHistory(spaceId: String, sprintId: String): Flow<Result<List<SharedPointEvent>>> =
+    override fun pointHistory(spaceId: String, sprintId: String): Flow<Result<List<SharedPointEvent>>> =
         observePages(null) { cursor ->
             val query = collection(spaceId, POINT_EVENTS).whereArrayContains("sprints", sprintId).limit(PAGE_SIZE)
-            (if (cursor == null) query else query.startAfter(cursor)).observe { documents ->
+            (if (cursor == null) query else query.startAfter(cursor as DocumentSnapshot)).observe { documents ->
                 SharedPage(documents.mapNotNull { record ->
                     val at = record.getTimestamp("at") ?: return@mapNotNull null
                     val sprints = record.get("sprints") as? List<*> ?: return@mapNotNull null
@@ -96,7 +97,7 @@ internal class SharedWorkRepository {
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun <T> observePages(
-        after: DocumentSnapshot?, load: (DocumentSnapshot?) -> Flow<Result<SharedPage<T>>>,
+        after: PageCursor?, load: (PageCursor?) -> Flow<Result<SharedPage<T>>>,
     ): Flow<Result<List<T>>> = load(after).flatMapLatest { result ->
             val page = result.getOrElse { return@flatMapLatest flowOf(Result.failure(it)) }
             val next = page.last ?: return@flatMapLatest flowOf(Result.success(page.records))
@@ -113,7 +114,7 @@ internal class SharedWorkRepository {
      * @param sprintId Optional sprint assignment.
      * @param points Optional story point estimate.
      */
-    suspend fun addIssue(spaceId: String, uid: String, title: String, body: String, type: WorkType, sprintId: String?, points: Int? = null) {
+    override suspend fun addIssue(spaceId: String, uid: String, title: String, body: String, type: WorkType, sprintId: String?, points: Int?) {
         require(title.trim().length in 1..160 && body.length <= 8000)
         require(points == null || points in 1..MAX_STORY_POINTS)
         val issue = collection(spaceId, "workIssues").document(UUID.randomUUID().toString())
@@ -142,7 +143,7 @@ internal class SharedWorkRepository {
      * @param start First calendar day.
      * @param end Last calendar day.
      */
-    suspend fun addSprint(spaceId: String, uid: String, title: String, start: LocalDate, end: LocalDate) {
+    override suspend fun addSprint(spaceId: String, uid: String, title: String, start: LocalDate, end: LocalDate) {
         require(title.trim().length in 1..160 && end > start && end <= start.plusDays(366))
         collection(spaceId, "workSprints").document(UUID.randomUUID().toString()).set(mapOf(
             "title" to title.trim(), "start" to start.toEpochDay(), "end" to end.toEpochDay(),
@@ -156,7 +157,7 @@ internal class SharedWorkRepository {
      * @param id Issue ID.
      * @param status Destination status.
      */
-    suspend fun status(spaceId: String, id: String, status: WorkStatus) {
+    override suspend fun status(spaceId: String, id: String, status: WorkStatus) {
         updatePointScope(spaceId, id, "status", status.storedValue) { current ->
             when {
                 status == WorkStatus.Done && current["completedOn"] == null ->
@@ -174,7 +175,7 @@ internal class SharedWorkRepository {
      * @param id Issue ID.
      * @param sprintId Destination sprint, or null for backlog.
      */
-    suspend fun assign(spaceId: String, id: String, sprintId: String?) {
+    override suspend fun assign(spaceId: String, id: String, sprintId: String?) {
         updatePointScope(spaceId, id, "sprintId", sprintId.orEmpty())
     }
 
@@ -184,7 +185,7 @@ internal class SharedWorkRepository {
      * @param id Issue ID.
      * @param points Estimate, or null to clear.
      */
-    suspend fun estimate(spaceId: String, id: String, points: Int?) {
+    override suspend fun estimate(spaceId: String, id: String, points: Int?) {
         require(points == null || points in 1..MAX_STORY_POINTS)
         updatePointScope(spaceId, id, STORY_POINTS, points?.toLong())
     }
@@ -195,7 +196,7 @@ internal class SharedWorkRepository {
      * @param id Issue ID.
      * @param date Completion calendar date, or null to clear.
      */
-    suspend fun setCompletedOn(spaceId: String, id: String, date: LocalDate?) {
+    override suspend fun setCompletedOn(spaceId: String, id: String, date: LocalDate?) {
         collection(spaceId, "workIssues").document(id).update("completedOn", date?.toEpochDay()).await()
     }
 
@@ -233,7 +234,7 @@ internal class SharedWorkRepository {
      * @param id Issue ID.
      * @param uid Selected member's account ID, or null to unassign.
      */
-    suspend fun assignMember(spaceId: String, id: String, uid: String?) {
+    override suspend fun assignMember(spaceId: String, id: String, uid: String?) {
         collection(spaceId, "workIssues").document(id).update("assigneeUid", uid.orEmpty()).await()
     }
 
@@ -243,7 +244,7 @@ internal class SharedWorkRepository {
      * @param id Record ID.
      * @param sprint Whether the record is a sprint.
      */
-    suspend fun erase(spaceId: String, id: String, sprint: Boolean) {
+    override suspend fun erase(spaceId: String, id: String, sprint: Boolean) {
         val reference = collection(spaceId, if (sprint) "workSprints" else "workIssues").document(id)
         val eventId = UUID.randomUUID().toString()
         database.runTransaction { transaction ->
@@ -316,3 +317,19 @@ private fun Map<String, Any?>.pointScope(): PointScope =
 private fun pointEventFields(id: String, before: PointScope, after: PointScope): Map<String, Any> =
     mapOf("issueId" to id, "sprints" to listOf(before.sprint, after.sprint), "before" to before.points,
         "after" to after.points, "at" to FieldValue.serverTimestamp())
+
+/** Backend contract for work shared with project members. */
+internal interface SharedWorkRepository {
+    fun issues(spaceId: String, after: PageCursor? = null): Flow<Result<SharedPage<WorkItem>>>
+    fun allIssues(spaceId: String): Flow<Result<List<WorkItem>>>
+    fun sprints(spaceId: String): Flow<Result<List<SharedSprint>>>
+    fun pointHistory(spaceId: String, sprintId: String): Flow<Result<List<SharedPointEvent>>>
+    suspend fun addIssue(spaceId: String, uid: String, title: String, body: String, type: WorkType, sprintId: String?, points: Int? = null)
+    suspend fun addSprint(spaceId: String, uid: String, title: String, start: LocalDate, end: LocalDate)
+    suspend fun status(spaceId: String, id: String, status: WorkStatus)
+    suspend fun assign(spaceId: String, id: String, sprintId: String?)
+    suspend fun estimate(spaceId: String, id: String, points: Int?)
+    suspend fun setCompletedOn(spaceId: String, id: String, date: LocalDate?)
+    suspend fun assignMember(spaceId: String, id: String, uid: String?)
+    suspend fun erase(spaceId: String, id: String, sprint: Boolean)
+}

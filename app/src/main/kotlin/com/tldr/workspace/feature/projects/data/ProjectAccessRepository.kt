@@ -13,7 +13,7 @@ import kotlinx.coroutines.tasks.await
 
 /** Publishes a permanent, owner-authorized project closure before removing the private copy. */
 @Singleton
-internal class ProjectAccessRepository @Inject constructor() {
+internal class FirebaseProjectAccessRepository @Inject constructor() : ProjectAccessRepository {
     private val database get() = ContextFirestore.database
 
     /**
@@ -22,7 +22,7 @@ internal class ProjectAccessRepository @Inject constructor() {
      * @param projectId Owner's project ID.
      * @param confirmation Exact project name entered by the owner.
      */
-    suspend fun closeProject(uid: String, projectId: String, confirmation: String) {
+    override suspend fun closeProject(uid: String, projectId: String, confirmation: String) {
         require(confirmation.isNotBlank())
         val record = closure(projectChatId(uid, projectId))
         database.runTransaction { transaction ->
@@ -39,7 +39,7 @@ internal class ProjectAccessRepository @Inject constructor() {
      * @param spaceId Shared project ID.
      * @return Whether the project's authoritative deletion record exists.
      */
-    fun closed(spaceId: String): Flow<Result<Boolean>> = callbackFlow {
+    override fun closed(spaceId: String): Flow<Result<Boolean>> = callbackFlow {
         val listener = closure(spaceId).addSnapshotListener(MetadataChanges.INCLUDE) { value, error ->
             if (error != null) trySend(Result.failure(error))
             else if (value != null && (value.exists() || !value.metadata.isFromCache)) {
@@ -55,4 +55,10 @@ internal class ProjectAccessRepository @Inject constructor() {
      * @return Document reference.
      */
     internal fun closure(spaceId: String) = database.collection("contextProjectClosures").document(spaceId)
+}
+
+/** Backend contract for closing shared projects. */
+internal interface ProjectAccessRepository {
+    suspend fun closeProject(uid: String, projectId: String, confirmation: String)
+    fun closed(spaceId: String): Flow<Result<Boolean>>
 }

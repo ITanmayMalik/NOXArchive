@@ -5,7 +5,7 @@ import { limitsFor, formatBytes, usageBytes } from "../../pages/docs/storage-lim
 import { ACCEPT, inspectFiles, readFile, sheetFromCsv } from "../../pages/docs/import.js";
 import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
 import { allocateTaskKey } from "../../../../dist/features/task-movement.js";
-import { PLANS } from "../../../../dist/features/plans.js";
+import { PLANS, assertNoteCapacity } from "../../../../dist/features/plans.js";
 import TaskCsvMapper from "./TaskCsvMapper.jsx";
 
 /** Docs import flow (entry, review, report) plus NOX Sheets: CSV opens in the sheet editor or, as tasks, goes through a column mapper and preview. Plan limits are enforced before any file is read. */
@@ -44,6 +44,9 @@ export default function SheetsImportDialog({ plan, initialFiles = [], onClose, o
   /** Writes documents and tasks in one workspace update; storage or plan errors become report rows instead of an unhandled rejection. */
   function commit(project, notes, tasks, fails) {
     const ids = [];
+    notes = notes.filter((n) => {
+      try { assertNoteCapacity(null, n); return true; } catch { fails = [...fails, { name: n.title, reason: `The text is over your plan's ${(PLANS[plan]?.noteBytes || PLANS.free.noteBytes) / 1_000_000} MB per-note limit. Split it into smaller documents.` }]; return false; }
+    });
     try {
       if (notes.length || tasks.length) update((d) => {
         const author = d.profile?.displayName || "You", now = Date.now();

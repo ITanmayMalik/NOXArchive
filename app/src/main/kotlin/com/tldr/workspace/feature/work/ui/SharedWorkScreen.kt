@@ -65,7 +65,7 @@ internal fun SharedWorkPage(chat: ChatRepository, identity: ChatIdentity, spaceI
  */
 @Composable
 private fun SharedWorkBoard(chat: ChatRepository, identity: ChatIdentity, link: ChatLink, deleteProject: (() -> Unit)?) {
-    val repository = remember { SharedWorkRepository() }
+    val repository = remember { com.tldr.workspace.core.backend.Backends.sharedWork() }
     var retry by remember { mutableIntStateOf(0) }
     val issues by remember(link.id, retry) { repository.allIssues(link.id) }.collectAsStateWithLifecycle(null)
     val sprints by remember(link.id, retry) { repository.sprints(link.id) }.collectAsStateWithLifecycle(null)
@@ -177,7 +177,7 @@ private fun SharedWorkBoard(chat: ChatRepository, identity: ChatIdentity, link: 
         }
     }
     creatingIssue?.let { type ->
-        TaskDialog(null, task.busy, { creatingIssue = null }, type = type) { title, body, points ->
+        TaskDialog(null, task.busy, { creatingIssue = null }, type = type) { title, body, points, _ ->
             task.run("Could not add the issue. Check project access and the text length.") {
                 repository.addIssue(link.id, identity.uid, title, body, type, (if (showReports) reportSprint else sprint)?.id, points)
                 creatingIssue = null

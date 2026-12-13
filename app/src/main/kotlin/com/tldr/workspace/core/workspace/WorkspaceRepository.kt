@@ -2,6 +2,7 @@ package com.tldr.workspace.core.workspace
 
 import android.content.Context
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import com.tldr.workspace.core.sync.ServerWorkspace
 import com.tldr.workspace.core.sync.WorkspaceDocument
 import com.tldr.workspace.core.sync.WorkspaceSyncApply
@@ -15,6 +16,7 @@ import com.tldr.workspace.data.database.WorkspaceSyncEntity
 import com.tldr.workspace.feature.notes.data.NoteImport
 import com.tldr.workspace.feature.projects.data.Project
 import com.tldr.workspace.feature.projects.data.userProjectCount
+import com.tldr.workspace.feature.account.data.planLimits
 import com.tldr.workspace.feature.vault.data.Secret
 import com.tldr.workspace.feature.vault.data.VaultCrypto
 import com.tldr.workspace.feature.vault.data.VaultStore
@@ -82,7 +84,9 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
         lock.withLock {
             val projects = readProjects()
             val previousCount = projects.userProjectCount()
+            val previousNotes = projects.noteSizes()
             val result = Transaction(projects).update()
+            requireNoteCapacity(previousNotes, projects.noteSizes())
             if (projects.userProjectCount() > previousCount) accountPlans.requireProjectCapacity(projects.objects().map { it.value("id") })
             val snapshot = projects.objects().map { it.toProject() }
             room.write(projects.toString())
@@ -104,7 +108,9 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
                 val prior = room.receipt(key)
                 if (prior != null) return@withLock prior.result to projects.objects().map { it.toProject() }
                 val previousCount = projects.userProjectCount()
+                val previousNotes = projects.noteSizes()
                 val receipt = OperationReceipt(key, Transaction(projects).update())
+                requireNoteCapacity(previousNotes, projects.noteSizes())
                 if (projects.userProjectCount() > previousCount) accountPlans.requireProjectCapacity(projects.objects().map { it.value("id") })
                 val snapshot = projects.objects().map { it.toProject() }
                 val duplicate = room.writeOnce(projects.toString(), receipt)
@@ -207,8 +213,27 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
      * @param limit Account file/note byte limit.
      * @return Extracted document title and body.
      */
-    suspend fun readDocument(uri: Uri, limit: Int = 8_000_000): NoteImport.Document = withContext(Dispatchers.IO) {
-        NoteImport.read(context.contentResolver, uri, limit)
+    suspend fun readDocument(uri: Uri, limit: Int, fileLimit: Long): NoteImport.Document = withContext(Dispatchers.IO) {
+        NoteImport.read(context.contentResolver, uri, limit, fileLimit)
+    }
+
+    /**
+     * Rejects a note that grew past the plan's limit. Notes already over it can still be kept or shortened.
+     * The plan is only checked when a note is over the Free limit, so ordinary offline saves are unaffected.
+     * @param before Note sizes before the change.
+     * @param after Note sizes after it.
+     */
+    private suspend fun requireNoteCapacity(before: Map<String, Int>, after: Map<String, Int>) {
+        val grown = after.filter { (id, size) -> size > planLimits("free").noteBytes && size > (before[id] ?: 0) }
+        if (grown.isEmpty()) return
+        val tier = try { accountPlans.plan() } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            throw IllegalArgumentException("Could not check your plan for a note over 1 MB. Connect and try again.")
+        }
+        val limits = planLimits(tier)
+        require(grown.values.all { it <= limits.noteBytes }) {
+            "${limits.name} allows ${limits.noteBytes / 1_000_000} MB per note, including comments. Your saved note is unchanged."
+        }
     }
 
     /**
@@ -312,3 +337,11 @@ internal class WorkspaceRepository @Inject constructor(@ApplicationContext priva
         return legacy
     }
 }
+
+/** Size of every saved note, including comments, keyed by note ID. */
+private fun org.json.JSONArray.noteSizes(): Map<String, Int> = objects().flatMap { project ->
+    project.optJSONArray("notes")?.objects()?.map { note ->
+        val comments = note.optJSONArray("comments")?.takeIf { it.length() > 0 }?.toString().orEmpty()
+        note.value("id") to note.optString("body").toByteArray().size + comments.toByteArray().size
+    }.orEmpty()
+}.toMap()

@@ -125,7 +125,7 @@ internal fun ProjectCalendarPage(project: Project, model: WorkspaceModel, actor:
         if (agenda.tasks.isEmpty() && agenda.sprints.isEmpty()) item { Text("Nothing scheduled for this day.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text("${project.tasks.count { it.details.due == null }} work items have no due date. Open a work item to schedule it.", style = MaterialTheme.typography.bodySmall) }
     }
-    if (creating) TaskDialog(null, saving, { creating = false }) { title, details, points ->
+    if (creating) TaskDialog(null, saving, { creating = false }) { title, details, points, _ ->
         model.saveRecord({
             val id = saveTask(project.id, null, null, WorkType.Task, title, details, actor, points)
             saveIssueDetails(project.id, id, IssueDetails(due = date), actor)

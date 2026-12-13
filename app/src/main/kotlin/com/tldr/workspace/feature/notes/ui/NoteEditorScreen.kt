@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.drop
 import com.tldr.workspace.app.AppActions
 import com.tldr.workspace.app.WorkspaceModel
 import com.tldr.workspace.core.design.WorkspaceFeedbackHost
@@ -152,6 +154,17 @@ internal fun EditorPage(
         draft.format(paragraphEdits(draft.body.text.toString(), selection.min, selection.max, style))
         bodyFocus.requestFocus()
     }
+    // Typing "/" on an empty line opens the block menu, as on the website. Dismissing keeps the slash.
+    var slashAt by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(draft) {
+        snapshotFlow { slashCommandAt(draft.body.text, draft.body.selection) }.drop(1).collect { position ->
+            if (position != null) {
+                slashAt = position
+                keyboard?.hide()
+                choosingStyle = true
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         NoteDocumentActions(
             enabled = !saving,
@@ -193,8 +206,12 @@ internal fun EditorPage(
             WorkspaceFeedbackHost(feedback, Modifier.align(Alignment.BottomCenter))
         }
     }
-    if (choosingStyle) NoteStyleSheet(paragraph, dismiss = { choosingStyle = false }) { style ->
+    if (choosingStyle) NoteStyleSheet(paragraph, dismiss = { choosingStyle = false; slashAt = null }) { style ->
         choosingStyle = false
+        slashAt?.let { position ->
+            if (draft.body.text.getOrNull(position) == '/') draft.body.edit { replace(position, position + 1, "") }
+        }
+        slashAt = null
         applyParagraph(style)
     }
     if (choosingFolder) {
@@ -251,4 +268,13 @@ private fun DocumentBody(body: TextFieldState, saving: Boolean, bodyFocus: Focus
             },
         )
     }
+}
+
+/** @return Where a lone "/" sits just before the cursor on an otherwise empty line, or null. */
+private fun slashCommandAt(text: CharSequence, selection: TextRange): Int? {
+    val cursor = selection.start
+    if (!selection.collapsed || cursor !in 1..text.length || text[cursor - 1] != '/') return null
+    val startsLine = cursor == 1 || text[cursor - 2] == '\n'
+    val endsLine = cursor == text.length || text[cursor] == '\n'
+    return if (startsLine && endsLine) cursor - 1 else null
 }

@@ -20,6 +20,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tldr.workspace.core.preferences.AppearanceStore
+import com.tldr.workspace.feature.account.data.planLimits
 import com.tldr.workspace.core.sync.WorkspaceSync
 import com.tldr.workspace.core.sync.WorkspaceSyncPhase
 import com.tldr.workspace.core.sync.WorkspaceSyncStatus
@@ -401,11 +402,18 @@ internal class WorkspaceModel @Inject constructor(
                 val failures = mutableListOf<String>()
                 val tasks = mutableListOf<CsvTask>()
                 val tier = try { accountPlans.plan() } catch (error: Exception) { if (error is CancellationException) throw error; "free" }
-                val limit = when (tier) { "premium" -> 4_000_000; "business", "solo" -> 8_000_000; else -> 1_000_000 }
+                val plan = planLimits(tier)
+                val limit = plan.noteBytes
+                var stored = mutable.value.projects.sumOf { project -> project.notes.sumOf { it.storedBytes() } }
                 files.drop(20).forEachIndexed { index, _ -> failures.add("File ${index + 21}: only 20 files can be imported at once.") }
                 val documents = files.take(20).mapIndexedNotNull { index, uri ->
                     try {
-                        val document = repository.readDocument(uri, limit)
+                        val document = repository.readDocument(uri, limit, plan.uploadBytes)
+                        val cap = plan.storageBytes
+                        require(cap == null || stored + document.fileBytes <= cap) {
+                            "Adding this file would pass your ${(cap ?: 0) / 1_000_000} MB storage limit. Delete some documents or upgrade."
+                        }
+                        stored += document.fileBytes
                         if (document.taskCsv) {
                             val parsed = withContext(Dispatchers.Default) { parseTaskCsv(document.body, document.title) }
                             failures.addAll(parsed.failures)
@@ -691,3 +699,7 @@ internal class WorkspaceModel @Inject constructor(
         return true
     }
 }
+
+/** Bytes a note takes toward document storage, including its comments. */
+private fun com.tldr.workspace.feature.notes.data.Note.storedBytes(): Long =
+    body.toByteArray().size.toLong() + comments.sumOf { it.quote.toByteArray().size.toLong() + it.message.toByteArray().size }

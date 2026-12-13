@@ -11,8 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -25,7 +26,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,8 +86,11 @@ internal fun ProjectsPage(
     openChat: (String) -> Unit,
     projectActions: (String) -> Unit,
     sharedActions: (ChatLink) -> Unit,
-    create: (String) -> Unit,
+    create: (String, String, String, String) -> Unit,
 ) {
+    var newDescription by rememberSaveable { mutableStateOf("") }
+    var newIcon by rememberSaveable { mutableStateOf("folder") }
+    var newColor by rememberSaveable { mutableStateOf("violet") }
     val query = rememberTextFieldState()
     var creating by rememberSaveable { mutableStateOf(false) }
     val name = rememberTextFieldState()
@@ -101,6 +104,7 @@ internal fun ProjectsPage(
             creating = false
             createAt = null
             name.setTextAndPlaceCursorAtEnd("")
+            newDescription = ""
         }
     }
 
@@ -162,17 +166,22 @@ internal fun ProjectsPage(
             onDismissRequest = { if (!saving) creating = false },
             title = { Text("New project") },
             text = {
-                OutlinedTextField(
-                    state = name, label = { Text("Project name") },
-                    lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.fillMaxWidth(), enabled = !saving,
-                )
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        state = name, label = { Text("Project name") },
+                        lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.fillMaxWidth(), enabled = !saving,
+                    )
+                    OutlinedTextField(newDescription, { newDescription = it.take(240) }, label = { Text("Description (optional)") },
+                        enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    ProjectAppearance(newIcon, newColor, !saving, { newIcon = it }) { newColor = it }
+                }
             },
             confirmButton = {
                 TextButton(
                     enabled = name.text.isNotBlank() && !saving,
                     onClick = {
                         createAt = projects.size
-                        create(name.text.toString().trim())
+                        create(name.text.toString().trim().take(80), newDescription, newIcon, newColor)
                     },
                 ) { Text("Create project") }
             },
@@ -207,12 +216,7 @@ private fun ProjectCard(project: Project, enabled: Boolean, actions: () -> Unit,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { TldrIcon(AppIcon.Projects) }
-                }
+                ProjectBadge(project.profile.icon, project.profile.color)
                 Column(Modifier.weight(1f)) {
                     Text(project.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)

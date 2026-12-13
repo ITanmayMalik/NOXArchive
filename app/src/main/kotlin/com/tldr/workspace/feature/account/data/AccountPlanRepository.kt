@@ -7,15 +7,39 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.tasks.await
 
+/**
+ * Per-plan limits, matching the website's catalogue in web/dist/features/plans.js.
+ * @property name Name shown to people.
+ * @property noteBytes Largest note, including comments.
+ * @property uploadBytes Largest imported file.
+ * @property storageBytes Total document storage, or null when uncapped.
+ * @property members People per project including the owner, or null when uncapped.
+ */
+internal data class PlanLimits(val name: String, val noteBytes: Int, val uploadBytes: Long, val storageBytes: Long?, val members: Int?)
+
+/**
+ * Looks up a plan's limits.
+ * @param tier Plan ID; unknown values get the Free limits.
+ * @return The published limits.
+ */
+internal fun planLimits(tier: String): PlanLimits = when (tier) {
+    "premium" -> PlanLimits("Premium", 4_000_000, 50_000_000L, 5_000_000_000L, 25)
+    "business" -> PlanLimits("Business", 8_000_000, 50_000_000L, 5_000_000_000L, null)
+    "solo" -> PlanLimits("Unlimited Solo", 8_000_000, 100_000_000L, null, null)
+    "guest" -> PlanLimits("Guest", 1_000_000, 10_000_000L, 50_000_000L, 1)
+    else -> PlanLimits("Free", 1_000_000, 10_000_000L, 50_000_000L, 10)
+}
+
 /** Resolves the user's own server-owned plan, independently of project ownership. */
 @Singleton
-internal class AccountPlanRepository @Inject constructor() {
+internal class FirebaseAccountPlanRepository @Inject constructor() : AccountPlanRepository {
     /**
      * Reads current paid eligibility without trusting local profile data.
      * @param uid Account to check; defaults to the signed-in account.
      * @return Published plan or Free when no active grant exists.
      */
-    suspend fun plan(uid: String? = FirebaseAuth.getInstance().currentUser?.uid): String {
+    override suspend fun plan(uid: String?): String {
+        @Suppress("NAME_SHADOWING") val uid = uid ?: FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) return "guest"
         val record = ContextFirestore.database.collection("billingAccounts").document(uid).get(Source.SERVER).await()
         return record.getString("plan")?.takeIf {
@@ -27,8 +51,8 @@ internal class AccountPlanRepository @Inject constructor() {
      * Rejects an account feature without inheriting a host project's subscription.
      * @param feature Vault, invitations, or direct messages.
      */
-    suspend fun requireFeature(feature: String) {
-        val tier = plan()
+    override suspend fun requireFeature(feature: String) {
+        val tier = plan(FirebaseAuth.getInstance().currentUser?.uid)
         val allowed = if (feature == "invitations") tier in listOf("premium", "business")
             else tier in listOf("premium", "business", "solo")
         require(allowed) { if (feature == "directMessages") "Your plan does not support direct messages. Chats need Premium or above."
@@ -39,7 +63,7 @@ internal class AccountPlanRepository @Inject constructor() {
      * Checks another person's public capability without accessing their private billing data.
      * @param uid Target account.
      */
-    suspend fun requireDirectPeer(uid: String) {
+    override suspend fun requireDirectPeer(uid: String) {
         val record = ContextFirestore.database.collection("contextMessagingAccess").document(uid).get(Source.SERVER).await()
         require(record.getBoolean("directMessages") == true) { "The other user's plan does not support direct messages. Chats need Premium or above." }
     }
@@ -49,7 +73,7 @@ internal class AccountPlanRepository @Inject constructor() {
      * @param ownedIds Local project identifiers.
      * @param joining Shared project ID being accepted, if any.
      */
-    suspend fun requireProjectCapacity(ownedIds: List<String>, joining: String? = null) {
+    override suspend fun requireProjectCapacity(ownedIds: List<String>, joining: String?) {
         val user = FirebaseAuth.getInstance().currentUser
         val tier = plan(user?.uid)
         val limit = when (tier) { "guest" -> 1; "free" -> 3; "premium" -> 10; else -> return }
@@ -86,4 +110,13 @@ internal class AccountPlanRepository @Inject constructor() {
         return { transaction.set(target, mapOf("spaceId" to spaceId)) }
     }
 
+}
+
+/** Backend contract for the account's plan and the limits it enforces. */
+internal interface AccountPlanRepository {
+    /** @param uid Account to look up, or null for the signed-in one. */
+    suspend fun plan(uid: String? = null): String
+    suspend fun requireFeature(feature: String)
+    suspend fun requireDirectPeer(uid: String)
+    suspend fun requireProjectCapacity(ownedIds: List<String>, joining: String? = null)
 }

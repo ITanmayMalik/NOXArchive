@@ -37,7 +37,7 @@ internal fun PaidChatGate(uid: String, back: (() -> Unit)? = null, content: @Com
     LaunchedEffect(uid, attempt) {
         failed = false
         try {
-            tier = AccountPlanRepository().plan(uid)
+            tier = com.tldr.workspace.core.backend.Backends.plans().plan(uid)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             failed = true

@@ -32,6 +32,7 @@ import com.tldr.workspace.feature.work.data.WorkChange
 import com.tldr.workspace.feature.work.data.WorkEdit
 import com.tldr.workspace.feature.work.data.WorkItem
 import com.tldr.workspace.feature.work.data.WorkType
+import com.tldr.workspace.feature.work.data.classify
 import com.tldr.workspace.feature.work.data.createSprint
 import com.tldr.workspace.feature.work.data.deleteSprint
 import com.tldr.workspace.feature.work.data.issueKey
@@ -57,7 +58,7 @@ import java.time.LocalDate
 @Composable
 internal fun WorkPage(
     project: Project, model: WorkspaceModel, saving: Boolean, actor: String,
-    initialView: WorkView, openIssue: (String) -> Unit,
+    initialView: WorkView, openDevelopment: () -> Unit = {}, openIssue: (String) -> Unit,
 ) {
     val today = LocalDate.now()
     val activeSprint = project.sprints.firstOrNull { today in it.chart.start..it.chart.end }
@@ -67,6 +68,11 @@ internal fun WorkPage(
     var status by rememberSaveable(project.id) { mutableStateOf<WorkStatus?>(null) }
     var panel by rememberSaveable(project.id) { mutableStateOf<String?>(null) }
     val search = rememberTextFieldState()
+    var sortName by rememberSaveable(project.id) { mutableStateOf(WorkSort.Manual.name) }
+    var descending by rememberSaveable(project.id) { mutableStateOf(false) }
+    var selecting by rememberSaveable(project.id) { mutableStateOf(false) }
+    var selected by remember(project.id) { mutableStateOf(emptySet<String>()) }
+    val sort = WorkSort.valueOf(sortName)
     val focus = LocalFocusManager.current
     val sprint = project.sprints.firstOrNull { it.id == sprintId }.takeIf { view == WorkView.Board }
     val reportSprint = project.sprints.firstOrNull { it.id == reportSprintId } ?: project.sprints.lastOrNull()
@@ -126,6 +132,8 @@ internal fun WorkPage(
                             ActionMenu("Work actions", !saving, buildList {
                                 add(MenuAction("Report bug") { panel = "bug" })
                                 add(MenuAction("New sprint") { panel = "sprint" })
+                                add(MenuAction("Epics and types") { panel = "epics" })
+                                add(MenuAction("Development", openDevelopment))
                                 sprint?.let { add(MenuAction("Delete sprint") { panel = "delete:${it.id}" }) }
                             })
                         }
@@ -168,7 +176,7 @@ internal fun WorkPage(
                             IssueLanes(project.id, status?.let(::listOf) ?: WorkStatus.entries, grouped, query.isNotBlank(),
                                 moveIssue, create = if (!saving) { lane -> panel = lane.name } else null) { task ->
                                 val issueKey = task.issueKey(prefix)
-                                BoardIssueCard(task, issueKey, saving,
+                                BoardIssueCard(task, issueKey, project.classificationLabel(task), saving,
                                     Modifier.issueCardGestures(project.id, task.id, issueKey, !saving) { openIssue(task.id) }) { next ->
                                     moveIssue(task.id, next)
                                 }
@@ -181,17 +189,29 @@ internal fun WorkPage(
                                 status = WorkStatus.entries.getOrNull(index - 1)
                             }
                         }
+                        item {
+                            BacklogControls(project, sort, descending, selecting, selected.size, saving,
+                                pickSort = { sortName = it.name }, flip = { descending = !descending },
+                                toggleSelecting = { selecting = !selecting; selected = emptySet() }) { change ->
+                                val ids = selected
+                                model.save({ applyBulk(project, ids, change, actor) }) { selected = emptySet() }
+                            }
+                        }
                         val backlog = if (status == null) work else grouped[status].orEmpty()
                         if (backlog.isEmpty()) item {
                             EmptyPanel(if (query.isBlank()) "No matching work" else "No matching issues",
                                 "Try another filter or add an issue to the backlog.")
                         }
-                        WorkStatus.entries.forEach { candidate ->
+                        if (sort != WorkSort.Manual) items(backlog.sortedForBacklog(sort, descending), key = { it.id }) { issue ->
+                            BacklogRow(project, issue, prefix, selecting, issue.id in selected,
+                                toggle = { selected = if (issue.id in selected) selected - issue.id else selected + issue.id }) { openIssue(issue.id) }
+                        } else WorkStatus.entries.forEach { candidate ->
                             val issues = grouped[candidate].orEmpty()
                             if (issues.isNotEmpty() && (status == null || status == candidate)) {
                                 item(key = candidate.name) { WorkListHeading(candidate, issues.size) }
                                 items(issues, key = { it.id }) { issue ->
-                                    WorkListRow(issue, issue.issueKey(prefix), issue.details.assignee) { openIssue(issue.id) }
+                                    BacklogRow(project, issue, prefix, selecting, issue.id in selected,
+                                toggle = { selected = if (issue.id in selected) selected - issue.id else selected + issue.id }) { openIssue(issue.id) }
                                 }
                             }
                         }
@@ -207,6 +227,7 @@ internal fun WorkPage(
         deleting != null -> WorkRemovalDialog("sprint", deleting.title, true, saving, dismiss) {
             model.save({ deleteSprint(project.id, deleting.id) }, dismiss)
         }
+        panel == "epics" -> EpicsDialog(project, model, saving, dismiss)
         panel == "sprint" -> SprintDialog(saving, dismiss) { title, start, end ->
             model.saveRecord({ createSprint(project.id, title, start, end) }) { id ->
                 sprintId = id
@@ -216,9 +237,10 @@ internal fun WorkPage(
                 dismiss()
             }
         }
-        panel == "task" || requestedStatus != null -> TaskDialog(null, saving, dismiss) { title, description, points ->
+        panel == "task" || requestedStatus != null -> TaskDialog(null, saving, dismiss, project = project) { title, description, points, classification ->
             model.saveRecord({
                 val id = saveTask(project.id, null, sprint?.id, WorkType.Task, title, description, actor, points)
+                classify(project.id, id, classification)
                 if (requestedStatus != null && requestedStatus != WorkStatus.NotStarted)
                     setStatus(project.id, id, requestedStatus, actor)
                 id
@@ -242,7 +264,7 @@ internal fun WorkPage(
  * @param move Changes issue status.
  */
 @Composable
-private fun BoardIssueCard(issue: WorkItem, key: String, saving: Boolean, modifier: Modifier,
+private fun BoardIssueCard(issue: WorkItem, key: String, classification: String, saving: Boolean, modifier: Modifier,
     move: (WorkStatus) -> Unit) {
     Card(modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -252,6 +274,8 @@ private fun BoardIssueCard(issue: WorkItem, key: String, saving: Boolean, modifi
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(issue.title, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(classification, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (issue.details.labels.isNotEmpty()) Text(issue.details.labels.first(), Modifier.padding(top = 5.dp),
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -277,6 +301,19 @@ private fun BoardIssueCard(issue: WorkItem, key: String, saving: Boolean, modifi
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BacklogRow(
+    project: Project, issue: WorkItem, prefix: String, selecting: Boolean, selected: Boolean, toggle: () -> Unit, open: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (selecting) Checkbox(selected, { toggle() }, Modifier.accessibleLabel("Select ${issue.issueKey(prefix)}"))
+        Box(Modifier.weight(1f)) {
+            WorkListRow(issue, issue.issueKey(prefix), listOf(project.classificationLabel(issue), issue.details.assignee)
+                .filter { it.isNotBlank() }.joinToString(" · "), if (selecting) toggle else open)
         }
     }
 }

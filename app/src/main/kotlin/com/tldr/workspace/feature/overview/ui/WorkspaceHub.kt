@@ -57,6 +57,7 @@ internal fun WorkspaceHub(
     tab: HubTab, projects: List<Project>, accountUid: String, actor: String, recentProjects: List<String>,
     openProject: (String, WorkView?) -> Unit, openIssue: (String, String) -> Unit, projectActions: (String) -> Unit,
     showProjects: () -> Unit, showAllWork: () -> Unit,
+    openCalendar: () -> Unit, openNote: (String, String) -> Unit, openNotifications: () -> Unit,
 ) {
     val query = rememberTextFieldState()
     var openOnly by rememberSaveable { mutableStateOf(true) }
@@ -94,6 +95,16 @@ internal fun WorkspaceHub(
                     item {
                         HubSearch(query)
                     }
+                    if (search.isBlank()) item {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val unread = com.tldr.workspace.feature.notifications.ui.unreadUpdates(context, projects)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.OutlinedButton(onClick = openCalendar) { Text("Calendar for all projects") }
+                            androidx.compose.material3.OutlinedButton(onClick = openNotifications) {
+                                Text(if (unread > 0) "Notifications ($unread)" else "Notifications")
+                            }
+                        }
+                    }
                     if (search.isNotBlank()) {
                         val matches = issues.filter { it.issue.matchesIssueQuery(search, it.project.issuePrefix()) }
                         val projectMatches = projects.filter { it.title.contains(search, ignoreCase = true) }
@@ -104,8 +115,14 @@ internal fun WorkspaceHub(
                             }
                         }
                         items(matches, key = { "issue-${it.project.id}-${it.issue.id}" }) { HubIssue(it, pick) }
-                        if (projectMatches.isEmpty() && matches.isEmpty()) item {
-                            EmptyPanel("No results", "Search for a project, issue title, or issue key.")
+                        val documents = projects.flatMap { project -> project.notes.map { project to it } }
+                            .filter { (_, note) -> note.title.contains(search, true) || note.body.contains(search, true) }
+                        items(documents, key = { "note-${it.first.id}-${it.second.id}" }) { (project, note) ->
+                            val title = note.body.lineSequence().firstOrNull { it.isNotBlank() }?.take(120) ?: note.title
+                            EntryCard(title, "Document · ${project.title}", AppIcon.Notes) { openNote(project.id, note.id) }
+                        }
+                        if (projectMatches.isEmpty() && matches.isEmpty() && documents.isEmpty()) item {
+                            EmptyPanel("No results", "Search for a project, document, issue title, or issue key.")
                         }
                     } else {
                         item {

@@ -28,6 +28,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.flow.Flow
 
 internal data class AuthAccount(
     val uid: String, val email: String, val passwordAccount: Boolean, val googleAccount: Boolean,
@@ -59,8 +60,8 @@ internal data class FactorChoice(val id: String, val label: String)
 internal data class VerifiedEmail(val account: AuthAccount?)
 
 /** Holds Firebase's short-lived MFA challenge in memory. */
-internal class AuthenticatorChallenge(private val resolver: MultiFactorResolver) {
-    val choices = resolver.hints.filterIsInstance<TotpMultiFactorInfo>().map {
+internal class FirebaseAuthenticatorChallenge(private val resolver: MultiFactorResolver) : AuthenticatorChallenge {
+    override val choices = resolver.hints.filterIsInstance<TotpMultiFactorInfo>().map {
         FactorChoice(it.uid, it.displayName ?: "Authenticator")
     }
 
@@ -70,7 +71,7 @@ internal class AuthenticatorChallenge(private val resolver: MultiFactorResolver)
      * @param code Current one-time code.
      * @return Firebase's authenticated account.
      */
-    suspend fun verify(factorId: String, code: String): AuthAccount {
+    override suspend fun verify(factorId: String, code: String): AuthAccount {
         require(choices.any { it.id == factorId })
         val assertion = TotpMultiFactorGenerator.getAssertionForSignIn(factorId, code)
         return requireNotNull(resolver.resolveSignIn(assertion).await().user).account()
@@ -83,13 +84,13 @@ internal class AuthenticatorChallenge(private val resolver: MultiFactorResolver)
  * @param secret Secret returned by Firebase for this enrollment.
  * @param appName Name shown on newly enrolled authenticator entries.
  */
-internal class AuthenticatorEnrollment(
+internal class FirebaseAuthenticatorEnrollment(
     private val user: FirebaseUser, private val secret: TotpSecret, private val appName: String,
-) {
-    val key: String get() = secret.sharedSecretKey
+) : AuthenticatorEnrollment {
+    override val key: String get() = secret.sharedSecretKey
 
     /** Launches an installed authenticator with this account's enrollment key. */
-    fun openAuthenticator() {
+    override fun openAuthenticator() {
         secret.openInOtpApp(secret.generateQrCodeUrl(user.email ?: "$appName account", appName))
     }
 
@@ -98,7 +99,7 @@ internal class AuthenticatorEnrollment(
      * @param code Current authenticator code.
      * @return The updated authenticated account.
      */
-    suspend fun enroll(code: String): AuthAccount {
+    override suspend fun enroll(code: String): AuthAccount {
         val assertion = TotpMultiFactorGenerator.getAssertionForEnrollment(secret, code)
         user.multiFactor.enroll(assertion, "$appName authenticator").await()
         user.reload().await()
@@ -108,21 +109,21 @@ internal class AuthenticatorEnrollment(
 
 /** Performs Firebase sign-in and credential operations without storing passwords in app state. */
 @Singleton
-internal class AuthRepository @Inject constructor(@ApplicationContext private val context: Context) {
+internal class FirebaseAuthRepository @Inject constructor(@ApplicationContext private val context: Context) : AuthRepository {
     private val auth = FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
         ?.let(FirebaseAuth::getInstance)
     private val googleClient = context.getString(R.string.context_google_web_client_id)
-    val configured: Boolean get() = auth != null
-    val supportsGoogle: Boolean get() = configured && googleClient.isNotBlank()
+    override val configured: Boolean get() = auth != null
+    override val supportsGoogle: Boolean get() = configured && googleClient.isNotBlank()
 
     /** @return Current Firebase identity, if its first-factor session exists. */
-    fun currentAccount(): AuthAccount? = auth?.currentUser?.account()
+    override fun currentAccount(): AuthAccount? = auth?.currentUser?.account()
 
     /**
      * Observes local Firebase session changes and detaches with its collector.
      * @return Firebase account changes, including sign-out.
      */
-    fun observeAccount() = callbackFlow {
+    override fun observeAccount() = callbackFlow {
         val firebase = requireAuth()
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.account()) }
         firebase.addAuthStateListener(listener)
@@ -135,7 +136,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param password Password supplied for this request.
      * @return The account or a Firebase-managed MFA challenge.
      */
-    suspend fun signIn(email: String, password: String): SignInResult = signIn {
+    override suspend fun signIn(email: String, password: String): SignInResult = signIn {
         requireNotNull(requireAuth().signInWithEmailAndPassword(email, password).await().user)
     }
 
@@ -145,7 +146,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param password New password supplied by the user.
      * @return Account that needs email verification and enrollment.
      */
-    suspend fun register(email: String, password: String): AuthAccount =
+    override suspend fun register(email: String, password: String): AuthAccount =
         requireNotNull(requireAuth().createUserWithEmailAndPassword(email, password).await().user).account()
 
     /**
@@ -153,7 +154,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param activity Context of the visible Android activity.
      * @return The Firebase account or its MFA challenge.
      */
-    suspend fun signInWithGoogle(activity: Context): SignInResult {
+    override suspend fun signInWithGoogle(activity: Context): SignInResult {
         val option = GetSignInWithGoogleOption.Builder(googleClient).build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
         val credential = CredentialManager.create(activity).getCredential(activity, request).credential
@@ -165,7 +166,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
     }
 
     /** Requests an email verification link for the current user. */
-    suspend fun sendVerification() {
+    override suspend fun sendVerification() {
         val settings = ActionCodeSettings.newBuilder()
             .setUrl("https://$EMAIL_LINK_HOST/auth/verified")
             .setHandleCodeInApp(true)
@@ -179,7 +180,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param link HTTPS link delivered by Android.
      * @return Code for verification or null for an unrelated link.
      */
-    fun verificationCode(link: String): String? =
+    override fun verificationCode(link: String): String? =
         auth?.app?.options?.apiKey?.let { emailVerificationCode(link, it) }
 
     /**
@@ -187,7 +188,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param code Firebase email-verification code.
      * @return A refreshed account when it matches the verified email. Other accounts remain signed in as themselves.
      */
-    suspend fun verifyEmailCode(code: String): VerifiedEmail {
+    override suspend fun verifyEmailCode(code: String): VerifiedEmail {
         val firebase = requireAuth()
         val action = try { firebase.checkActionCode(code).await() }
         catch (error: FirebaseAuthException) {
@@ -214,13 +215,13 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * Reloads the user after they follow the verification link.
      * @return Latest account information, including verified email status.
      */
-    suspend fun refresh(): AuthAccount {
+    override suspend fun refresh(): AuthAccount {
         requireUser().reload().await()
         return requireUser().account()
     }
 
     /** Refreshes the Firestore credentials after email verification and authenticator enrollment. */
-    suspend fun refreshIdentityToken() {
+    override suspend fun refreshIdentityToken() {
         requireUser().getIdToken(true).await()
     }
 
@@ -228,7 +229,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * Requests a password reset link.
      * @param email Address whose account may need a password reset.
      */
-    suspend fun resetPassword(email: String) {
+    override suspend fun resetPassword(email: String) {
         requireAuth().sendPasswordResetEmail(email).await()
     }
 
@@ -236,14 +237,14 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * Starts authenticator enrollment from a verified Firebase session.
      * @return A Firebase enrollment secret scoped to this operation.
      */
-    suspend fun beginEnrollment(): AuthenticatorEnrollment {
+    override suspend fun beginEnrollment(): AuthenticatorEnrollment {
         val user = requireUser()
         check(user.isEmailVerified)
         if (user.getIdToken(false).await().claims["email_verified"] != true) {
             user.getIdToken(true).await()
         }
         val session = user.multiFactor.session.await()
-        return AuthenticatorEnrollment(user, TotpMultiFactorGenerator.generateSecret(session).await(),
+        return FirebaseAuthenticatorEnrollment(user, TotpMultiFactorGenerator.generateSecret(session).await(),
             context.getString(R.string.app_name))
     }
 
@@ -252,7 +253,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param password Current account password.
      * @return Reauthenticated identity or a pending second-factor challenge.
      */
-    suspend fun reauthenticatePassword(password: String): SignInResult {
+    override suspend fun reauthenticatePassword(password: String): SignInResult {
         val user = requireUser()
         val email = checkNotNull(user.email)
         return signIn { user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await(); user }
@@ -263,7 +264,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * @param activity Visible activity for the credential picker.
      * @return Reauthenticated identity or a pending second-factor challenge.
      */
-    suspend fun reauthenticateGoogle(activity: Context): SignInResult {
+    override suspend fun reauthenticateGoogle(activity: Context): SignInResult {
         val user = requireUser()
         val request = GetCredentialRequest.Builder().addCredentialOption(GetSignInWithGoogleOption.Builder(googleClient).build()).build()
         val result = CredentialManager.create(activity).getCredential(activity, request).credential as CustomCredential
@@ -275,7 +276,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
      * Checks device approval against the user's current authenticator enrollments.
      * @return Whether this installation was approved by a successful second-factor check.
      */
-    suspend fun vaultDeviceApproved(): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    override suspend fun vaultDeviceApproved(): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val user = requireUser()
         user.reload().await()
         val stamp = factorStamp(user)
@@ -283,7 +284,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
     }
 
     /** Records this installation after a successful enrollment or authenticator challenge. */
-    suspend fun approveVaultDevice() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    override suspend fun approveVaultDevice() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val user = requireUser()
         val stamp = factorStamp(user)
         check(stamp.isNotEmpty())
@@ -313,7 +314,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
         .filterIsInstance<TotpMultiFactorInfo>().map { it.uid }.sorted().joinToString("|")
 
     /** Signs out of Firebase and clears Credential Manager's provider state. */
-    suspend fun signOut() {
+    override suspend fun signOut() {
         auth?.signOut()
         try {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
@@ -330,7 +331,7 @@ internal class AuthRepository @Inject constructor(@ApplicationContext private va
     private suspend fun signIn(request: suspend () -> FirebaseUser): SignInResult = try {
         SignInResult.Authorized(request().account())
     } catch (error: FirebaseAuthMultiFactorException) {
-        SignInResult.VerifyAuthenticator(AuthenticatorChallenge(error.resolver))
+        SignInResult.VerifyAuthenticator(FirebaseAuthenticatorChallenge(error.resolver))
     }
 
     /** @return Default Firebase authentication client. */
@@ -353,3 +354,39 @@ private fun FirebaseUser.account(): AuthAccount = AuthAccount(
     hasAuthenticator = multiFactor.enrolledFactors.any { it is TotpMultiFactorInfo },
     displayName = displayName.orEmpty(),
 )
+
+/** Backend contract for a pending second-factor sign-in. */
+internal interface AuthenticatorChallenge {
+    val choices: List<FactorChoice>
+    suspend fun verify(factorId: String, code: String): AuthAccount
+}
+
+/** Backend contract for adding an authenticator. */
+internal interface AuthenticatorEnrollment {
+    val key: String
+    fun openAuthenticator()
+    suspend fun enroll(code: String): AuthAccount
+}
+
+/** Backend contract for sign-in and credential operations. */
+internal interface AuthRepository {
+    val configured: Boolean
+    val supportsGoogle: Boolean
+    fun currentAccount(): AuthAccount?
+    fun observeAccount(): Flow<AuthAccount?>
+    suspend fun signIn(email: String, password: String): SignInResult
+    suspend fun register(email: String, password: String): AuthAccount
+    suspend fun signInWithGoogle(activity: Context): SignInResult
+    suspend fun sendVerification()
+    fun verificationCode(link: String): String?
+    suspend fun verifyEmailCode(code: String): VerifiedEmail
+    suspend fun refresh(): AuthAccount
+    suspend fun refreshIdentityToken()
+    suspend fun resetPassword(email: String)
+    suspend fun beginEnrollment(): AuthenticatorEnrollment
+    suspend fun reauthenticatePassword(password: String): SignInResult
+    suspend fun reauthenticateGoogle(activity: Context): SignInResult
+    suspend fun vaultDeviceApproved(): Boolean
+    suspend fun approveVaultDevice()
+    suspend fun signOut()
+}

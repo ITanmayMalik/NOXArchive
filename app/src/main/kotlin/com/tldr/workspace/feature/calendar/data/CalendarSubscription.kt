@@ -25,14 +25,14 @@ internal fun calendarPayload(project: Project): JSONObject = JSONObject().put("p
     .put("sprints", JSONArray(project.sprints.map { sprint -> JSONObject().put("id", sprint.id).put("title", sprint.title).put("start", sprint.chart.start.toString()).put("end", sprint.chart.end.toString()) }))
 
 /** Uses device-local origin consent so synced or imported metadata cannot redirect Firebase credentials. @param context Private preferences context. */
-internal class CalendarSubscription @javax.inject.Inject constructor(@dagger.hilt.android.qualifiers.ApplicationContext private val context: Context) {
+internal class FirebaseCalendarSubscription @javax.inject.Inject constructor(@dagger.hilt.android.qualifiers.ApplicationContext private val context: Context) : CalendarSubscription {
     private val prefs get() = context.getSharedPreferences("calendar-origins", Context.MODE_PRIVATE)
     /** Records explicit approval on this device. @param uid Current account. @param origin Trusted website address. */
-    fun approve(uid: String, origin: String) { prefs.edit { putBoolean("$uid:${calendarOrigin(origin)}", true) } }
+    override fun approve(uid: String, origin: String) { prefs.edit { putBoolean("$uid:${calendarOrigin(origin)}", true) } }
     /** Checks device-specific consent before sending account credentials. @param uid Current account. @param origin Website address. @return Whether this device approved it. */
-    fun approved(uid: String, origin: String): Boolean = runCatching { prefs.getBoolean("$uid:${calendarOrigin(origin)}", false) }.getOrDefault(false)
+    override fun approved(uid: String, origin: String): Boolean = runCatching { prefs.getBoolean("$uid:${calendarOrigin(origin)}", false) }.getOrDefault(false)
     /** Publishes or revokes this account's private subscription. @param project Current calendar. @param origin Approved HTTPS website. @param revoke Whether to invalidate its link. @param expectedUid Bound account to protect against account switching. @return Private subscription URL, empty after revocation. */
-    suspend fun publish(project: Project, origin: String, revoke: Boolean = false, expectedUid: String? = null): String {
+    override suspend fun publish(project: Project, origin: String, revoke: Boolean, expectedUid: String?): String {
         val base = calendarOrigin(origin); val user = requireNotNull(FirebaseAuth.getInstance().currentUser) { "Sign in to enable subscriptions." }
         require((expectedUid == null || user.uid == expectedUid) && user.isEmailVerified && approved(user.uid, base)) { "Approve your trusted NOX website on this device first." }
         val token = requireNotNull(user.getIdToken(false).await().token)
@@ -51,4 +51,11 @@ internal class CalendarSubscription @javax.inject.Inject constructor(@dagger.hil
             } finally { connection.disconnect() }
         }
     }
+}
+
+/** Backend contract for publishing subscribable calendars. */
+internal interface CalendarSubscription {
+    fun approve(uid: String, origin: String)
+    fun approved(uid: String, origin: String): Boolean
+    suspend fun publish(project: Project, origin: String, revoke: Boolean = false, expectedUid: String? = null): String
 }

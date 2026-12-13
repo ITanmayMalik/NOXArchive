@@ -17,16 +17,18 @@ export function planTitle(plan) {
 export function planDescription(plan) {
   if (plan.id === "free") return "For getting started.";
   if (plan.id === "premium") return "For growing teams.";
-  if (plan.id === "solo") return "Every feature, for independents.";
+  if (plan.id === "solo") return "For one person working alone.";
   return "For larger organizations.";
 }
+
+const storageLabel = (plan) => plan.storageBytes === null ? "no storage cap" : plan.storageBytes >= 1_000_000_000 ? `${plan.storageBytes / 1_000_000_000} GB storage` : `${plan.storageBytes / 1_000_000} MB storage`;
 
 /** Feature rows for one plan, using the same labels and inclusion rules as legacy plan-features.js. */
 export function planFeatures(plan) {
   return [
     { name: "Projects", label: plan.projects === null ? "Unlimited projects" : `${plan.projects} projects total · owned & joined`, included: true },
-    { name: "People", label: plan.perSeat ? "2–99 paid seats · 10% off at 11+" : plan.members === null ? "Unlimited people per project" : plan.members === 1 ? "One person" : `Up to ${plan.members} people per project`, included: true },
-    { name: "Per note & imported file", label: `${plan.noteBytes / 1_000_000} MB per note & imported file`, included: true },
+    { name: "People", label: plan.id === "solo" ? "For you alone · no invitations" : plan.perSeat ? "2–99 paid seats · 10% off at 11+" : plan.members === null ? "Unlimited people per project" : plan.members === 1 ? "One person" : `Up to ${plan.members} people per project`, included: true },
+    { name: "Notes & uploads", label: `${plan.noteBytes / 1_000_000} MB per note · ${plan.uploadBytes / 1_000_000} MB per upload · ${storageLabel(plan)}`, included: true },
     { name: "Documents & tasks", label: "Documents, tasks & sprints", included: true },
     { name: "Project chats", label: "Project chats", included: plan.chats },
     { name: "Direct messages", label: "Direct messages", included: plan.directMessages },
@@ -40,7 +42,7 @@ export function planFeatures(plan) {
 /** Comparison cell text: the first three rows show limits, the rest show included or not. */
 export function comparisonCell(plan, rowIndex, feature) {
   if (rowIndex === 0) return plan.projects ?? "Unlimited";
-  if (rowIndex === 1) return plan.perSeat ? "2–99 paid seats" : plan.members === null ? "Unlimited" : String(plan.members);
-  if (rowIndex === 2) return `${plan.noteBytes / 1_000_000} MB`;
+  if (rowIndex === 1) return plan.id === "solo" ? "Just you" : plan.perSeat ? "2–99 paid seats" : plan.members === null ? "Unlimited" : String(plan.members);
+  if (rowIndex === 2) return `${plan.noteBytes / 1_000_000} MB note · ${plan.uploadBytes / 1_000_000} MB upload · ${storageLabel(plan)}`;
   return feature.included ? "Included" : "Not included";
 }

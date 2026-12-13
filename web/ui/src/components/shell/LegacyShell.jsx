@@ -1,8 +1,14 @@
 // Generated from dist/index.html: identical markup and class names so the legacy CSS applies unchanged.
 import { MainNav, MobileNav, Icon, DemoBanner } from "./ShellParts.jsx";
-import { demoActive } from "../../../../dist/features/cloud/account-session.js";
+import { useSyncExternalStore } from "react";
+import { demoActive, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
+import { currentPlan } from "../../../../dist/features/plans.js";
+import { subscribe } from "../../core/workspace.js";
+/** The line under the profile name: the signed-in account's own plan. */
+const profileLine = () => (signedInAccount() ? `${currentPlan().name} plan` : demoActive() ? "Demo workspace" : "Saved on this device");
 export default function LegacyShell({ children, crumb, theme, toggleTheme, active }) {
   const demo = demoActive();
+  const planLine = useSyncExternalStore(subscribe, profileLine);
   return (<>
     <a className="skip" href="#main">Skip to workspace</a>
     <button id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="workspace-sidebar" aria-expanded="true" title="Collapse sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 4h16v16H4ZM9 4v16m7-11-3 3 3 3"/></svg></button>
@@ -20,7 +26,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
         </div>
         <button className="profile" data-action="settings" title="Account settings">
           <span className="avatar mine" aria-hidden="true">YO</span
-          ><span className="profile-copy"><strong>You</strong><small>Saved on this device</small></span
+          ><span className="profile-copy"><strong>You</strong><small>{planLine}</small></span
           ><span className="profile-settings-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
         </button>
       </div>

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 /** Keeps a private account photo and bounded, member-only copies for project conversations. */
-internal class ProfilePhotoRepository(private val uid: String) {
+internal class FirebaseProfilePhotoRepository(private val uid: String) : ProfilePhotoRepository {
     private val database get() = ContextFirestore.database
     private val profile get() = profilePhotoDocument(uid)
 
@@ -21,7 +21,7 @@ internal class ProfilePhotoRepository(private val uid: String) {
      * Observes the account's saved photo, including replacements from another installation.
      * @return Thumbnail data or an observable subscription failure.
      */
-    fun observe(): Flow<Result<String?>> = callbackFlow {
+    override fun observe(): Flow<Result<String?>> = callbackFlow {
         val listener = profile.addSnapshotListener(MetadataChanges.INCLUDE) { value, error ->
             if (error != null) trySend(Result.failure(error))
             else if (value != null && !value.metadata.hasPendingWrites()) trySend(Result.success(value.getString("photo")))
@@ -33,7 +33,7 @@ internal class ProfilePhotoRepository(private val uid: String) {
      * Saves the selected thumbnail and updates existing memberships using the newest account photo.
      * @param photo Bounded JPEG data, or null to restore initials everywhere.
      */
-    suspend fun save(photo: String?) {
+    override suspend fun save(photo: String?) {
         requireOwner()
         require(photo == null || (photo.length <= PROFILE_PHOTO_MAX_LENGTH && photo.startsWith("/9j/")))
         profile.set(mapOf("photo" to photo, "updatedAt" to FieldValue.serverTimestamp())).await()
@@ -44,7 +44,7 @@ internal class ProfilePhotoRepository(private val uid: String) {
      * Repairs membership copies after a partial network interruption, with one small transaction per project.
      * Each transaction reads the canonical photo so an older device never fans out its stale local copy.
      */
-    suspend fun syncMemberships() {
+    override suspend fun syncMemberships() {
         requireOwner()
         val links = database.collection("contextAccounts").document(uid).collection("chatLinks")
         var after: DocumentSnapshot? = null
@@ -82,3 +82,10 @@ internal class ProfilePhotoRepository(private val uid: String) {
  */
 internal fun profilePhotoDocument(uid: String) = ContextFirestore.database.collection("contextAccounts").document(uid)
     .collection("profile").document("photo")
+
+/** Backend contract for one account's profile photo. */
+internal interface ProfilePhotoRepository {
+    fun observe(): Flow<Result<String?>>
+    suspend fun save(photo: String?)
+    suspend fun syncMemberships()
+}

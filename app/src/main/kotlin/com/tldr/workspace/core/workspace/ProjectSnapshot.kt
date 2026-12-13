@@ -4,6 +4,9 @@ import com.tldr.workspace.feature.drafts.data.readConversations
 import com.tldr.workspace.feature.notes.data.readNotes
 import com.tldr.workspace.feature.projects.data.DEMO_ID
 import com.tldr.workspace.feature.projects.data.Project
+import com.tldr.workspace.feature.projects.data.readProfile
+import com.tldr.workspace.feature.work.data.readCustomTypes
+import com.tldr.workspace.feature.work.data.readEpics
 import com.tldr.workspace.feature.work.data.readSprints
 import com.tldr.workspace.feature.work.data.readTasks
 import com.tldr.workspace.feature.work.data.readWorkActivity
@@ -22,5 +25,6 @@ internal fun JSONObject.toProject(): Project {
         value("id"), value("name"), readNotes(), tasks, readSprints(tasks), readConversations(),
         value("vault").isNotEmpty(), readWorkActivity(), optBoolean("demo") || value("id") == DEMO_ID,
         revision, value("kind").ifBlank { "project" }, value("calendarEndpoint"),
+        readEpics(), readCustomTypes(), readProfile(),
     )
 }

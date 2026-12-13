@@ -28,7 +28,7 @@ import com.tldr.workspace.feature.account.data.ProfilePhotoRepository
 internal fun ProfilePhotoEditor(uid: String, name: String, enabled: Boolean) {
     val context = LocalContext.current.applicationContext
     val model: ProfilePhotoModel = viewModel(key = "profile-photo:$uid", factory = remember(uid, context) {
-        viewModelFactory { initializer { ProfilePhotoModel(ProfilePhotoRepository(uid), context.contentResolver) } }
+        viewModelFactory { initializer { ProfilePhotoModel(com.tldr.workspace.core.backend.Backends.profilePhotos(uid), context.contentResolver) } }
     })
     val state by model.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::select) }
