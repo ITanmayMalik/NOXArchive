@@ -11,7 +11,9 @@ import org.json.JSONObject
  * @return Notes in saved order with their original attribution.
  */
 internal fun JSONObject.readNotes(): List<Note> = items("notes").objects().map { note ->
-    Note(note.value("id"), note.value("name"), note.value("body"), note.items("comments").objects().map {
+    val sheet = com.tldr.workspace.feature.sheets.data.readSheet(note.optJSONObject("web"))
+    val name = if (sheet == null) note.value("name") else note.optJSONObject("web")?.optString("title").orEmpty().ifBlank { note.value("name") }
+    Note(note.value("id"), name, note.value("body"), note.items("comments").objects().map {
         NoteComment(
             id = it.value("id"),
             quote = it.value("quote"),
@@ -31,7 +33,7 @@ internal fun JSONObject.readNotes(): List<Note> = items("notes").objects().map {
             resolvedAt = it.value("resolvedAt").toInstantOrNull(),
             resolvedBy = it.value("resolvedBy").ifBlank { null },
         )
-    }, note.value("folder"), note.value("addedBy").ifBlank { null }, note.optBoolean("writerNamed"))
+    }, note.value("folder"), note.value("addedBy").ifBlank { null }, note.optBoolean("writerNamed"), sheet)
 }
 
 private fun String.toInstantOrNull(): Instant? =

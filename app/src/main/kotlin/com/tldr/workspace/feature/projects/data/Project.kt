@@ -14,6 +14,9 @@ internal data class Project(
     val vaultRevision: String = "",
     val kind: String = "project",
     val calendarEndpoint: String = "",
+    val epics: List<com.tldr.workspace.feature.work.data.Epic> = emptyList(),
+    val workTypes: List<String> = emptyList(),
+    val profile: ProjectProfile = ProjectProfile(),
 )
 
 internal const val DEMO_ID = "demo-apollo"

@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 /** Typed route identities used by Navigation 3 when restoring Android saved state. */
 @Serializable internal data class HubRoute(val tab: HubTab) : NavKey
 @Serializable internal data object AccountRoute : NavKey
+@Serializable internal data object CalendarRoute : NavKey
+@Serializable internal data object NotificationsRoute : NavKey
+@Serializable internal data class DevelopmentRoute(val project: String) : NavKey
 @Serializable internal data class SectionRoute(val project: String, val tab: ProjectTab, val workView: WorkView = WorkView.Board) : NavKey
 @Serializable internal data class IssueRoute(val project: String, val id: String, val origin: HubTab = HubTab.Projects) : NavKey
 @Serializable internal data class NoteRoute(val project: String, val id: String) : NavKey

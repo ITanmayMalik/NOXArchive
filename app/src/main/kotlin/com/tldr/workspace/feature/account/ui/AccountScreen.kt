@@ -26,7 +26,10 @@ import com.tldr.workspace.core.preferences.ThemeMode
 import com.tldr.workspace.core.sync.WorkspaceSyncPhase
 import com.tldr.workspace.core.sync.WorkspaceSyncStatus
 import com.tldr.workspace.core.workspace.Workspace
+import com.tldr.workspace.feature.account.data.AccountPlanRepository
 import com.tldr.workspace.feature.account.data.AuthAccount
+import com.tldr.workspace.feature.account.data.planLimits
+import kotlinx.coroutines.CancellationException
 import com.tldr.workspace.ui.AccountPrompt
 
 /**
@@ -53,6 +56,17 @@ internal fun AccountPage(
     resetPassword: () -> Unit, syncNow: () -> Unit, signOut: () -> Unit, setupTwoFactor: () -> Unit,
 ) {
     var prompt by rememberSaveable { mutableStateOf<AccountPrompt?>(null) }
+    var comparing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var planLine by remember(account.uid) { mutableStateOf("Checking your plan") }
+    LaunchedEffect(account.uid) {
+        planLine = try {
+            val limits = planLimits(com.tldr.workspace.core.backend.Backends.plans().plan(account.uid))
+            "${limits.name} · ${limits.noteBytes / 1_000_000} MB per note · ${limits.uploadBytes / 1_000_000} MB per upload"
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            "Could not check your plan. Check your connection."
+        }
+    }
     val close = { prompt = null }
     val name = displayName.trim().ifBlank { username.trim() }.ifBlank { "Your account" }
     val signIn = when {
@@ -94,6 +108,12 @@ internal fun AccountPage(
                     SettingsRow("Display name",
                         displayName.ifBlank { if (username.isNotBlank()) "Not set · using $username" else "Set the name shown across NOX Archive" },
                         enabled = canEditName, action = { prompt = AccountPrompt.DisplayName })
+                }
+            }
+            item {
+                SettingsGroup("Plan") {
+                    SettingsRow("Your plan", planLine, action = { comparing = true })
+                    if (comparing) PlansDialog(planLine) { comparing = false }
                 }
             }
             item {

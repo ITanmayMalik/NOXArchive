@@ -41,7 +41,7 @@ private const val CHUNKS_PER_BATCH = 12
 
 /** Exchanges account snapshots and immutable attachments through owner-scoped Firestore paths. */
 @Singleton
-internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext private val context: Context) {
+internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext private val context: Context) : RemoteWorkspace {
     private val database get() = ContextFirestore.database
 
     /**
@@ -49,7 +49,7 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
      * @param uid Active Firebase account ID.
      * @return Stream of server revision changes or reconnections.
      */
-    fun revisions(uid: String): Flow<String> = callbackFlow {
+    override fun revisions(uid: String): Flow<String> = callbackFlow {
         val registration = head(uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             when {
                 error != null -> close(error)
@@ -66,7 +66,7 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
      * @param known A previously acknowledged checkpoint, if available.
      * @return The current workspace, or null when this account has never uploaded data.
      */
-    suspend fun read(uid: String, known: ServerWorkspace?): ServerWorkspace? {
+    override suspend fun read(uid: String, known: ServerWorkspace?): ServerWorkspace? {
         val snapshot = head(uid).get(Source.SERVER).await()
         if (!snapshot.exists()) return null
         val revision = validUuid(snapshot.getString("revision"))
@@ -86,7 +86,7 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
      * @param conflicts Count of competing fields found during this reconciliation.
      * @return New checkpoint, or null if another device committed first.
      */
-    suspend fun publish(
+    override suspend fun publish(
         uid: String, previous: ServerWorkspace?, document: WorkspaceDocument, conflicts: Int,
     ): ServerWorkspace? {
         val revision = UUID.randomUUID().toString()
@@ -119,7 +119,7 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
      * @param local Workspace containing the attachment references.
      * @param known Attachments present in the last acknowledged or current server workspace.
      */
-    suspend fun uploadNewAttachments(uid: String, owner: WorkspaceOwner, local: WorkspaceDocument, known: Set<String>) {
+    override suspend fun uploadNewAttachments(uid: String, owner: WorkspaceOwner, local: WorkspaceDocument, known: Set<String>) {
         for (id in local.attachmentIds() - known) {
             val source = bugAttachmentFile(context, id, owner)
             if (!source.isFile) throw IOException("A saved attachment is unavailable.")
@@ -137,7 +137,7 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
      * @param owner Account that owns the local files.
      * @param document Server workspace with attachment references.
      */
-    suspend fun restoreAttachments(uid: String, owner: WorkspaceOwner, document: WorkspaceDocument) {
+    override suspend fun restoreAttachments(uid: String, owner: WorkspaceOwner, document: WorkspaceDocument) {
         for (id in document.attachmentIds()) {
             val file = bugAttachmentFile(context, id, owner)
             if (file.isFile) continue

@@ -25,7 +25,7 @@ internal sealed interface WorkspaceSyncApply {
 }
 
 /** Reconciles the saved device copy with the signed-in account and retries pending work. */
-internal class WorkspaceSync @Inject constructor(private val remote: FirestoreWorkspaceSync) {
+internal class WorkspaceSync @Inject constructor(private val remote: RemoteWorkspace) {
     /**
      * Runs until the account is closed, reacting to local saves and changes from other devices.
      * @param uid The active Firebase account ID.

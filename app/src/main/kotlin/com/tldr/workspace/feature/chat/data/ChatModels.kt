@@ -21,7 +21,7 @@ internal data class ChatMessage(
     val id: String, val sender: String, val body: String, val time: Instant?, val pending: Boolean,
     val unsent: Boolean = false, val replyTo: MessageReply? = null,
 )
-internal data class ChatPage(val messages: List<ChatMessage>, val oldest: DocumentSnapshot?, val hasMore: Boolean)
+internal data class ChatPage(val messages: List<ChatMessage>, val oldest: com.tldr.workspace.core.backend.PageCursor?, val hasMore: Boolean)
 internal data class UserChatState(
     val spaceId: String, val directId: String?, val archivedAt: Instant?, val deletedAt: Instant?,
 )

@@ -1,11 +1,11 @@
 import {accountPlan} from "./cloud/account-session.js";
 const MB=1_000_000;
 export const PLANS=Object.freeze({
-  guest:Object.freeze({id:"guest",name:"Guest",projects:1,members:1,noteBytes:MB,importBytes:MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:false,vault:false,sync:false,noteScope:"per-note"}),
-  free:Object.freeze({id:"free",name:"Free",projects:3,members:10,noteBytes:MB,importBytes:MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:false,vault:false,sync:true,noteScope:"per-note"}),
-  premium:paidPlan({id:"premium",name:"Premium",projects:10,members:25,noteBytes:4*MB,importBytes:4*MB,standardMonthlyCents:999,monthlyCents:999,annualPriceCents:10499,launchDiscount:0,annualDiscount:12.4,chats:true,vault:true,sync:true,noteScope:"per-note"}),
-  business:paidPlan({id:"business",name:"Business",perSeat:true,projects:null,members:null,noteBytes:8*MB,importBytes:8*MB,standardMonthlyCents:2499,monthlyCents:2499,annualPriceCents:27499,launchDiscount:0,annualDiscount:8.3,chats:true,vault:true,sync:true,noteScope:"per-note"}),
-  solo:paidPlan({id:"solo",name:"Unlimited Solo",projects:null,members:null,noteBytes:8*MB,importBytes:8*MB,standardMonthlyCents:2999,monthlyCents:2999,annualPriceCents:29999,annualRenewalCents:32599,launchDiscount:0,annualDiscount:16.6,chats:true,vault:true,sync:true,noteScope:"per-note"})
+  guest:Object.freeze({id:"guest",name:"Guest",projects:1,members:1,noteBytes:MB,importBytes:MB,uploadBytes:10*MB,storageBytes:50*MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:false,vault:false,sync:false,noteScope:"per-note"}),
+  free:Object.freeze({id:"free",name:"Free",projects:3,members:10,noteBytes:MB,importBytes:MB,uploadBytes:10*MB,storageBytes:50*MB,monthlyCents:0,annualDiscount:0,directMessages:false,invitations:false,standaloneGroups:false,chats:false,vault:false,sync:true,noteScope:"per-note"}),
+  premium:paidPlan({id:"premium",name:"Premium",projects:10,members:25,noteBytes:4*MB,importBytes:4*MB,uploadBytes:50*MB,storageBytes:5000*MB,standardMonthlyCents:999,monthlyCents:999,annualPriceCents:10499,launchDiscount:0,annualDiscount:12.4,chats:true,vault:true,sync:true,noteScope:"per-note"}),
+  business:paidPlan({id:"business",name:"Business",perSeat:true,projects:null,members:null,noteBytes:8*MB,importBytes:8*MB,uploadBytes:50*MB,storageBytes:5000*MB,standardMonthlyCents:2499,monthlyCents:2499,annualPriceCents:27499,launchDiscount:0,annualDiscount:8.3,chats:true,vault:true,sync:true,noteScope:"per-note"}),
+  solo:paidPlan({id:"solo",name:"Unlimited Solo",projects:null,members:null,noteBytes:8*MB,importBytes:8*MB,uploadBytes:100*MB,storageBytes:null,invitations:false,standaloneGroups:false,standardMonthlyCents:2999,monthlyCents:2999,annualPriceCents:29999,annualRenewalCents:32599,launchDiscount:0,annualDiscount:16.6,chats:true,vault:true,sync:true,noteScope:"per-note"})
 });
 const encoder=new TextEncoder();
 

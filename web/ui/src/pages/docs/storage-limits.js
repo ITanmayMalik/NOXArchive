@@ -1,17 +1,13 @@
 // Document storage limits per plan. Sizes use decimal megabytes to match the plan catalogue (dist/features/plans.js).
+import { PLANS } from "../../../../dist/features/plans.js";
 export const MB = 1_000_000;
 export const GB = 1000 * MB;
-const FREE = Object.freeze({ totalBytes: 50 * MB, fileBytes: 10 * MB });
-const PAID = Object.freeze({ totalBytes: 5 * GB, fileBytes: 50 * MB });
-const UNLIMITED = Object.freeze({ totalBytes: null, fileBytes: 100 * MB });
-const PAID_IDS = new Set(["premium", "business"]);
 
-/** Returns {totalBytes, fileBytes} for a plan id; totalBytes is null when uncapped. Unknown plans get the free limits. */
+/** Returns {totalBytes, fileBytes} for a plan id from the plan catalogue; totalBytes is null when uncapped. Unknown plans get the free limits. */
 export function limitsFor(planId) {
   const id = String(planId?.id ?? planId ?? "free");
-  if (id === "solo" || id === "unlimited") return UNLIMITED;
-  if (PAID_IDS.has(id)) return PAID;
-  return FREE;
+  const plan = PLANS[id === "unlimited" ? "solo" : id] || PLANS.free;
+  return { totalBytes: plan.storageBytes, fileBytes: plan.uploadBytes };
 }
 
 const encoder = new TextEncoder();

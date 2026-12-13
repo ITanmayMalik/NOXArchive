@@ -39,6 +39,8 @@ import com.tldr.workspace.feature.work.data.issueKey
 import com.tldr.workspace.feature.work.data.issuePrefix
 import com.tldr.workspace.feature.work.data.saveIssueDetails
 import com.tldr.workspace.feature.work.data.saveTask
+import com.tldr.workspace.feature.work.data.classify
+import com.tldr.workspace.feature.work.data.WorkType
 import com.tldr.workspace.feature.work.data.setCompletedOn
 import com.tldr.workspace.feature.work.data.estimateTask
 import java.time.Instant
@@ -67,6 +69,8 @@ internal fun IssuePage(
     var editingFields by rememberSaveable { mutableStateOf(false) }
     var editingPoints by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var classifying by rememberSaveable { mutableStateOf(false) }
+    var addingTask by rememberSaveable { mutableStateOf(false) }
     val comment = rememberTextFieldState()
     val context = LocalContext.current
     val sprint = project.sprints.firstOrNull { it.id == issue.sprintId }
@@ -81,11 +85,12 @@ internal fun IssuePage(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         WorkIndicators(issue.status, issue.type)
-                        Text("$key  ·  ${issue.type.name}", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                        Text("$key  ·  ${project.classificationLabel(issue)}", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         ActionMenu("Issue actions", !saving, listOf(
                             MenuAction("Edit title and description") { editing = true },
                             MenuAction("Edit details") { editingFields = true },
+                            MenuAction("Type and epic") { classifying = true },
                             MenuAction("Delete work item") { deleting = true },
                         ))
                     }
@@ -133,6 +138,13 @@ internal fun IssuePage(
                         IssueField("Labels", issue.details.labels.joinToString(" · ").ifBlank { "No labels" })
                     }
                 }
+                if (issue.parent.isEmpty()) item {
+                    val children = project.tasks.filter { it.parent == issue.id }
+                    IssueSection("Tasks · ${children.count { it.status == WorkStatus.Done }} of ${children.size} done") {
+                        children.forEach { child -> Text("${child.issueKey(project.issuePrefix())} · ${child.title} · ${child.status.storedValue}") }
+                        OutlinedButton(onClick = { addingTask = true }, enabled = !saving) { Text("Add task") }
+                    }
+                }
                 item {
                     Text("Comments · ${issue.comments.size}", Modifier.headingLabel(), style = MaterialTheme.typography.titleMedium)
                     if (issue.comments.isEmpty()) Text("Start the discussion below.",
@@ -168,7 +180,13 @@ internal fun IssuePage(
             }
         }
     }
-    if (editing) TaskDialog(issue, saving, { editing = false }) { title, description, _ ->
+    if (classifying) ClassificationDialog(project, issue, saving, { classifying = false }) { wanted ->
+        model.save({ classify(project.id, issue.id, wanted) }) { classifying = false }
+    }
+    if (addingTask) TaskDialog(null, saving, { addingTask = false }, project = project, under = issue.id) { title, description, points, wanted ->
+        model.save({ classify(project.id, saveTask(project.id, null, issue.sprintId, WorkType.Task, title, description, actor, points), wanted) }) { addingTask = false }
+    }
+    if (editing) TaskDialog(issue, saving, { editing = false }) { title, description, _, _ ->
         model.save({ saveTask(project.id, issue.id, issue.sprintId, issue.type, title, description, actor) }) { editing = false }
     }
     if (editingPoints) StoryPointsDialog(issue.storyPoints, saving, { editingPoints = false }) { points ->

@@ -34,7 +34,7 @@ internal class UsernameTakenException : IllegalStateException("This username is 
 
 /** Reserves one permanent username per account and caches confirmed usernames for offline startup. */
 @Singleton
-internal class UsernameRepository @Inject constructor(@ApplicationContext context: Context) {
+internal class FirebaseUsernameRepository @Inject constructor(@ApplicationContext context: Context) : UsernameRepository {
     private val preferences = context.usernamePreferences
     private val saved = preferences.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
@@ -46,7 +46,7 @@ internal class UsernameRepository @Inject constructor(@ApplicationContext contex
      * @param uid Firebase account ID.
      * @param username Validated username requested during signup.
      */
-    suspend fun rememberRequest(uid: String, username: String) {
+    override suspend fun rememberRequest(uid: String, username: String) {
         savePreference { it[stringPreferencesKey("requested_$uid")] = username }
     }
 
@@ -55,14 +55,14 @@ internal class UsernameRepository @Inject constructor(@ApplicationContext contex
      * @param uid Firebase account ID.
      * @return Pending username if one was entered on this device.
      */
-    suspend fun requested(uid: String): String? = saved.first()[stringPreferencesKey("requested_$uid")]
+    override suspend fun requested(uid: String): String? = saved.first()[stringPreferencesKey("requested_$uid")]
 
     /**
      * Checks the account's existing identity against the server when needed.
      * @param uid Firebase account ID.
      * @return Confirmed username, or null when the server confirms the account has none.
      */
-    suspend fun find(uid: String): String? {
+    override suspend fun find(uid: String): String? {
         saved.first()[stringPreferencesKey("confirmed_$uid")]?.let { return it }
         return identity(uid).get(Source.SERVER).await().getString("username")?.also { confirm(uid, it) }
     }
@@ -73,7 +73,7 @@ internal class UsernameRepository @Inject constructor(@ApplicationContext contex
      * @param username Validated requested username.
      * @return The username tied to the account, including any earlier successful assignment.
      */
-    suspend fun claim(uid: String, username: String): String {
+    override suspend fun claim(uid: String, username: String): String {
         require(normalizeUsername(username) == username)
         val identity = identity(uid)
         val reservation = database.collection("contextUsernames").document(username)
@@ -119,4 +119,12 @@ internal class UsernameRepository @Inject constructor(@ApplicationContext contex
             // The confirmed Firestore identity can be recovered on the next connected startup.
         }
     }
+}
+
+/** Backend contract for unique usernames. */
+internal interface UsernameRepository {
+    suspend fun rememberRequest(uid: String, username: String)
+    suspend fun requested(uid: String): String?
+    suspend fun find(uid: String): String?
+    suspend fun claim(uid: String, username: String): String
 }

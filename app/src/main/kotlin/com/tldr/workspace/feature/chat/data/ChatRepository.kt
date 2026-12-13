@@ -11,7 +11,6 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.tldr.workspace.core.sync.ContextFirestore
 import com.tldr.workspace.feature.account.data.profilePhotoDocument
-import com.tldr.workspace.feature.projects.data.ProjectAccessRepository
 import java.time.Instant
 import java.util.Date
 import java.util.Locale
@@ -30,13 +29,14 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import com.tldr.workspace.core.backend.PageCursor
 
 private const val PAGE_SIZE = 40
 
 /** Drives project membership and real-time conversations through Firestore. */
 @Singleton
-internal class ChatRepository @Inject constructor(private val access: ProjectAccessRepository,
-    private val accountPlans: com.tldr.workspace.feature.account.data.AccountPlanRepository) {
+internal class FirebaseChatRepository @Inject constructor(private val access: com.tldr.workspace.feature.projects.data.FirebaseProjectAccessRepository,
+    private val accountPlans: com.tldr.workspace.feature.account.data.FirebaseAccountPlanRepository) : ChatRepository {
     private val database get() = ContextFirestore.database
 
     /**
@@ -45,7 +45,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @return Project chat links and any subscription failure.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun links(uid: String): Flow<Result<List<ChatLink>>> = linksFor(uid).limit(100).observe { documents ->
+    override fun links(uid: String): Flow<Result<List<ChatLink>>> = linksFor(uid).limit(100).observe { documents ->
         documents.mapNotNull(DocumentSnapshot::toLink).sortedBy { it.title.lowercase() }
     }.flatMapLatest { result ->
         val links = result.getOrElse { return@flatMapLatest flowOf(Result.failure(it)) }
@@ -63,7 +63,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @return The account's link, which is null before setup or after removal.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun link(uid: String, spaceId: String): Flow<Result<ChatLink?>> = rawLink(uid, spaceId).flatMapLatest { result ->
+    override fun link(uid: String, spaceId: String): Flow<Result<ChatLink?>> = rawLink(uid, spaceId).flatMapLatest { result ->
         val link = result.getOrElse { return@flatMapLatest flowOf(Result.failure(it)) }
         if (link == null) flowOf(Result.success(null)) else visibleLink(link)
     }
@@ -132,7 +132,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param title Display title shared with members.
      * @return Shared chat ID.
      */
-    suspend fun createSpace(identity: ChatIdentity, projectId: String, title: String): String {
+    override suspend fun createSpace(identity: ChatIdentity, projectId: String, title: String): String {
         val id = projectChatId(identity.uid, projectId)
         val link = linksFor(identity.uid).document(id)
         val name = title.trim().take(120)
@@ -158,8 +158,13 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param email The account address the recipient signs in with.
      * @return Single-use invite code.
      */
-    suspend fun createInvite(spaceId: String, email: String): String {
+    override suspend fun createInvite(spaceId: String, email: String): String {
         accountPlans.requireFeature("invitations")
+        val limits = com.tldr.workspace.feature.account.data.planLimits(accountPlans.plan(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid))
+        limits.members?.let { most ->
+            val seated = space(spaceId).collection("members").limit(most + 1L).get(Source.SERVER).await().size()
+            require(seated < most) { "${limits.name} allows $most people per project, including the owner." }
+        }
         val address = email.trim().lowercase(Locale.ROOT)
         require(address.length in 3..254 && address.contains('@')) { "Enter the teammate's sign-in email." }
         val title = requireNotNull(space(spaceId).get(Source.SERVER).await().getString("title"))
@@ -178,7 +183,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param ownedIds Private projects already owned by this account.
      * @return Joined chat ID.
      */
-    suspend fun join(identity: ChatIdentity, code: String, ownedIds: List<String>): String {
+    override suspend fun join(identity: ChatIdentity, code: String, ownedIds: List<String>): String {
         val normalized = requireNotNull(parseInviteCode(code)) { "Enter a valid invite code or link." }
         val reference = invite(normalized)
         val target = requireNotNull(reference.get(Source.SERVER).await().getString("spaceId"))
@@ -206,7 +211,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param spaceId Shared chat ID.
      * @return Participants in display order.
      */
-    fun members(spaceId: String): Flow<Result<List<ChatMember>>> =
+    override fun members(spaceId: String): Flow<Result<List<ChatMember>>> =
         memberPages(spaceId).map { result -> result.map { members -> members.sortedBy { it.name.lowercase() } } }
 
     /**
@@ -233,7 +238,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param spaceId Shared chat being left or managed.
      * @param uid Member leaving or being removed by the owner.
      */
-    suspend fun removeMember(spaceId: String, uid: String) {
+    override suspend fun removeMember(spaceId: String, uid: String) {
         val membership = member(spaceId, uid)
         database.runTransaction { transaction ->
             if (transaction.get(membership).exists()) {
@@ -250,7 +255,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param uid Signed-in Firebase ID.
      * @return Direct chats visible to this member.
      */
-    fun directs(spaceId: String, uid: String): Flow<Result<List<DirectChat>>> =
+    override fun directs(spaceId: String, uid: String): Flow<Result<List<DirectChat>>> =
         paidMessages("direct", space(spaceId).collection("direct").whereArrayContains("participants", uid).limit(100).observe { documents ->
             documents.mapNotNull { document ->
                 val other = (document.get("participants") as? List<*>)?.firstOrNull { it != uid } as? String
@@ -265,7 +270,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param uid Signed-in Firebase ID.
      * @return Map keyed by [chatStateId].
      */
-    fun chatStates(uid: String): Flow<Result<Map<String, UserChatState>>> =
+    override fun chatStates(uid: String): Flow<Result<Map<String, UserChatState>>> =
         statesFor(uid).limit(200).observe { documents ->
             documents.mapNotNull { document -> document.toChatState()?.let { document.id to it } }.toMap()
         }
@@ -277,7 +282,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param directId Direct thread ID, or null for the project group.
      * @return Per-user thread state, or null when never archived or cleared.
      */
-    fun chatState(uid: String, spaceId: String, directId: String?): Flow<Result<UserChatState?>> = callbackFlow {
+    override fun chatState(uid: String, spaceId: String, directId: String?): Flow<Result<UserChatState?>> = callbackFlow {
         val registration = statesFor(uid).document(chatStateId(spaceId, directId))
             .addSnapshotListener(MetadataChanges.INCLUDE) { value, error ->
                 if (error != null) trySend(Result.failure(error))
@@ -295,7 +300,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param directId Direct thread ID, or null for the project group.
      * @param archived Whether the thread is archived.
      */
-    suspend fun setArchived(uid: String, spaceId: String, directId: String?, archived: Boolean) {
+    override suspend fun setArchived(uid: String, spaceId: String, directId: String?, archived: Boolean) {
         val reference = statesFor(uid).document(chatStateId(spaceId, directId))
         database.runTransaction { transaction ->
             val current = transaction.get(reference)
@@ -320,7 +325,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param spaceId Shared project chat ID.
      * @param directId Direct thread ID, or null for the project group.
      */
-    suspend fun deleteForMe(uid: String, spaceId: String, directId: String?) {
+    override suspend fun deleteForMe(uid: String, spaceId: String, directId: String?) {
         statesFor(uid).document(chatStateId(spaceId, directId)).set(
             mapOf(
                 "spaceId" to spaceId,
@@ -338,7 +343,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param peer Intended recipient.
      * @return Private conversation ID.
      */
-    suspend fun openDirect(spaceId: String, uid: String, peer: String): String {
+    override suspend fun openDirect(spaceId: String, uid: String, peer: String): String {
         accountPlans.requireFeature("directMessages")
         accountPlans.requireDirectPeer(peer)
         require(uid != peer)
@@ -358,7 +363,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param directId Private conversation ID, or null for the group.
      * @return Newest page of messages in reading order.
      */
-    fun messages(spaceId: String, directId: String?): Flow<Result<ChatPage>> =
+    override fun messages(spaceId: String, directId: String?): Flow<Result<ChatPage>> =
         paidMessages(directId, thread(spaceId, directId).orderBy("sentAt", Query.Direction.DESCENDING).limit(PAGE_SIZE.toLong())
             .observe { it.toPage() })
 
@@ -369,8 +374,8 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param before Cursor of the oldest displayed message.
      * @return The previous page of messages.
      */
-    suspend fun older(spaceId: String, directId: String?, before: DocumentSnapshot): ChatPage =
-        thread(spaceId, directId).orderBy("sentAt", Query.Direction.DESCENDING).startAfter(before)
+    override suspend fun older(spaceId: String, directId: String?, before: PageCursor): ChatPage =
+        thread(spaceId, directId).orderBy("sentAt", Query.Direction.DESCENDING).startAfter(before as DocumentSnapshot)
             .limit(PAGE_SIZE.toLong()).get(Source.SERVER).await().documents.toPage()
 
     /**
@@ -381,7 +386,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param body Message to send.
      * @param replyTo Optional message quote being replied to.
      */
-    suspend fun send(spaceId: String, directId: String?, uid: String, body: String, replyTo: MessageReply? = null) {
+    override suspend fun send(spaceId: String, directId: String?, uid: String, body: String, replyTo: MessageReply?) {
         if (directId != null) {
             accountPlans.requireFeature("directMessages")
             directId.split("~").firstOrNull { it != uid }?.let { accountPlans.requireDirectPeer(it) }
@@ -414,7 +419,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param directId Private conversation ID, or null for the group.
      * @param messageId Message document ID.
      */
-    suspend fun unsend(spaceId: String, directId: String?, messageId: String) {
+    override suspend fun unsend(spaceId: String, directId: String?, messageId: String) {
         thread(spaceId, directId).document(messageId).update(
             mapOf(
                 "body" to "",
@@ -433,7 +438,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param directId Private conversation ID, or null for the group.
      * @return Live map of participant UID to [ThreadPresence].
      */
-    fun presence(spaceId: String, directId: String?): Flow<Result<Map<String, ThreadPresence>>> =
+    override fun presence(spaceId: String, directId: String?): Flow<Result<Map<String, ThreadPresence>>> =
         presenceCollection(spaceId, directId)
             .limit(if (directId == null) 100L else 2L)
             .observe { documents ->
@@ -453,7 +458,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param uid Signed-in user UID.
      * @param typing Whether the user is actively composing.
      */
-    suspend fun setTyping(spaceId: String, directId: String?, uid: String, typing: Boolean) {
+    override suspend fun setTyping(spaceId: String, directId: String?, uid: String, typing: Boolean) {
         presenceCollection(spaceId, directId).document(uid).set(
             mapOf("typingAt" to if (typing) FieldValue.serverTimestamp() else null),
             SetOptions.merge(),
@@ -466,7 +471,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param directId Private conversation ID, or null for the group.
      * @param uid Signed-in user UID.
      */
-    suspend fun markRead(spaceId: String, directId: String?, uid: String) {
+    override suspend fun markRead(spaceId: String, directId: String?, uid: String) {
         presenceCollection(spaceId, directId).document(uid).set(
             mapOf("readAt" to FieldValue.serverTimestamp()),
             SetOptions.merge(),
@@ -479,8 +484,8 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * @param uid Signed-in member.
      * @param body Message to deliver.
      */
-    suspend fun sendToOwner(spaceId: String, uid: String, body: String) {
-        if (accountPlans.plan() == "free") { send(spaceId, null, uid, body); return }
+    override suspend fun sendToOwner(spaceId: String, uid: String, body: String) {
+        if (accountPlans.plan(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid) == "free") { send(spaceId, null, uid, body); return }
         val owner = checkNotNull(space(spaceId).get(Source.SERVER).await().getString("ownerUid"))
         val direct = openDirect(spaceId, uid, owner)
         send(spaceId, direct, uid, body)
@@ -565,7 +570,7 @@ internal class ChatRepository @Inject constructor(private val access: ProjectAcc
      * changes or username fallback updates.
      * @param identity Signed-in user's current resolved chat identity.
      */
-    suspend fun syncMemberNames(identity: ChatIdentity) {
+    override suspend fun syncMemberNames(identity: ChatIdentity) {
         val target = identity.name.trim().take(120)
         if (target.isBlank()) return
         val spaceIds = try {
@@ -663,4 +668,30 @@ private fun List<DocumentSnapshot>.toPage(): ChatPage {
     }
     val oldest = lastOrNull()?.takeUnless { it.metadata.hasPendingWrites() }
     return ChatPage(messages, oldest, size == PAGE_SIZE && oldest != null)
+}
+
+/** Backend contract for project chats, direct messages, members and invitations. */
+internal interface ChatRepository {
+    fun links(uid: String): Flow<Result<List<ChatLink>>>
+    fun link(uid: String, spaceId: String): Flow<Result<ChatLink?>>
+    suspend fun createSpace(identity: ChatIdentity, projectId: String, title: String): String
+    suspend fun createInvite(spaceId: String, email: String): String
+    suspend fun join(identity: ChatIdentity, code: String, ownedIds: List<String>): String
+    fun members(spaceId: String): Flow<Result<List<ChatMember>>>
+    suspend fun removeMember(spaceId: String, uid: String)
+    fun directs(spaceId: String, uid: String): Flow<Result<List<DirectChat>>>
+    fun chatStates(uid: String): Flow<Result<Map<String, UserChatState>>>
+    fun chatState(uid: String, spaceId: String, directId: String?): Flow<Result<UserChatState?>>
+    suspend fun setArchived(uid: String, spaceId: String, directId: String?, archived: Boolean)
+    suspend fun deleteForMe(uid: String, spaceId: String, directId: String?)
+    suspend fun openDirect(spaceId: String, uid: String, peer: String): String
+    fun messages(spaceId: String, directId: String?): Flow<Result<ChatPage>>
+    suspend fun older(spaceId: String, directId: String?, before: PageCursor): ChatPage
+    suspend fun send(spaceId: String, directId: String?, uid: String, body: String, replyTo: MessageReply? = null)
+    suspend fun unsend(spaceId: String, directId: String?, messageId: String)
+    fun presence(spaceId: String, directId: String?): Flow<Result<Map<String, ThreadPresence>>>
+    suspend fun setTyping(spaceId: String, directId: String?, uid: String, typing: Boolean)
+    suspend fun markRead(spaceId: String, directId: String?, uid: String)
+    suspend fun sendToOwner(spaceId: String, uid: String, body: String)
+    suspend fun syncMemberNames(identity: ChatIdentity)
 }
