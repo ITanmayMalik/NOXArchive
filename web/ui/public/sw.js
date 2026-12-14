@@ -2,7 +2,7 @@
    - Hashed build assets (/assets/*) and fonts: cache-first, they never change.
    - Everything else from this site: network first, so an update is never held back; the cache is only the offline copy.
    - /api, /downloads and cross-origin requests (accounts, sync, files) are never touched or stored. */
-const VERSION = "nox-v2";
+const VERSION = "nox-v3";
 const SHELL = "nox-shell-" + VERSION;
 const ASSETS = "nox-assets-" + VERSION;
 
@@ -47,14 +47,16 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
+  // Every app address is the same page, saved once. The legal pages are their own files and are saved as themselves.
+  const appPage = req.mode === "navigate" && !url.pathname.startsWith("/legal/");
   e.respondWith(
     caches.open(SHELL).then(async (cache) => {
       try {
         const res = await fetch(req);
-        if (res.ok) cache.put(req.mode === "navigate" ? "./" : req, res.clone());
+        if (res.ok) cache.put(appPage ? "./" : req, res.clone());
         return res;
       } catch (error) {
-        const hit = await cache.match(req.mode === "navigate" ? "./" : req);
+        const hit = await cache.match(appPage ? "./" : req);
         if (hit) return hit;
         throw error;
       }
