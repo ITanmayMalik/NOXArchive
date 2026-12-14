@@ -6,6 +6,9 @@ import { sortWorkTasks } from "../../../../dist/features/work-sorting.js";
 import { isClosedSprintTask } from "../../../../dist/features/project-management.js";
 import { sharedAssignees } from "../../../../dist/features/work-bulk-actions.js";
 import { keyboardTaskMove } from "../../../../dist/features/task-movement.js";
+import { projectFields, formatValue, sortByField } from "../../../../dist/features/custom-fields.js";
+import { projectStatuses, statusOf, isCustomised } from "../../../../dist/features/workflow.js";
+import { openBlockers } from "../../../../dist/features/task-dependencies.js";
 import { Icon, Avatar } from "./legacy.jsx";
 import { dragProps, draggedTask, dropBefore } from "./dnd.js";
 
@@ -39,6 +42,22 @@ export function EpicChip({ workspace, task }) {
 }
 export const issueKey = (task, workspace) => task.key || `BLT-${workspace.tasks.findIndex((item) => item.id === task.id) + 1}`;
 
+/** Marks unfinished work that is waiting on something else. */
+function Blocked({ task, workspace }) {
+  const open = task.status === "Done" ? [] : openBlockers(workspace, task);
+  if (!open.length) return null;
+  const by = `Blocked by ${open.map((t) => t.key || t.title).join(", ")}`;
+  return <span className="blocked-chip" title={by}>Blocked<span className="sr-only">: {by}</span></span>;
+}
+/** Filled-in custom fields, shown under the title. */
+function FieldChips({ task, workspace }) {
+  const filled = projectFields(workspace.projects.find((p) => p.id === task.project)).filter((f) => formatValue(f, task.fields?.[f.id]) !== "");
+  return filled.length ? <span className="field-chips">{filled.map((f) => <span key={f.id} className="field-chip">{f.name}: {formatValue(f, task.fields[f.id])}</span>)}</span> : null;
+}
+function StatusSelect({ task, workspace, disabled, onStatus }) {
+  const owner = workspace.projects.find((p) => p.id === task.project), current = statusOf(owner, task);
+  return <select className={`jira-inline-status jira-status-${statuses.indexOf(task.status)}`} data-color={isCustomised(owner) ? current.color : undefined} value={current.id} disabled={disabled} onChange={(e) => onStatus(task.id, e.target.value)} aria-label={`Status for ${task.key || task.title}`}>{projectStatuses(owner).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>;
+}
 function SubtaskControls({ task, workspace, readonly, onAddSubtask }) {
   if (task.parent || task.type === "Task") return null;
   const { count, done } = taskTotals(workspace, task);
@@ -70,7 +89,16 @@ const PAGE = 100;
 /** Legacy issueTable(). Long lists render PAGE rows at a time. */
 export function IssueTable({ tasks, workspace, selected, onSelect, sort, onSort, readOnlySprint = false, sprintColumn = false, onEdit, onAddSubtask, onStatus, onAssign, onPoints }) {
   const [limit, setLimit] = useState(PAGE);
-  const rows = useMemo(() => nestTasks(sortWorkTasks(tasks, workspace, sort)), [tasks, workspace, sort]);
+  const rows = useMemo(() => {
+    const field = sort?.column?.startsWith("field:") ? projectFields(workspace.projects.find((p) => p.id === tasks[0]?.project)).find((f) => `field:${f.id}` === sort.column) : null;
+    if (field) return nestTasks(sortByField(tasks, field, sort.direction));
+    const owner = workspace.projects.find((p) => p.id === tasks[0]?.project);
+    if (sort?.column === "status" && isCustomised(owner)) {
+      const order = projectStatuses(owner), sign = sort.direction === "desc" ? -1 : 1;
+      return nestTasks([...tasks].sort((a, b) => sign * (order.indexOf(statusOf(owner, a)) - order.indexOf(statusOf(owner, b)))));
+    }
+    return nestTasks(sortWorkTasks(tasks, workspace, sort));
+  }, [tasks, workspace, sort]);
   return (
     <div className="jira-table-wrap">
       <table className="jira-issue-table" data-task-list="true">
@@ -88,8 +116,8 @@ export function IssueTable({ tasks, workspace, selected, onSelect, sort, onSort,
                 <td data-cell="select"><label className="jira-row-selection"><input type="checkbox" checked={selected.has(task.id)} disabled={readonly} onChange={(e) => onSelect(task.id, e.target.checked)} aria-label={`Select ${task.key || task.title}`} /></label></td>
                 <td data-cell="type"><IssueType task={task} /></td>
                 <td data-cell="key" className="jira-key-cell">{sprintColumn && !readonly ? <span className="task-row-grip" aria-hidden="true" title="Drag to a sprint or Backlog">⠿</span> : null}{issueKey(task, workspace)}</td>
-                <td data-cell="summary" className="jira-summary-cell"><button className="jira-summary-link" onClick={() => onEdit(task)}>{task.title}</button><EpicChip workspace={workspace} task={task} /><SubtaskControls task={task} workspace={workspace} readonly={readonly} onAddSubtask={onAddSubtask} /></td>
-                <td data-cell="status" data-label="Status"><select className={`jira-inline-status jira-status-${statuses.indexOf(task.status)}`} value={task.status} disabled={readonly} onChange={(e) => onStatus(task.id, e.target.value)} aria-label={`Status for ${task.key || task.title}`}>{statuses.map((s) => <option key={s} value={s}>{s}</option>)}</select></td>
+                <td data-cell="summary" className="jira-summary-cell"><button className="jira-summary-link" onClick={() => onEdit(task)}>{task.title}</button><Blocked task={task} workspace={workspace} /><EpicChip workspace={workspace} task={task} /><FieldChips task={task} workspace={workspace} /><SubtaskControls task={task} workspace={workspace} readonly={readonly} onAddSubtask={onAddSubtask} /></td>
+                <td data-cell="status" data-label="Status"><StatusSelect task={task} workspace={workspace} disabled={readonly} onStatus={onStatus} /></td>
                 <td data-cell="assignee" data-label="Assignee"><span className="jira-assignee-cell"><AssigneeControl task={task} workspace={workspace} onAssign={onAssign} /></span></td>
                 <td data-cell="points" className="jira-point-cell"><PointsControl task={task} workspace={workspace} readonly={readonly} onPoints={onPoints} /></td>
               </tr>
@@ -104,18 +132,18 @@ export function IssueTable({ tasks, workspace, selected, onSelect, sort, onSort,
 }
 
 /** Legacy board(): four status lanes. Cards drag between lanes; Alt+arrows move the focused card. */
-export function Board({ tasks, workspace, selected, onSelect, onEdit, onMove, onCreate, readOnlySprint = false }) {
+export function Board({ tasks, project, workspace, selected, onSelect, onEdit, onMove, onCreate, readOnlySprint = false }) {
   const [over, setOver] = useState(null);
   return (
     <div className="board jira-board" aria-label="Work board">
-      {statuses.map((status, index) => {
-        const matching = tasks.filter((t) => t.status === status);
+      {projectStatuses(project).map(({ id: status, name, color }, index) => {
+        const matching = tasks.filter((t) => statusOf(project, t).id === status);
         return (
           <section key={status} className={`board-column jira-lane${over === status ? " drop-target" : ""}`} data-drop-status={status} aria-labelledby={`lane-${index}`}
             onDragOver={(e) => { if (readOnlySprint || !draggedTask()) return; e.preventDefault(); setOver(status); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
             onDrop={(e) => { e.preventDefault(); setOver(null); const id = draggedTask(); if (id && !readOnlySprint) onMove(id, status, dropBefore(e)); }}>
-            <header className="board-heading"><h2 id={`lane-${index}`}>{status}</h2><span className="jira-lane-count">{matching.length}</span></header>
+            <header className="board-heading"><h2 id={`lane-${index}`}>{isCustomised(project) ? <span className="status-dot" data-color={color} aria-hidden="true" /> : null}{name}</h2><span className="jira-lane-count">{matching.length}</span></header>
             <div className="jira-lane-cards">
               {matching.map((task) => <Card key={task.id} {...{ task, workspace, selected, onSelect, onEdit, onMove, locked: readOnlySprint || isClosedSprintTask(workspace, task) }} />)}
               {!matching.length && <p className="jira-lane-empty">No work items</p>}
@@ -136,7 +164,7 @@ function Card({ task, workspace, selected, onSelect, onEdit, onMove, locked }) {
         onKeyDown={(e) => { if (!e.altKey || locked) return; const move = keyboardTaskMove(workspace, task.id, e.key); if (!move) return; e.preventDefault(); onMove(task.id, move.status, move.beforeId); requestAnimationFrame(() => document.querySelector(`[data-card="${CSS.escape(task.id)}"]`)?.focus()); }}>
         <span className="jira-card-project">{project?.name || "Project"}</span>
         <h3>{task.title}</h3>
-        <span className="tag jira-category">{task.type}</span><EpicChip workspace={workspace} task={task} />{parent ? <span className="parent-chip" title={`Task under ${parent.title}`}>↳ {parent.key || parent.title}</span> : null}
+        <span className="tag jira-category">{task.type}</span><Blocked task={task} workspace={workspace} /><EpicChip workspace={workspace} task={task} />{parent ? <span className="parent-chip" title={`Task under ${parent.title}`}>↳ {parent.key || parent.title}</span> : null}
         <span className="issue-bottom"><IssueType task={task} /><span className="issue-key">{issueKey(task, workspace)}</span>
           <span className="jira-points" title="Story points">{task.points} <span className="sr-only">story points</span></span><Avatar name={task.assignee} /></span>
       </button>
@@ -154,7 +182,7 @@ export function BulkBar({ tasks, selected, workspace, onToggleAll, onClear, onAp
   const oneProject = new Set(chosen.map((t) => t.project)).size === 1;
   let field = null;
   if (count) {
-    const opts = action === "status" ? statuses.map((s) => [s, s]) : action === "assignee" ? sharedAssignees(workspace, chosen).map((n) => [n, n]) : [["", "Backlog"], ...(workspace.sprints || []).filter((s) => s.project === chosen[0]?.project && s.status !== "completed").map((s) => [s.id, s.title])];
+    const opts = action === "status" ? projectStatuses(workspace.projects.find((p) => p.id === chosen[0].project)).map((s) => [s.id, s.name]) : action === "assignee" ? sharedAssignees(workspace, chosen).map((n) => [n, n]) : [["", "Backlog"], ...(workspace.sprints || []).filter((s) => s.project === chosen[0]?.project && s.status !== "completed").map((s) => [s.id, s.title])];
     const current = opts.some(([v]) => v === value) ? value : opts[0][0];
     field = <>
       <label className="sr-only" htmlFor={action === "status" ? "bulk-status" : "bulk-value"}>{{ status: "New status", assignee: "Assign selected tasks to", sprint: "Destination sprint" }[action]}</label>

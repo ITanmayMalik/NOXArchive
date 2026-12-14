@@ -1,5 +1,9 @@
 // Workspace mutations for the project page. Each runs inside `update()`, so a thrown error leaves the workspace untouched.
-import { update } from "../../core/workspace.js";
+import { update, getWorkspace } from "../../core/workspace.js";
+import { toast } from "../../core/legacy-host.js";
+import { addField, removeField, cleanValues, projectFields } from "../../../../dist/features/custom-fields.js";
+import { findStatus, baseStatus, applyStatus, isCustomised, addStatus, updateStatus, reorderStatus, removeStatus } from "../../../../dist/features/workflow.js";
+import { setLinks, removeLinks, blockedWarning } from "../../../../dist/features/task-dependencies.js";
 import { id as newId, normalizeAssignee } from "../../../../dist/store.js";
 import { moveTask, allocateTaskKey } from "../../../../dist/features/task-movement.js";
 import { moveTaskToSprint } from "../../../../dist/features/sprint-movement.js";
@@ -17,44 +21,64 @@ export function run(fn) {
   try { update((draft) => { value = fn(draft); }); return { ok: true, message: "", value }; }
   catch (error) { return { ok: false, message: error?.message || "That could not be saved. Nothing was changed.", value: undefined }; }
 }
+/** Completing blocked work is allowed, but said out loud. Deferred so the caller's own "saved" toast does not replace it. */
+function warnIfBlocked(ids, result) {
+  const message = result.ok && ids.length ? blockedWarning(getWorkspace(), ids) : "";
+  if (message) setTimeout(() => toast(message), 0);
+  return result;
+}
 const project = (draft, projectId) => { const found = draft.projects.find((p) => p.id === projectId); if (!found) throw Error("This project no longer exists."); return found; };
 
 /** Creates or updates a work item in one project. @param {object} values Form values plus optional `id` and `sprintId`. */
-export const saveTask = (projectId, values) => run((draft) => {
+export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values.id] : [], run((draft) => {
   const existing = values.id ? draft.tasks.find((t) => t.id === values.id) : undefined;
   if (existing && isClosedSprintTask(draft, existing)) throw Error("Completed sprint work is read-only.");
   const title = String(values.title || "").trim();
   if (!title) throw Error("Enter a work item title.");
   const points = Number(values.points);
   if (!Number.isInteger(points) || points < 0 || points > 999) throw Error("Story points must be a whole number from 0 to 999.");
+  const owner = draft.projects.find((p) => p.id === projectId), chosen = findStatus(owner, values.status);
   const task = {
     id: existing?.id || newId(), key: existing?.key || allocateTaskKey(draft), title: title.slice(0, 120), description: String(values.description || "").slice(0, 2000),
-    project: projectId, status: values.status, points, due: String(values.due || ""), assignee: normalizeAssignee(draft, projectId, values.assignee),
+    project: projectId, status: baseStatus(chosen), ...(isCustomised(owner) ? { stage: chosen.id } : {}), points, due: String(values.due || ""), assignee: normalizeAssignee(draft, projectId, values.assignee),
     ...resolveClassification(draft, projectId, values.type, values.epic, existing?.type, String(values.parent || ""), existing?.id || ""),
   };
   if (!task.epic) delete task.epic;
   if (!task.parent) delete task.parent;
+  if (existing && existing.project !== projectId) removeLinks(draft, existing.id);
   if (existing) { const merged = { ...existing, ...task }; if (!task.epic) delete merged.epic; if (!task.parent) delete merged.parent; draft.tasks[draft.tasks.indexOf(existing)] = merged; }
   else { if (values.sprintId) task.sprintId = values.sprintId; draft.tasks.push(task); }
   const saved = draft.tasks.find((t) => t.id === task.id), story = saved.parent && draft.tasks.find((t) => t.id === saved.parent);
   if (story && !draft.sprints?.some((s) => s.id === saved.sprintId && s.status === "completed")) saved.sprintId = story.sprintId || "";
   if (saved.sprintId && !draft.sprints?.some((s) => s.id === saved.sprintId && s.project === saved.project && s.status !== "completed")) saved.sprintId = "";
+  // values belong to the project's own fields, so a move to another project drops the old ones
+  if (values.fields || saved.fields) saved.fields = cleanValues(projectFields(draft.projects.find((p) => p.id === projectId)), values.fields || saved.fields);
+  if (values.blockedBy || values.blocks) setLinks(draft, saved.id, { blockedBy: values.blockedBy, blocks: values.blocks });
   return saved.id;
-});
+}));
 
 /** Deletes a work item; its tasks become stories. @param {string} taskId Work item. */
 export const deleteTask = (taskId) => run((draft) => {
   const removed = draft.tasks.find((t) => t.id === taskId);
   if (!removed) return;
   if (isClosedSprintTask(draft, removed)) throw Error("Completed sprint work is read-only.");
+  removeLinks(draft, taskId);
   draft.tasks = draft.tasks.filter((t) => t.id !== taskId).map((t) => (t.parent === taskId ? (({ parent, ...rest }) => ({ ...rest, type: "Story" }))(t) : t));
 });
 
-export const moveStatus = (taskId, status, beforeId = null) => run((draft) => {
-  const task = draft.tasks.find((t) => t.id === taskId);
-  if (isClosedSprintTask(draft, task)) throw Error("Completed sprint work is read-only.");
-  return moveTask(draft, taskId, status, beforeId);
-});
+export const moveStatus = (taskId, statusId, beforeId = null) => {
+  const before = getWorkspace().tasks.find((t) => t.id === taskId);
+  const target = findStatus(getWorkspace().projects.find((p) => p.id === before?.project), statusId);
+  return warnIfBlocked(baseStatus(target) === "Done" ? [taskId] : [], run((draft) => {
+    const task = draft.tasks.find((t) => t.id === taskId);
+    if (isClosedSprintTask(draft, task)) throw Error("Completed sprint work is read-only.");
+    const project = draft.projects.find((p) => p.id === task.project), stage = task.stage;
+    const moved = moveTask(draft, taskId, baseStatus(target), beforeId);
+    const now = draft.tasks.find((t) => t.id === taskId);
+    applyStatus(project, now, target.id);
+    return moved || now.stage !== stage;
+  }));
+};
 export const moveSprint = (taskId, sprintId, projectId, beforeId = null) => run((draft) => moveTaskToSprint(draft, taskId, sprintId, projectId, beforeId));
 export const setSprint = (taskId, sprintId) => run((draft) => assignSprint(draft, taskId, sprintId));
 export const setPoints = (taskId, value) => run((draft) => {
@@ -70,7 +94,17 @@ export const setAssignee = (taskId, name) => run((draft) => {
 });
 
 /** Applies one bulk action to the selected, visible, open work. @param {string[]} ids Task ids. @param {"status"|"assignee"|"sprint"} action Bulk kind. @param {string} value New value. @param {string} projectId Project. */
-export const bulkApply = (ids, action, value, projectId) => run((draft) => (action === "status" ? changeTaskStatuses(draft, ids, value, projectId) : applyBulkFields(draft, ids, action, value)));
+export const bulkApply = (ids, action, value, projectId) => {
+  const target = action === "status" ? findStatus(getWorkspace().projects.find((p) => p.id === projectId), value) : null;
+  return warnIfBlocked(target && baseStatus(target) === "Done" ? ids : [], run((draft) => {
+    if (!target) return applyBulkFields(draft, ids, action, value);
+    const project = draft.projects.find((p) => p.id === projectId), key = () => JSON.stringify(draft.tasks.map((t) => [t.id, t.status, t.stage]));
+    const before = key();
+    changeTaskStatuses(draft, ids, baseStatus(target), projectId);
+    for (const task of draft.tasks) if (ids.includes(task.id) && task.project === projectId) applyStatus(project, task, target.id);
+    return key() !== before;
+  }));
+};
 
 export const makeSprint = (projectId, fields) => run((draft) => createSprint(draft, projectId, fields).id);
 export const sprintTransition = (sprintId, action) => run((draft) => transitionSprint(draft, sprintId, action));
@@ -120,6 +154,15 @@ export const deleteProject = (projectId) => run((draft) => {
 export const newEpic = (projectId, fields) => run((draft) => createEpic(draft, projectId, fields, newId));
 export const renameEpic = (projectId, epicId, fields) => run((draft) => updateEpic(draft, projectId, epicId, fields));
 export const removeEpic = (projectId, epicId) => run((draft) => deleteEpic(draft, projectId, epicId));
+export const newField = (projectId, values) => run((draft) => addField(draft, projectId, values));
+export const dropField = (projectId, fieldId) => run((draft) => removeField(draft, projectId, fieldId));
+export const newStatus = (projectId, values) => run((draft) => addStatus(draft, projectId, values));
+export const editStatus = (projectId, id, changes) => run((draft) => updateStatus(draft, projectId, id, changes));
+export const shiftStatus = (projectId, id, step) => run((draft) => reorderStatus(draft, projectId, id, step));
+export const dropStatus = (projectId, id, moveTo) => {
+  const result = run((draft) => removeStatus(draft, projectId, id, moveTo));
+  return warnIfBlocked(result.value || [], result); // only the items this moved
+};
 export const newType = (projectId, name) => run((draft) => addWorkType(draft, projectId, name));
 export const dropType = (projectId, name) => run((draft) => removeWorkType(draft, projectId, name));
 

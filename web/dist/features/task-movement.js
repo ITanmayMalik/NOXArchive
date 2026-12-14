@@ -1,3 +1,4 @@
+import { projectStatuses, statusOf } from "./workflow.js";
 import { statuses } from "../store.js";
 
 /**
@@ -66,12 +67,14 @@ export function keyboardTaskMove(state, taskId, key) {
   const task = state.tasks.find(item => item.id === taskId);
   if (!task) return null;
   if (key === "ArrowLeft" || key === "ArrowRight") {
-    const status = statuses[statuses.indexOf(task.status) + (key === "ArrowLeft" ? -1 : 1)];
-    return status ? { status, beforeId: null } : null;
+    const project = state.projects?.find(item => item.id === task.project), list = projectStatuses(project);
+    const next = list[list.indexOf(statusOf(project, task)) + (key === "ArrowLeft" ? -1 : 1)];
+    return next ? { status: next.id, beforeId: null } : null;
   }
-  const lane = state.tasks.filter(item => item.project === task.project && item.status === task.status);
+  const owner = state.projects?.find(item => item.id === task.project), here = statusOf(owner, task).id;
+  const lane = state.tasks.filter(item => item.project === task.project && statusOf(owner, item).id === here);
   const index = lane.findIndex(item => item.id === taskId);
-  if (key === "ArrowUp" && index > 0) return { status: task.status, beforeId: lane[index - 1].id };
-  if (key === "ArrowDown" && index < lane.length - 1) return { status: task.status, beforeId: lane[index + 2]?.id || null };
+  if (key === "ArrowUp" && index > 0) return { status: here, beforeId: lane[index - 1].id };
+  if (key === "ArrowDown" && index < lane.length - 1) return { status: here, beforeId: lane[index + 2]?.id || null };
   return null;
 }

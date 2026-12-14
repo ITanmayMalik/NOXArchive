@@ -6,6 +6,9 @@ import { signedInAccount } from "./account-session.js";
 import { createSpaceBarrier } from "./space-ready.js";
 import { unsendCloudView } from "./chat-view.js";
 
+/** Matches both the legacy "#chats" address and the React router's "#/chats". @returns {boolean} Whether chats are open. */
+const onChats = () => /^#\/?chats/.test(location.hash);
+
 /** Exchanges native-compatible messages only after server-granted membership. @param {object} client Firebase services. @param {object} host State and UI callbacks. @returns {object} Chat lifecycle controls. */
 export function createCloudChat({ sdk, db, auth }, host) {
   const uid = auth.currentUser.uid,
@@ -61,7 +64,7 @@ export function createCloudChat({ sdk, db, auth }, host) {
   function changed() {
     if (stopped) return;
     host.cache();
-    if (location.hash.startsWith("#chats")) host.refresh();
+    if (onChats()) host.refresh();
   }
   /** Clears every subscription belonging to the prior route. */
   function closeThread() {
@@ -226,7 +229,7 @@ export function createCloudChat({ sdk, db, auth }, host) {
     const channel = document.querySelector(
       '#message-form input[name="channel"]',
     )?.value;
-    if (!location.hash.startsWith("#chats") || !channel) {
+    if (!onChats() || !channel) {
       if (active) closeThread();
       return;
     }

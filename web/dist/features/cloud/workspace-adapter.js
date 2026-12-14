@@ -264,6 +264,9 @@ export function toNative(state) {
             assignee: task.assignee === "Unassigned" ? "" : task.assignee,
             web: { ...old.web, ...task },
           });
+        // optional web-only keys: clearing one must not bring back the copy synced earlier
+        for (const key of ["epic", "parent", "blockedBy"])
+          if (!Object.hasOwn(task, key)) delete updated.web[key];
         if(Object.hasOwn(task,"due"))updated.due=task.due||"";
         if(task.calendar)updated.calendar=task.calendar;
         if (task.assigneeUid) updated.assigneeUid = task.assigneeUid;

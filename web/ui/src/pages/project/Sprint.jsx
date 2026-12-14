@@ -26,7 +26,7 @@ export default function Sprint() {
         {sprint.status === "active" ? <button className="button secondary" onClick={() => openCompleteSprint(sprint)}>Complete sprint</button> : sprint.status === "completed" ? null : <button className="button primary" onClick={() => announce(sprintTransition(sprint.id, "start"), "Sprint started.")}>Start sprint</button>}</div>
       <WorkSearch value={query} onChange={setQuery} />
       <BulkBar tasks={sel.open} selected={sel.selected} workspace={workspace} onToggleAll={sel.onToggleAll} onClear={sel.clear} onApply={sel.apply} />
-      <Board tasks={tasks} workspace={workspace} selected={sel.selected} onSelect={sel.onSelect} onEdit={openTask} readOnlySprint={sprint.status === "completed"} onMove={(id, s, b) => announce(moveStatus(id, s, b), "Moved.")} onCreate={(status) => openTask(null, { status, sprintId: sprint.id })} />
+      <Board project={project} tasks={tasks} workspace={workspace} selected={sel.selected} onSelect={sel.onSelect} onEdit={openTask} readOnlySprint={sprint.status === "completed"} onMove={(id, s, b) => announce(moveStatus(id, s, b), "Moved.")} onCreate={(status) => openTask(null, { status, sprintId: sprint.id })} />
       <SprintChart workspace={workspace} sprint={sprint} />
     </>
   );

@@ -8,7 +8,8 @@ import { enterDemo, exitDemo } from "../../../../dist/features/demo-mode.js";
 import { demoActive } from "../../../../dist/features/cloud/account-session.js";
 import { createAccountConnection } from "../../../../dist/features/cloud/account-connection.js";
 import { accountWorkspaceHost } from "../../../../dist/features/cloud/workspace-host.js";
-import { getWorkspace, subscribe, persist, touch, replaceWorkspace } from "../../core/workspace.js";
+import { getWorkspace, subscribe, persist, touch, replaceWorkspace, onSaved, repaint } from "../../core/workspace.js";
+import { chatHostUi } from "../../pages/chats/cloud.js";
 import { openDialog, toast } from "../../core/legacy-host.js";
 import { TaskDialog } from "../project/dialogs.jsx";
 import { saveTask } from "../../pages/project/actions.js";
@@ -41,9 +42,10 @@ export default function ShellActions() {
       else if (command.startsWith("nav:")) goto(command.slice(4));
     } });
     centers.current = bindNotificationCenter({ getState: getWorkspace, save: persist, render: touch, onNotice: toast, openTask: (id) => { const t = getWorkspace().tasks.find((x) => x.id === id); if (t) goto(`project/${t.project}/backlog`); } });
+    let photo = getWorkspace().profilePhoto; // the photo the account already has, so a received one is not sent back
     // Sign in / sync: the same Firebase-backed controller the old app used, given React-side callbacks.
     account.current = createAccountConnection(accountWorkspaceHost({
-      getState: getWorkspace, ui: {}, refreshChat() {}, refreshInbox: () => centers.current?.refresh?.(), openSettings: settings,
+      getState: getWorkspace, ui: chatHostUi, refreshChat: repaint, refreshInbox: () => centers.current?.refresh?.(), openSettings: settings,
       // Sign in and create account are pages; every other account step stays a popup.
       openDialog: (title, body) => {
         if (!body.includes("data-auth-screen")) return openDialog(title, body);
@@ -51,9 +53,21 @@ export default function ShellActions() {
         goto(body.includes('data-auth-mode="signup"') ? "signup" : "login");
       },
       onNotice: toast, onChange: touch, flush: () => true, lock() {}, lockIfChanged() {},
-      replaceState(next, reset) { replaceWorkspace(next); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
+      replaceState(next, reset) { photo = next.profilePhoto; replaceWorkspace(next); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
     }));
     void account.current.start();
+    let synced = null;
+    const stopSaved = onSaved(() => {
+      // Upload after each save, and the profile photo when it changes.
+      account.current?.localSaved();
+      const next = getWorkspace().profilePhoto;
+      if (next !== photo) { photo = next; void account.current?.savePhoto?.(next)?.catch(() => toast("Your photo could not be uploaded yet.")); }
+    });
+    // Once sign-in finishes, connect the conversation already on screen.
+    const signedIn = () => { photo = getWorkspace().profilePhoto; synced = setTimeout(() => account.current?.routeChanged(), 0); };
+    window.addEventListener("nox-signed-in", signedIn);
+    const route = () => setTimeout(() => account.current?.routeChanged(), 0);
+    window.addEventListener("nox-chat-view", route);
     const stop = subscribe(() => { centers.current?.refresh?.(); account.current?.paintStatus?.(); });
     centers.current?.refresh?.();
     const click = (e) => {
@@ -69,7 +83,7 @@ export default function ShellActions() {
       else if (action === "new-task") { if (!getWorkspace().projects.length) toast("Create a project first."); else setTask(true); }
     };
     document.addEventListener("click", click);
-    return () => { document.removeEventListener("click", click); stop(); centers.current?.cleanup?.(); };
+    return () => { document.removeEventListener("click", click); stopSaved(); clearTimeout(synced); window.removeEventListener("nox-signed-in", signedIn); window.removeEventListener("nox-chat-view", route); stop(); centers.current?.cleanup?.(); };
     // Mounted once: these legacy modules add document listeners that cannot all be removed again.
   }, []);
 
