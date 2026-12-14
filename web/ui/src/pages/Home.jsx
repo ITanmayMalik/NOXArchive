@@ -51,7 +51,7 @@ export default function Home() {
       <section className="section-block">
         <div className="section-heading">
           <h2>{recentProjects.length ? "Recent projects" : "Projects"}</h2>
-          <a href="#/projects">View all projects</a>
+          <a href="/projects">View all projects</a>
         </div>
         <div className="project-grid">
           {projects.map((project) => <ProjectCard key={project.id} project={project} state={state} />)}
@@ -61,7 +61,7 @@ export default function Home() {
         <section className="panel">
           <div className="section-heading">
             <h2>Assigned to you</h2>
-            <a href="#/projects">Browse projects</a>
+            <a href="/projects">Browse projects</a>
           </div>
           {mine.slice(0, 5).map((task) => <TaskRow key={task.id} task={task} state={state} />)}
           {!mine.length && <p className="empty-small">No open assignments.</p>}
@@ -69,7 +69,7 @@ export default function Home() {
         <section className="panel">
           <div className="section-heading">
             <h2>{recentNotes.length ? "Recent documents" : "Documents"}</h2>
-            <a href="#/docs">View all documents</a>
+            <a href="/docs">View all documents</a>
           </div>
           {documents.map((note) => <DocumentLink key={note.id} note={note} state={state} />)}
         </section>

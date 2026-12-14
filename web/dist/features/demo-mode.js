@@ -1,3 +1,4 @@
+import {address} from "./address.js";
 import { demoWorkspace } from "./demo-data.js";
 import { demoActive } from "./cloud/account-session.js";
 
@@ -15,7 +16,7 @@ export function enterDemo() {
     localStorage.setItem(WORKSPACE, JSON.stringify(demoWorkspace()));
     localStorage.setItem(FLAG, "1");
   } catch { return false; }
-  location.hash = "#home";
+  address.go("/home");
   location.reload();
   return true;
 }
@@ -28,7 +29,7 @@ export function exitDemo() {
     localStorage.removeItem(BACKUP);
     localStorage.removeItem(FLAG);
   } catch { return false; }
-  location.hash = "#home";
+  address.go("/home");
   location.reload();
   return true;
 }

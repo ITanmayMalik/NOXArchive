@@ -35,7 +35,7 @@ export default function DocEditor({ note, onBack }) {
 
 function Crumbs({ note }) {
   const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
-  return <Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "#/docs" }, ...(note.project ? [{ label: project?.name || "Project", href: `#/project/${encodeURIComponent(note.project)}/docs` }] : []), { label: note.project ? "Note" : "Personal document" }]} />;
+  return <Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "/docs" }, ...(note.project ? [{ label: project?.name || "Project", href: `/project/${encodeURIComponent(note.project)}/docs` }] : []), { label: note.project ? "Note" : "Personal document" }]} />;
 }
 // Legacy CSS keys the editor off body[data-view="note"]; the shell sets "docs" for the route, so hold "note" while mounted.
 function useNoteView() {
@@ -53,7 +53,7 @@ function SheetView({ note, onBack }) {
   const csv = () => { const url = URL.createObjectURL(new Blob([rowsToCsv(note.rows || [])], { type: "text/csv" })), a = document.createElement("a"); a.href = url; a.download = `${title.replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   return (
     <section className="docs-app" data-note={note.id}>
-      <header className="doc-header"><a className="doc-file-mark" href="#/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><Icon name="note" /></a>
+      <header className="doc-header"><a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><Icon name="note" /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1></div>
         <div className="doc-header-actions"><button className="button secondary" onClick={() => setDialog({ type: "rename", id: note.id })}>Rename</button><button className="doc-save-button" type="button" onClick={csv}>Export CSV</button></div></header>
       <div className="doc-recovery-notice" role="status">Sheet preview · read-only · {body.length} rows. The sheet editor is coming soon.</div>
@@ -157,7 +157,7 @@ function RichView({ note, onBack }) {
 
   return (
     <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
-      <header className="doc-header"><a className="doc-file-mark" href={note.project ? `#/project/${encodeURIComponent(note.project)}/docs` : "#/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
+      <header className="doc-header"><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1><div className="doc-menus">
           <Menu run={run} label="File" actions={[["save", "Save note"], ["versions", "Version history…"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>

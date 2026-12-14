@@ -1,4 +1,3 @@
-import { routePath } from "../../../../dist/features/route-path.js";
 import { loadRepository } from "../../../../dist/features/github/github-data.js";
 import { diffRepository, readSnapshot, writeSnapshot } from "../../../../dist/features/notification-data.js";
 import { demoActive } from "../../../../dist/features/cloud/account-session.js";
@@ -30,7 +29,7 @@ export function startGithubWatcher({ getWorkspace, subscribe, notify, interval =
 
   /** Dev helper: fabricates an event by another person in the sample repository. */
   async function simulate(kind = "commit") {
-    const ws = getWorkspace(), id = routePath().match(/^\/project\/([^/?]+)/)?.[1], project = ws.projects.find((p) => p.id === id) || ws.projects[0];
+    const ws = getWorkspace(), id = location.pathname.match(/^\/project\/([^/?]+)/)?.[1], project = ws.projects.find((p) => p.id === id) || ws.projects[0];
     if (!project) return;
     const base = await loadRepository(project); if (base.status !== "ready") return;
     const o = overlays.get(project.id) || overlays.set(project.id, { commits: [], pulls: [], issues: [], pullState: {}, issueState: {} }).get(project.id);
@@ -45,6 +44,6 @@ export function startGithubWatcher({ getWorkspace, subscribe, notify, interval =
     else if (kind === "resolved") { if (openIssue) o.issueState[openIssue.number] = { state: "closed", updated: now }; else newIssue(); }
     await check(project);
   }
-  if (demoActive() || /[?&]demo=1\b/.test(location.search + location.hash)) window.noxSimulateGithubEvent = simulate;
+  if (demoActive() || /[?&]demo=1\b/.test(location.search)) window.noxSimulateGithubEvent = simulate;
   return () => { stopped = true; clearInterval(timer); off(); if (window.noxSimulateGithubEvent === simulate) delete window.noxSimulateGithubEvent; };
 }

@@ -13,7 +13,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
     <a className="skip" href="#main">Skip to workspace</a>
     <button id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="workspace-sidebar" aria-expanded="true" title="Collapse sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 4h16v16H4ZM9 4v16m7-11-3 3 3 3"/></svg></button>
     <aside className="sidebar" id="workspace-sidebar" aria-label="Workspace navigation">
-      <a className="brand" href="#/home" aria-label="NOX Archive home"
+      <a className="brand" href="/home" aria-label="NOX Archive home"
         ><img className="brand-logo brand-logo-light" src="/brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="/brand/nox-compact-sage.svg" alt="" width="96" height="40" /><img className="brand-icon" src="/mark.svg" alt="" width="32" height="32" /></a
       >
       <div className="nav-caption">NAVIGATION</div>
@@ -47,7 +47,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
           <button id="account-sync-status" className="cloud-sync-status" type="button" data-cloud-action="account" data-phase="guest" title="Sign in to sync with Android">Sign in</button>
           <button id="notifications-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="notification-center" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications"><Icon name="bell" /></button>
           <button id="invitations-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="invitation-center" aria-label="Invitations" aria-haspopup="dialog" aria-expanded="false" title="Invitations"><Icon name="mail" /></button>
-          <a id="document-home" className="icon-button" href="#/home" aria-label="Go to Home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></a>
+          <a id="document-home" className="icon-button" href="/home" aria-label="Go to Home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></a>
           <button id="mobile-shortcuts-toggle" className="icon-button" type="button" aria-label="Open starred shortcuts" title="Starred shortcuts">☆</button>
           <button className="icon-button" data-action="import-files" aria-label="Import notes or work items" title="Import notes or work items"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7z"/><path d="M14 3v4h4"/><path d="M12 10.5v6m0 0-2.5-2.5M12 16.5l2.5-2.5"/></svg></button>
           <button className="button primary global-create" data-action="new-task">Create</button>
@@ -70,7 +70,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
 
       <footer className="app-footer" aria-label="Site footer">
         <div className="app-footer-bar">
-          <a className="app-footer-logo" href="#/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="/brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="/brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
+          <a className="app-footer-logo" href="/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="/brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="/brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
           <nav aria-label="Legal and company">
             <ul>
               <li><a href="/legal/terms.html">Terms</a></li>

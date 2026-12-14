@@ -1,3 +1,4 @@
+import { go } from "./core/addresses.js";
 import { Suspense, useEffect } from "react";
 import { createWorkspaceShortcuts } from "../../dist/features/workspace-shortcuts.js";
 import { mountAppDownload } from "../../dist/features/app-download.js";
@@ -22,12 +23,12 @@ function Shell() {
   useEffect(() => { document.body.dataset.view = page; }, [page]);
   // The Starred/Recent block and Get app link are framework-free modules; mount them into their slots.
   useEffect(() => {
-    const nav = (kind, id) => { location.hash = kind === "project" ? `#/project/${id}` : `#/docs?note=${id}`; };
+    const nav = (kind, id) => { go(kind === "project" ? `/project/${id}` : `/docs?note=${id}`); };
     const shortcuts = createWorkspaceShortcuts({ getState: getWorkspace, save: persist, onNavigate: nav, onChange: () => shortcuts.renderSidebar() });
     shortcuts.renderSidebar(); mountAppDownload();
     return subscribe(() => shortcuts.renderSidebar());
   }, []);
-  const crumb = { href: page === "project" ? "#/projects" : "#/home", parent: page === "project" ? "Projects" : "Workspace", name: destinations.find((d) => d[0] === active)?.[1] || "Projects" };
+  const crumb = { href: page === "project" ? "/projects" : "/home", parent: page === "project" ? "Projects" : "Workspace", name: destinations.find((d) => d[0] === active)?.[1] || "Projects" };
   return (
     <LegacyShell crumb={crumb} theme={theme} toggleTheme={toggle} active={active}>
       <Upsell key={page} page={page} />

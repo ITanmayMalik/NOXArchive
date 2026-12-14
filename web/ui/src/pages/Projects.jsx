@@ -52,7 +52,7 @@ export default function Projects() {
       <section className="page-heading">
         <nav className="eyebrow functional-breadcrumbs" aria-label="Breadcrumb">
           <ol>
-            <li><a href="#/home">Home</a></li>
+            <li><a href="/home">Home</a></li>
             <li><span aria-hidden="true">/</span><span aria-current="page">Projects</span></li>
           </ol>
         </nav>

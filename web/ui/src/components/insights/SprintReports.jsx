@@ -21,7 +21,7 @@ export default function SprintReports({ state, project = "" }) {
         </div>
       ) : (
         <p className="empty-small">
-          No sprints yet. <a href={project ? `#/project/${encodeURIComponent(project)}/backlog` : "#/projects"}>Create a sprint in a project backlog</a> to track its effort.
+          No sprints yet. <a href={project ? `/project/${encodeURIComponent(project)}/backlog` : "/projects"}>Create a sprint in a project backlog</a> to track its effort.
         </p>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { go } from "../../core/addresses.js";
 import { useEffect, useMemo, useState } from "react";
 import { demoActive } from "../../../../dist/features/cloud/account-session.js";
 import { projectIcon } from "../../../../dist/features/project-create-data.js";
@@ -115,7 +116,7 @@ export default function ConnectGithubDialog({ projectId = "", onClose, selector 
             {done.sample && <p className="gh-badge gh-default gh-sample">Sample connection</p>}
             {link && <p><a href={link} target="_blank" rel="noopener noreferrer">Open on GitHub <span className="sr-only">(opens in a new tab)</span></a></p>}</>}
           <div className="modal-actions"><button type="button" className="button secondary" onClick={() => document.getElementById("modal")?.close()}>Close</button>
-            {!done?.removed && <button type="button" className="button primary" onClick={() => { document.getElementById("modal")?.close(); window.location.hash = `#/project/${encodeURIComponent(pid)}/development/graph`; }}>View development</button>}</div>
+            {!done?.removed && <button type="button" className="button primary" onClick={() => { document.getElementById("modal")?.close(); go(`/project/${encodeURIComponent(pid)}/development/graph`); }}>View development</button>}</div>
         </>}
       </div>
     </Modal>
