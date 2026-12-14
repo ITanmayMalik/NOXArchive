@@ -4,7 +4,9 @@ import { Breadcrumbs, NoteDialog } from "./NoteDialog.jsx";
 import { createEditorCore } from "../../pages/docs/editor-core.js";
 import { sanitizeDocumentHtml, plainDocumentHtml } from "../../../../dist/features/documents-sanitize.js";
 import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
-import { assertNoteCapacity } from "../../../../dist/features/plans.js";
+import { assertNoteCapacity, currentPlan } from "../../../../dist/features/plans.js";
+import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
+import VersionsDialog, { versionHtml } from "./VersionsDialog.jsx";
 import { bindNoteComments } from "../../../../dist/features/note-comments.js";
 import { bindDocumentCommands } from "../../../../dist/features/document-commands.js";
 import { voiceSupported, bindVoiceTyping } from "../../../../dist/features/voice-typing.js";
@@ -13,6 +15,10 @@ import { exportText } from "../../pages/docs/export.js";
 import { editorTitle } from "../../pages/docs/library.js";
 import { rowsToCsv } from "../../pages/docs/import.js";
 
+/** Records the document (or an earlier state of it) in its history. */
+function keepVersion(draft, noteId, source) {
+  return addVersion(draft.notes, noteId, source, { by: draft.profile?.displayName || "You", planId: currentPlan().id });
+}
 const closeMenus = (root) => root?.querySelectorAll(".doc-menu[open],.doc-compact-more[open]").forEach((m) => (m.open = false));
 
 function Menu({ label, actions, extra, run }) {
@@ -65,7 +71,7 @@ function RichView({ note, onBack }) {
   const [st, setSt] = useState({ pressed: {}, block: "p", font: "sans", size: "12", words: 0, chars: 0, empty: true, headings: [], canUndo: false, canRedo: false });
   const [saveText, setSaveText] = useState("Saved on this browser"), [message, setMessage] = useState(""), [zoom, setZoom] = useState("100"), [outline, setOutline] = useState(false);
   const [writing, setWriting] = useState(false), [util, setUtil] = useState(null), [noteDialog, setNoteDialog] = useState(null), [compact, setCompact] = useState(() => matchMedia("(max-width:600px)").matches);
-  const [commentsOpen, setCommentsOpen] = useState(true);
+  const [commentsOpen, setCommentsOpen] = useState(true), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
 
@@ -76,10 +82,15 @@ function RichView({ note, onBack }) {
 
   useEffect(() => {
     const editor = editorRef.current, root = rootRef.current;
+    let edited = false;
     const save = ({ html, body }) => {
       const prev = getWorkspace().notes.find((n) => n.id === note.id); if (!prev) return false;
       assertNoteCapacity(prev, { ...prev, html, body });
-      update((d) => { const n = d.notes.find((x) => x.id === note.id); n.html = html; n.body = body; n.updatedAt = Date.now(); }); return true;
+      update((d) => {
+        const n = d.notes.find((x) => x.id === note.id);
+        if (n.html !== html || n.body !== body) { edited = true; if (isDue(n)) keepVersion(d, n.id, { ...n }); } // the state before this burst of editing
+        n.html = html; n.body = body; n.updatedAt = Date.now();
+      }); return true;
     };
     let comments = null;
     const c = createEditorCore({ editor, save, onStatus: setMessage, onState: setSt, onSaveState: (s) => setSaveText({ saving: "Saving…", saved: "Saved on this browser", error: "Not saved · Choose Save note to retry" }[s]), onChange: () => comments?.refresh() });
@@ -95,9 +106,27 @@ function RichView({ note, onBack }) {
     };
     const esc = (e) => { if (e.key === "Escape") closeMenus(root); };
     root.addEventListener("click", click); root.addEventListener("keydown", esc);
-    return () => { root.removeEventListener("click", click); root.removeEventListener("keydown", esc); blocks(); comments.cleanup(); c.destroy(); };
+    return () => { root.removeEventListener("click", click); root.removeEventListener("keydown", esc); blocks(); comments.cleanup(); c.destroy(); if (edited) update((draft) => { const n = draft.notes.find((x) => x.id === note.id); if (n) keepVersion(draft, n.id, { ...n }); }); };
   }, [note.id]);
 
+  const keepCurrent = () => {
+    core.current.saveNow();
+    let kept = null;
+    update((d) => { const n = d.notes.find((x) => x.id === note.id); if (n) kept = keepVersion(d, n.id, { ...n }); });
+    return !!kept;
+  };
+  /** Puts an old version back. The current text is kept first, so nothing is lost. @returns {string} Why not, or "". */
+  const restore = (version) => {
+    if (!core.current.saveNow()) return "Save the current document before restoring.";
+    const now = getWorkspace().notes.find((n) => n.id === note.id), html = versionHtml(version);
+    const probe = document.createElement("div"); probe.innerHTML = html;
+    try { assertNoteCapacity(now, { ...now, html, body: probe.textContent }); } catch (error) { return error.message; }
+    keepCurrent();
+    if (!core.current.replace(html)) return "The version could not be saved.";
+    keepCurrent();
+    setMessage("Earlier version restored.");
+    return "";
+  };
   const run = (a, v) => {
     closeMenus(rootRef.current);
     const c = core.current, ed = editorRef.current;
@@ -105,6 +134,7 @@ function RichView({ note, onBack }) {
     else if (a === "link") setUtil({ type: "link", text: c.selectionRange().toString() });
     else if (a === "outline") setOutline((v) => !v);
     else if (a === "zoom-reset") setZoom("100");
+    else if (a === "versions") { c.saveNow(); setHistory(true); }
     else if (a === "download") exportText(title, ed.innerText);
     else if (a === "print") window.print();
     else if (a === "word-count") setUtil({ type: "words" });
@@ -129,7 +159,7 @@ function RichView({ note, onBack }) {
     <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
       <header className="doc-header"><a className="doc-file-mark" href={note.project ? `#/project/${encodeURIComponent(note.project)}/docs` : "#/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1><div className="doc-menus">
-          <Menu run={run} label="File" actions={[["save", "Save note"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
+          <Menu run={run} label="File" actions={[["save", "Save note"], ["versions", "Version history…"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "move", id: note.id }); }}>Move to project…</button>
             <button type="button" className="danger" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "delete", id: note.id }); }}>Delete document…</button></>} />
@@ -175,6 +205,7 @@ function RichView({ note, onBack }) {
           {util?.type === "about" && <><p>Written by {note.author || "you"}. This is a NOX Archive document.</p><p>Guest documents stay on this browser. Sign in to sync your account documents between web and Android.</p></>}
         </div>
         <div className="doc-dialog-actions"><button type="button" onClick={() => run("close-dialog")}>Close</button></div></form></dialog>
+      {history && <VersionsDialog noteId={note.id} onRestore={restore} onKeep={keepCurrent} onClose={() => setHistory(false)} />}
       {noteDialog && <NoteDialog dialog={noteDialog} setDialog={setNoteDialog} onDeleted={onBack} />}
     </section>
   );

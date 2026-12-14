@@ -13,10 +13,11 @@ export function limitsFor(planId) {
 const encoder = new TextEncoder();
 const size = (value) => (value ? encoder.encode(String(value)).byteLength : 0);
 
-/** Bytes used by a single document: body or html, comments and sheet rows. */
+/** Bytes used by a single document: body or html, earlier versions, comments and sheet rows. */
 export function documentBytes(note) {
   const text = Math.max(size(note?.html), size(note?.body));
-  return text + (note?.comments?.length ? size(JSON.stringify(note.comments)) : 0) + (note?.rows ? size(JSON.stringify(note.rows)) : 0);
+  const history = note?.versions?.length ? size(JSON.stringify(note.versions)) : 0;
+  return text + history + (note?.comments?.length ? size(JSON.stringify(note.comments)) : 0) + (note?.rows ? size(JSON.stringify(note.rows)) : 0);
 }
 
 /** Total bytes of every document in a workspace. */
