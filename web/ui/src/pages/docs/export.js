@@ -1,6 +1,6 @@
 import { rowsToCsv } from "./import.js";
 const safeName = (t) => String(t || "document").replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50) || "document";
-function download(name, text, type) {
+export function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

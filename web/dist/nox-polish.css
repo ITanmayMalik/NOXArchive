@@ -533,3 +533,36 @@ img, svg, video, canvas, table { max-width: 100%; }
 .chat-details-section-heading { margin-bottom: 6px; } .chat-details-section-heading h4 { margin: 0; }
 .chat-details-members li { padding-block: 6px; }
 .chat-details-hero, .chat-details-stats { border: 0; }
+
+/* work item dependencies */
+.blocked-chip { display:inline-block; margin:4px 0 0 6px; padding:2px 8px; border-radius:999px; border:1px solid currentColor; font-size:11px; font-weight:600; color:var(--danger); vertical-align:middle; }
+td.jira-summary-cell .blocked-chip { margin:0 0 0 8px; }
+.task-links ul { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; }
+.task-links li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 12px; border-radius:12px; background:var(--wash); overflow-wrap:anywhere; }
+.task-links small { color:var(--muted); margin-left:6px; }
+
+/* custom fields */
+.field-chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.field-chip { padding:1px 8px; border-radius:999px; background:var(--wash); color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+.field-bar { display:flex; flex-wrap:wrap; gap:12px; margin:0 0 16px; }
+.field-bar label { display:grid; gap:4px; flex:1 1 180px; max-width:260px; font-size:13px; }
+#modal label.custom-check { display:flex; align-items:center; gap:10px; min-height:44px; }
+#modal label.custom-check input { width:20px; height:20px; min-height:0; flex:none; }
+.field-bar select, .field-bar input { min-height:44px; width:100%; padding:0 12px; border:1px solid var(--border-strong); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; }
+
+/* custom workflow statuses */
+[data-color] { --status-tint:#8a8f98; }
+[data-color="blue"] { --status-tint:#3b82f6; }
+[data-color="purple"] { --status-tint:#8b5cf6; }
+[data-color="amber"] { --status-tint:#d97706; }
+[data-color="green"] { --status-tint:#16a34a; }
+[data-color="red"] { --status-tint:#dc2626; }
+body select.jira-inline-status[data-color], body span.jira-status[data-color] { border-left:5px solid var(--status-tint) !important; }
+.status-dot { display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; background:var(--status-tint); flex:none; }
+.status-manage { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.status-row { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,120px); gap:8px; align-items:center; padding:10px; border:1px solid var(--border); border-radius:12px; }
+.status-row .status-dot { margin:0; }
+.status-row-meta, .status-row-remove { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.status-row-meta small { margin-right:auto; }
+.status-row-meta button { min-width:32px; min-height:32px; }
+.status-row-meta button:disabled { opacity:.35; }

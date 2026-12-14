@@ -2,6 +2,12 @@
 
 /* Sidebar: fixed, never scrolls. The shortcuts block yields space first and is clipped instead of scrolling. */
 body .sidebar { display: flex; flex-direction: column; overflow: hidden; }
+/* phones use the bottom bar instead; only the logo stays, so the menu panel does not cover the page */
+@media (max-width: 760px) {
+  body .sidebar { display: contents; }
+  body .sidebar > :not(.brand) { display: none !important; }
+  body .sidebar > .brand { z-index: 40; } /* above the top bar, which the sidebar used to lift it over */
+}
 body .sidebar #workspace-shortcuts { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 body .sidebar .sidebar-bottom { flex: none; margin-top: auto; }
 

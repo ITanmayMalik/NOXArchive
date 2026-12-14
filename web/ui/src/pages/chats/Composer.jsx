@@ -18,6 +18,10 @@ export default memo(function Composer({ channel, name, direct }) {
     if (editing) { before.current = drafts[channel] || ""; setText(target.body); }
     if (editing || replying) { const el = ref.current; el?.focus({ preventScroll: true }); }
   }, [editId, reply]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const sent = (e) => { if (e.detail === channel) setText(""); };
+    window.addEventListener("nox-chat-sent", sent); return () => window.removeEventListener("nox-chat-sent", sent);
+  }, [channel]);
   useEffect(() => { const el = ref.current; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 140)}px`; }, [text]);
   const cancel = () => { if (editing) setText(before.current); clear(); ref.current?.focus(); };
   const submit = (e) => {
@@ -27,7 +31,7 @@ export default memo(function Composer({ channel, name, direct }) {
   };
   const key = (e) => {
     if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ref.current.form.requestSubmit(); }
     else if (e.key === "Escape" && (editing || replying)) { e.preventDefault(); cancel(); }
     else if (e.key === "ArrowUp" && !text && !editing) {
       const last = getWorkspace().messages.filter((m) => m.channel === channel && m.sender === "You" && !m.unsentAt && !m.hiddenForYou).at(-1);

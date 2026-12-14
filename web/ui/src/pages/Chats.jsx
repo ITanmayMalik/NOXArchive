@@ -60,6 +60,12 @@ function ChatScreen() {
     document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k);
   }, [activeId]);
 
+  // Cloud chat subscribes to whichever conversation is on screen, so tell it when that changes.
+  useEffect(() => {
+    const changed = () => window.dispatchEvent(new CustomEvent("nox-chat-view"));
+    changed(); return changed;
+  }, [activeId]);
+
   const open = useCallback((id) => nav(`/chats/${encodeURIComponent(id)}`), [nav]);
   const onTab = useCallback((t) => { setTabPick(t); setQuery(""); if (chId) nav("/chats"); }, [chId, nav]);
   const back = useCallback(() => nav("/chats"), [nav]);

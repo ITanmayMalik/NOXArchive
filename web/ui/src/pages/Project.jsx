@@ -14,7 +14,7 @@ import Docs from "./project/Docs.jsx";
 import Vault from "./project/Vault.jsx";
 import Reports from "./project/Reports.jsx";
 import { Breadcrumbs, Icon, ProjectMark } from "../components/project/legacy.jsx";
-import { TaskDialog, SprintDialog, CompleteSprintDialog, LinkDialog, EpicDialog, TypesDialog } from "../components/project/dialogs.jsx";
+import { TaskDialog, SprintDialog, CompleteSprintDialog, LinkDialog, EpicDialog, TypesDialog, FieldsDialog, StatusesDialog } from "../components/project/dialogs.jsx";
 import SettingsDialog from "../components/project/SettingsDialog.jsx";
 
 const Development = lazy(() => import("./project/Development.jsx"));
@@ -44,7 +44,7 @@ export default function Project() {
     openTask: (task, extra = {}) => open({ kind: "task", task, ...extra }),
     openSubtask: (story) => open({ kind: "task", task: null, parent: story, sprintId: story.sprintId || "" }),
     openCreateSprint: () => open({ kind: "sprint" }), openCompleteSprint: (sprint) => open({ kind: "complete", sprint }),
-    openLink: () => open({ kind: "link" }), openEpic: (epic) => open({ kind: "epic", epic }), openTypes: () => open({ kind: "types" }),
+    openLink: () => open({ kind: "link" }), openEpic: (epic) => open({ kind: "epic", epic }), openTypes: () => open({ kind: "types" }), openFields: () => open({ kind: "fields" }), openStatuses: () => open({ kind: "statuses" }),
   }), [project, workspace, announce, base, sprintId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!project) return <div className="empty-state"><h1>Project not found</h1><Link to="/projects">Back to projects</Link></div>;
@@ -82,6 +82,9 @@ export default function Project() {
       {dialog?.kind === "complete" && <CompleteSprintDialog key={dialog.n} remaining={workspace.tasks.filter((x) => x.sprintId === dialog.sprint.id && x.status !== "Done").length} onClose={close} onConfirm={() => { const r = act.sprintTransition(dialog.sprint.id, "complete"); if (!r.ok) return r.message; close(); say(`Completed “${dialog.sprint.title}”. Unfinished work returned to Backlog.`); return ""; }} />}
       {dialog?.kind === "link" && <LinkDialog key={dialog.n} onClose={close} onAdd={(title, url) => { const r = act.addLink(project.id, title, url); if (!r.ok) return r.message; close(); say("Development link added."); return ""; }} />}
       {dialog?.kind === "epic" && <EpicDialog key={dialog.n} project={project} epic={dialog.epic} onClose={close} onSave={(f) => epicMsg(dialog.epic ? act.renameEpic(project.id, dialog.epic.id, f) : act.newEpic(project.id, f))} onDelete={() => epicMsg(act.removeEpic(project.id, dialog.epic.id))} />}
+      {dialog?.kind === "fields" && <FieldsDialog key={dialog.n} project={project} onClose={close} onAdd={(values) => { const r = act.newField(project.id, values); return r.ok ? "" : r.message; }} onRemove={(id) => { const r = act.dropField(project.id, id); return r.ok ? "" : r.message; }} />}
+      {dialog?.kind === "statuses" && <StatusesDialog key={dialog.n} project={project} tasks={workspace.tasks.filter((x) => x.project === project.id)} onClose={close}
+        onAdd={(v) => act.newStatus(project.id, v).message} onEdit={(id, c) => act.editStatus(project.id, id, c).message} onShift={(id, step) => act.shiftStatus(project.id, id, step).message} onRemove={(id, to) => act.dropStatus(project.id, id, to).message} />}
       {dialog?.kind === "types" && <TypesDialog key={dialog.n} project={project} onClose={close} onAdd={(n) => { const r = act.newType(project.id, n); return r.ok ? "" : r.message; }} onRemove={(n) => { const r = act.dropType(project.id, n); return r.ok ? "" : r.message; }} />}
     </ProjectContext.Provider>
   );

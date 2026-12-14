@@ -1,3 +1,5 @@
+import { statusOf } from "./workflow.js";
+import { projectFields, formatValue } from "./custom-fields.js";
 import {boundedStream} from "./imports-docx.js";
 const scope="https://www.googleapis.com/auth/drive.file",api="https://www.googleapis.com";
 const scripts=new Map();
@@ -24,9 +26,10 @@ export function driveExport(state,kind,id) {
   }
   const project=state.projects.find(item=>item.id===id);if(kind!=="tasks"||!project)throw Error("Choose a project to export.");
   /** Quotes spreadsheet cells and neutralizes executable formula prefixes. @param {unknown} value Cell content. @returns {string} Safe CSV field. */
-  const cell=value=>`"${String(value??"").replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')}"`;
-  const rows=state.tasks.filter(item=>item.project===id).map(task=>[task.title,task.status,task.points,task.assignee].map(cell).join(","));
-  return {name:`${project.name.slice(0,80)} tasks.csv`,mimeType:"text/csv",body:["Summary,Status,Story Points,Assignee",...rows].join("\r\n")};
+  const cell=value=>{const text=String(value??"");return `"${(/^-?\d+(\.\d+)?$/.test(text)?text:text.replace(/^[=+@\-\t\r]/,"'$&")).replace(/"/g,'""')}"`;};
+  const fields=projectFields(project);
+  const rows=state.tasks.filter(item=>item.project===id).map(task=>[task.title,statusOf(project,task).name,task.points,task.assignee,...fields.map(field=>formatValue(field,task.fields?.[field.id]))].map(cell).join(","));
+  return {name:`${project.name.slice(0,80)} tasks.csv`,mimeType:"text/csv",body:[["Summary","Status","Story Points","Assignee",...fields.map(field=>/[",\r\n]/.test(field.name)?cell(field.name):field.name)].join(","),...rows].join("\r\n")};
 }
 
 /** Creates a least-privilege Drive session with tokens held exclusively in memory. @returns {object} Google authorization, picker, download and upload operations. */
