@@ -86,3 +86,6 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .nox-pricing .plan-card .plan-price { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
 .nox-pricing .plan-card .plan-pricing p { height: auto; block-size: auto; }
 .nox-pricing .plan-card .plan-pricing { min-height: 112px; grid-template-rows: none; grid-auto-rows: max-content; }
+
+/* Very short screens (a phone held sideways): let the sidebar scroll so the account button stays reachable. */
+@media (max-height: 520px) and (min-width: 761px) { body .sidebar { overflow-y: auto; } body .sidebar #workspace-shortcuts { display: none; } }

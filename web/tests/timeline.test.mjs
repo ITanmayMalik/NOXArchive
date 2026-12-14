@@ -39,3 +39,12 @@ test("chart range and axis", () => {
   assert.equal(ticks(range, "week").length, 6);
   assert.equal(ticks(range, "month").length, 1);
 });
+
+test("start dates survive the trip through account sync, and stay cleared", async () => {
+  const { toNative, fromNative } = await import("../dist/features/cloud/workspace-adapter.js");
+  const state = { projects: [{ id: "p", name: "P", members: ["You"] }], notes: [], sprints: [], messages: [], directs: [], profile: { displayName: "You" }, tasks: [{ id: "t", key: "BLT-1", title: "A", project: "p", status: "Not started", points: 1, start: "2026-01-02", due: "2026-01-05" }] };
+  const sent = toNative(state);
+  assert.equal(fromNative(sent, state).tasks[0].start, "2026-01-02");
+  const cleared = { ...state, tasks: [{ ...state.tasks[0], start: "" }] };
+  assert.equal(fromNative(toNative(cleared), cleared).tasks[0].start, "");
+});
