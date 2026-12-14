@@ -37,10 +37,11 @@ export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values
   if (!title) throw Error("Enter a work item title.");
   const points = Number(values.points);
   if (!Number.isInteger(points) || points < 0 || points > 999) throw Error("Story points must be a whole number from 0 to 999.");
+  if (values.start && values.due && values.start > values.due) throw Error("The start date cannot be after the due date.");
   const owner = draft.projects.find((p) => p.id === projectId), chosen = findStatus(owner, values.status);
   const task = {
     id: existing?.id || newId(), key: existing?.key || allocateTaskKey(draft), title: title.slice(0, 120), description: String(values.description || "").slice(0, 2000),
-    project: projectId, status: baseStatus(chosen), ...(isCustomised(owner) ? { stage: chosen.id } : {}), points, due: String(values.due || ""), assignee: normalizeAssignee(draft, projectId, values.assignee),
+    project: projectId, status: baseStatus(chosen), ...(isCustomised(owner) ? { stage: chosen.id } : {}), points, due: String(values.due || ""), ...(values.start !== undefined ? { start: String(values.start) } : {}), assignee: normalizeAssignee(draft, projectId, values.assignee),
     ...resolveClassification(draft, projectId, values.type, values.epic, existing?.type, String(values.parent || ""), existing?.id || ""),
   };
   if (!task.epic) delete task.epic;
@@ -56,6 +57,15 @@ export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values
   if (values.blockedBy || values.blocks) setLinks(draft, saved.id, { blockedBy: values.blockedBy, blocks: values.blocks });
   return saved.id;
 }));
+
+/** Sets the timeline dates of one item. @param {string} taskId Work item. @param {{start:string,due:string}} dates New dates. */
+export const setDates = (taskId, { start, due }) => run((draft) => {
+  const task = draft.tasks.find((t) => t.id === taskId);
+  if (!task) throw Error("This work item no longer exists.");
+  if (isClosedSprintTask(draft, task)) throw Error("Completed sprint work is read-only.");
+  if (start && due && start > due) throw Error("The start date cannot be after the due date.");
+  task.start = start; task.due = due;
+});
 
 /** Deletes a work item; its tasks become stories. @param {string} taskId Work item. */
 export const deleteTask = (taskId) => run((draft) => {

@@ -41,7 +41,7 @@ function LinkPicker({ label, chosen, candidates, project, onChange }) {
 export function TaskDialog({ workspace, project: initialProject, task, status = "Not started", parent = null, sprintId = "", canDelete, onClose, onSave, onDelete }) {
   const [projectId, setProjectId] = useState(parent?.project || task?.project || initialProject.id);
   const project = workspace.projects.find((p) => p.id === projectId) || initialProject;
-  const [form, setForm] = useState({ title: task?.title || "", description: task?.description || "", status: task ? statusOf(workspace.projects.find((p) => p.id === task.project), task).id : status, points: task?.points ?? 3, type: task?.type || "Story", epic: task?.epic || "", due: task?.due || "", assignee: task?.assignee || "Unassigned" });
+  const [form, setForm] = useState({ title: task?.title || "", description: task?.description || "", status: task ? statusOf(workspace.projects.find((p) => p.id === task.project), task).id : status, points: task?.points ?? 3, start: task?.start || "", type: task?.type || "Story", epic: task?.epic || "", due: task?.due || "", assignee: task?.assignee || "Unassigned" });
   const [error, setError] = useState("");
   const [links, setLinks] = useState(() => ({ blockedBy: task ? blockers(workspace, task).map((t) => t.id) : [], blocks: task ? blocking(workspace, task).map((t) => t.id) : [] }));
   const [custom, setCustom] = useState(() => ({ ...task?.fields }));
@@ -62,7 +62,8 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
         {parent ? <p className="task-parent-note">Task under <strong>{parent.key || ""} {parent.title}</strong></p> : task?.parent ? null : <div className="form-two" id="task-classification">
           <label>Type<select name="type" value={form.type} onChange={set("type")}>{projectWorkTypes(project, task?.type || "").map((n) => <option key={n}>{n}</option>)}</select></label>
           <label>Epic<select name="epic" value={form.epic} onChange={set("epic")}><option value="">No epic</option>{(project.epics || []).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label></div>}
-        <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} onChange={set("due")} /></label>
+        <div className="form-two"><label>Start date <span className="muted">(optional)</span><input name="start" type="date" value={form.start} max={form.due || undefined} onChange={set("start")} /></label>
+        <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} min={form.start || undefined} onChange={set("due")} /></label></div>
         <label>Assignee<select name="assignee" value={normalizeAssignee(workspace, projectId, form.assignee)} onChange={set("assignee")}>{projectAssignees(workspace, projectId).map((n) => <option key={n}>{n}</option>)}</select></label>
         {fields.map((field) => <FieldInput key={field.id} field={field} value={custom[field.id]} onChange={(value) => setCustom((c) => ({ ...c, [field.id]: value }))} />)}
         <LinkPicker project={owner} label="Blocked by" chosen={kept(links.blockedBy)} candidates={candidates.filter((t) => !links.blocks.includes(t.id))} onChange={(blockedBy) => setLinks((l) => ({ ...l, blockedBy }))} />

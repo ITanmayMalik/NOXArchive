@@ -20,7 +20,8 @@
 .versions > p { margin:0; }
 .version-list { list-style:none; margin:0; padding:0; max-height:180px; overflow:auto; border:1px solid var(--border); border-radius:12px; }
 .version-list button { display:flex; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:8px 12px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-.version-list button[aria-pressed="true"], .version-tabs button[aria-pressed="true"] { background:color-mix(in srgb, currentColor 12%, transparent); }
+.version-list button[aria-pressed="true"] { background:color-mix(in srgb, currentColor 12%, transparent); }
+body .version-tabs button.button[aria-pressed="true"] { background:var(--ink, CanvasText); color:var(--surface, Canvas); }
 .version-tabs { display:flex; flex-wrap:wrap; gap:8px; }
 .version-preview { max-height:240px; overflow:auto; padding:12px; border:1px solid var(--border); border-radius:12px; overflow-wrap:anywhere; }
 .version-diff { white-space:pre-wrap; }
