@@ -14,7 +14,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
     <button id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="workspace-sidebar" aria-expanded="true" title="Collapse sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 4h16v16H4ZM9 4v16m7-11-3 3 3 3"/></svg></button>
     <aside className="sidebar" id="workspace-sidebar" aria-label="Workspace navigation">
       <a className="brand" href="#/home" aria-label="NOX Archive home"
-        ><img className="brand-logo brand-logo-light" src="./brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="./brand/nox-compact-sage.svg" alt="" width="96" height="40" /><img className="brand-icon" src="./mark.svg" alt="" width="32" height="32" /></a
+        ><img className="brand-logo brand-logo-light" src="/brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="/brand/nox-compact-sage.svg" alt="" width="96" height="40" /><img className="brand-icon" src="/mark.svg" alt="" width="32" height="32" /></a
       >
       <div className="nav-caption">NAVIGATION</div>
       <MainNav active={active} />
@@ -70,15 +70,15 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
 
       <footer className="app-footer" aria-label="Site footer">
         <div className="app-footer-bar">
-          <a className="app-footer-logo" href="#/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
+          <a className="app-footer-logo" href="#/home" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="/brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="/brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
           <nav aria-label="Legal and company">
             <ul>
-              <li><a href="legal/terms.html">Terms</a></li>
-              <li><a href="legal/privacy.html">Privacy</a></li>
-              <li><a href="legal/cookies.html">Cookies</a></li>
-              <li><a href="legal/billing.html">Billing</a></li>
-              <li><a href="legal/security.html">Security</a></li>
-              <li><a href="legal/index.html">All policies</a></li>
+              <li><a href="/legal/terms.html">Terms</a></li>
+              <li><a href="/legal/privacy.html">Privacy</a></li>
+              <li><a href="/legal/cookies.html">Cookies</a></li>
+              <li><a href="/legal/billing.html">Billing</a></li>
+              <li><a href="/legal/security.html">Security</a></li>
+              <li><a href="/legal/index.html">All policies</a></li>
               <li><a href="mailto:info@noxstdio.com">Contact</a></li>
             </ul>
           </nav>

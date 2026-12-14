@@ -2,7 +2,7 @@ import { Suspense, useEffect } from "react";
 import { createWorkspaceShortcuts } from "../../dist/features/workspace-shortcuts.js";
 import { mountAppDownload } from "../../dist/features/app-download.js";
 import { getWorkspace, subscribe, persist } from "./core/workspace.js";
-import { HashRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { routes } from "./routes.jsx";
 import { useTheme } from "./core/theme.js";
 import LegacyShell from "./components/shell/LegacyShell.jsx";
@@ -38,8 +38,4 @@ function Shell() {
     </LegacyShell>
   );
 }
-// Old links look like #home or #project/ID; rewrite them once to the router's #/home form.
-if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + location.hash.slice(1));
-// Links written in the old #page form (shortcuts, legacy helpers) keep working.
-addEventListener("hashchange", () => { if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + location.hash.slice(1)), dispatchEvent(new PopStateEvent("popstate")); });
-export default function App() { return <HashRouter><Shell /></HashRouter>; }
+export default function App() { return <BrowserRouter><Shell /></BrowserRouter>; }

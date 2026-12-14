@@ -49,6 +49,10 @@
     {
       "source": "/api/drive-config",
       "destination": "/drive-config.json"
+    },
+    {
+      "source": "/((?!api/|assets/|downloads/|brand/|fonts/|legal/).*)",
+      "destination": "/index.html"
     }
   ]
 }
