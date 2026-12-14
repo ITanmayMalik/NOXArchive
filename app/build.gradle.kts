@@ -32,8 +32,8 @@ android {
         applicationId = "ca.noxarchive"
         minSdk = 28
         targetSdk = 37
-        versionCode = 37
-        versionName = "0.3.25"
+        versionCode = 38
+        versionName = "0.3.26"
         resValue("string", "context_version", requireNotNull(versionName))
         resValue("string", "context_google_web_client_id", contextWebClientId)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

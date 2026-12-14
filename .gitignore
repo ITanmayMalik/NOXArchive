@@ -9,3 +9,6 @@ firebase-debug.log*
 .firebase/
 web/dist-next/
 web/dist-next-*/
+
+# the published Android app; built from app/ and copied here before a web deploy
+web/ui/public/downloads/*.apk
