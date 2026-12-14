@@ -221,7 +221,9 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
   emitState();
 
   return {
-    command, paragraph, changed, insertLink, saveNow, selectionRange, selectRange, emitState,
+    command, paragraph, changed, insertLink, saveNow,
+    /** Swaps in other sanitized markup as one undoable edit, and saves it. */
+    replace(html) { saveNow(); editor.innerHTML = sanitizeDocumentHtml(html); range = null; typing.clear(); changed(); return saveNow(); }, selectionRange, selectRange, emitState,
     destroy() {
       if (dirty) saveNow(); clearTimeout(timer);
       editor.removeEventListener("input", changed); editor.removeEventListener("beforeinput", onBeforeInput); editor.removeEventListener("paste", onPaste);
