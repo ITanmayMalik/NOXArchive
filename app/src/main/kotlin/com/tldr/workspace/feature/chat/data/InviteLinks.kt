@@ -5,8 +5,8 @@ import java.net.URI
 import java.util.Locale
 import java.util.UUID
 
-internal const val INVITE_HOST = "context-haveitall.web.app"
-private val JOIN_URL_PATTERN = Regex("""https://context-haveitall\.web\.app/join[^\s<>"]*""", RegexOption.IGNORE_CASE)
+internal const val INVITE_HOST = "noxarchive.web.app"
+private val JOIN_URL_PATTERN = Regex("""https://noxarchive\.web\.app/join[^\s<>"]*""", RegexOption.IGNORE_CASE)
 
 /**
  * Creates the temporary join page for an email-bound invitation.

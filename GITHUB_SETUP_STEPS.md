@@ -11,11 +11,11 @@ NOX only reads from GitHub. You register NOX with GitHub once; each user then co
 | Field | Value |
 |---|---|
 | GitHub App name | `NOX Archive` (must be unique on GitHub; add a word if it is taken) |
-| Homepage URL | `https://nox-archive-two.vercel.app` |
-| Callback URL | `https://nox-archive-two.vercel.app/api/github/callback` |
+| Homepage URL | `https://noxarchive.ca` |
+| Callback URL | `https://noxarchive.ca/api/github/callback` |
 | Expire user authorization tokens | tick |
 | Request user authorization (OAuth) during installation | tick |
-| Setup URL | `https://nox-archive-two.vercel.app/api/github/setup` |
+| Setup URL | `https://noxarchive.ca/api/github/setup` |
 | Redirect on update | tick |
 | Webhook > Active | untick for now (live updates come later) |
 

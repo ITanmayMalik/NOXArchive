@@ -26,7 +26,7 @@ const credentials = await auth.getAccessToken(account.tokens.refresh_token, [
     await readFile(new URL("../firebase-config.json", import.meta.url), "utf8"),
   ),
   project = config.projectId;
-assert.equal(project, "context-haveitall");
+assert.equal(project, "noxarchive");
 const base = process.env.AUDIT_URL || "http://127.0.0.1:4173",
   db = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`,
   users = [],

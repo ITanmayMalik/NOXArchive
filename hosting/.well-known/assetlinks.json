@@ -1,10 +1,15 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.tldr.workspace",
-    "sha256_cert_fingerprints": [
-      "30:51:03:5D:40:4A:22:A9:8C:85:49:6F:2B:8A:39:AB:EB:5D:A8:18:4E:3F:F8:86:EE:F2:90:36:67:DF:21:02"
-    ]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ca.noxarchive",
+      "sha256_cert_fingerprints": [
+        "30:51:03:5D:40:4A:22:A9:8C:85:49:6F:2B:8A:39:AB:EB:5D:A8:18:4E:3F:F8:86:EE:F2:90:36:67:DF:21:02",
+        "BB:6B:04:41:36:8F:3F:F6:F3:60:30:BB:8C:70:33:03:5A:3A:99:FC:92:20:1B:29:F4:C4:27:D7:AF:96:94:8C"
+      ]
+    }
   }
-}]
+]

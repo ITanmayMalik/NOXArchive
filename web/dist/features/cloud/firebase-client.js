@@ -9,7 +9,7 @@ export function firebaseClient() {
     if (!response.ok) throw Error("Firebase configuration is unavailable.");
     const config = await response.json();
     if (
-      config.projectId !== "context-haveitall" ||
+      config.projectId !== "noxarchive" ||
       !config.appId?.includes(":web:")
     )
       throw Error("The website account configuration is invalid.");

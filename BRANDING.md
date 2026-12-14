@@ -25,7 +25,7 @@ Web tokens live in `web/dist/brand-theme.css`; identity-specific layout lives in
 
 ## Upgrade compatibility
 
-The Android application ID stays `com.tldr.workspace`. Firebase project identifiers, deep links, signatures, account ownership, serialized workspace formats and encrypted vault envelopes stay compatible. Browser storage keys, event names and Stripe metadata retain their legacy internal identifiers intentionally so existing accounts and local data continue to work.
+The Android application ID is `ca.noxarchive`; the code namespace stays `com.tldr.workspace`. Firebase project identifiers, deep links, signatures, account ownership, serialized workspace formats and encrypted vault envelopes stay compatible. Browser storage keys, event names and Stripe metadata retain their legacy internal identifiers intentionally so existing accounts and local data continue to work.
 
 Build `app` to produce version **0.3.21**, version code **33**. The website download metadata and staged APK must be updated together, including byte length and SHA-256. Never relabel an older APK as a new build.
 

@@ -1,11 +1,11 @@
 {
-  "projectId": "context-haveitall",
-  "appId": "1:1058417884841:web:235615bceaec96e68b33b8",
-  "storageBucket": "context-haveitall.firebasestorage.app",
-  "apiKey": "AIzaSyCGo8R_rxsnf2Wqm2a676BIxr6ttWy_hnU",
-  "authDomain": "context-haveitall.firebaseapp.com",
-  "messagingSenderId": "1058417884841",
-  "measurementId": "G-LB1ZPRKJJY",
-  "projectNumber": "1058417884841",
+  "projectId": "noxarchive",
+  "appId": "1:272881457789:web:f3769c9d43e3793b672f14",
+  "storageBucket": "noxarchive.firebasestorage.app",
+  "apiKey": "AIzaSyCodfHxVGQ90Nr7jnAom7WCXE5eoV4QuDU",
+  "authDomain": "noxarchive.firebaseapp.com",
+  "messagingSenderId": "272881457789",
+  "measurementId": "G-6G1LHB6EDD",
+  "projectNumber": "272881457789",
   "version": "2"
 }
