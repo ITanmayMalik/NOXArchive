@@ -1,5 +1,6 @@
 # noxarchive.ca on Hostinger. This is a static build: web/server.mjs does not run here.
 Options -Indexes
+AddType application/manifest+json .webmanifest
 
 RewriteEngine On
 RewriteCond %{HTTPS} !=on [OR]
