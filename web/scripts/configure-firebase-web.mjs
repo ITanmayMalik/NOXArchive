@@ -31,7 +31,7 @@ async function api(url, options = {}) {
   return response.json();
 }
 const endpoint =
-    "https://identitytoolkit.googleapis.com/admin/v2/projects/context-haveitall/config",
+    "https://identitytoolkit.googleapis.com/admin/v2/projects/noxarchive/config",
   config = await api(endpoint);
 const domain = args.includes("--domain")
   ? args[args.indexOf("--domain") + 1]
@@ -52,10 +52,10 @@ if (domains.length !== (config.authorizedDomains || []).length)
     body: JSON.stringify({ authorizedDomains: domains }),
   });
 const google = await api(
-  "https://identitytoolkit.googleapis.com/admin/v2/projects/context-haveitall/defaultSupportedIdpConfigs/google.com",
+  "https://identitytoolkit.googleapis.com/admin/v2/projects/noxarchive/defaultSupportedIdpConfigs/google.com",
 );
 const release = await api(
-    "https://firebaserules.googleapis.com/v1/projects/context-haveitall/releases/cloud.firestore",
+    "https://firebaserules.googleapis.com/v1/projects/noxarchive/releases/cloud.firestore",
   ),
   ruleset = await api(
     `https://firebaserules.googleapis.com/v1/${release.rulesetName}`,
@@ -67,7 +67,7 @@ await writeFile(
 );
 console.log(
   JSON.stringify({
-    project: "context-haveitall",
+    project: "noxarchive",
     emailSignIn: config.signIn?.email?.enabled,
     googleSignIn: google.enabled,
     authorizedDomains: domains,

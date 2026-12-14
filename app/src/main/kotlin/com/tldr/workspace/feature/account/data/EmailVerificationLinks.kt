@@ -3,8 +3,8 @@ package com.tldr.workspace.feature.account.data
 import java.net.URI
 import java.net.URLDecoder
 
-internal const val EMAIL_LINK_HOST = "context-haveitall.web.app"
-private val emailLinkHosts = setOf(EMAIL_LINK_HOST, "context-haveitall.firebaseapp.com")
+internal const val EMAIL_LINK_HOST = "noxarchive.web.app"
+private val emailLinkHosts = setOf(EMAIL_LINK_HOST, "noxarchive.firebaseapp.com")
 private val emailLinkPaths = setOf("/__/auth/links", "/__/auth/action")
 
 /**

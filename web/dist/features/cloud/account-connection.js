@@ -348,9 +348,9 @@ export function createAccountConnection(host) {
       }
       if (action === "resend") {
         await sdk.sendEmailVerification(auth.currentUser, {
-          url: "https://context-haveitall.web.app/auth/verified",
+          url: "https://noxarchive.web.app/auth/verified",
           handleCodeInApp: true,
-          android: { packageName: "com.tldr.workspace", installApp: false },
+          android: { packageName: "ca.noxarchive", installApp: false },
         });
         host.onNotice("Verification email sent.");
       }
@@ -418,9 +418,9 @@ export function createAccountConnection(host) {
           String(data.get("password")),
         );
         await sdk.sendEmailVerification(result.user, {
-          url: "https://context-haveitall.web.app/auth/verified",
+          url: "https://noxarchive.web.app/auth/verified",
           handleCodeInApp: true,
-          android: { packageName: "com.tldr.workspace", installApp: false },
+          android: { packageName: "ca.noxarchive", installApp: false },
         });
         host.openDialog("Verify email", verifyView(result.user.email));
       } else

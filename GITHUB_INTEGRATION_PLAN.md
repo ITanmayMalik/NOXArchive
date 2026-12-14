@@ -13,9 +13,9 @@ A GitHub App is the only option that lets the user pick *specific repositories* 
 ## 2. What you (the owner) must do once
 
 1. Register a GitHub App (GitHub > Settings > Developer settings > GitHub Apps > New).
-   - Callback URL: `https://nox-archive-two.vercel.app/api/github/callback`
-   - Setup URL (after install): `https://nox-archive-two.vercel.app/api/github/setup`, "Redirect on update" on.
-   - Webhook URL (phase 4): `https://nox-archive-two.vercel.app/api/github/webhook` plus a webhook secret.
+   - Callback URL: `https://noxarchive.ca/api/github/callback`
+   - Setup URL (after install): `https://noxarchive.ca/api/github/setup`, "Redirect on update" on.
+   - Webhook URL (phase 4): `https://noxarchive.ca/api/github/webhook` plus a webhook secret.
    - Permissions as above; "Request user authorization (OAuth) during installation" on; "Expire user authorization tokens" on.
 2. Generate a private key (`.pem`), note the App ID, Client ID and Client secret.
 3. Add these as Vercel environment variables (never in the repo): `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`, `SESSION_SECRET`.
@@ -77,7 +77,7 @@ Tests: unit tests for lane assignment and API response shaping, a mocked-GitHub 
 
 ## 8. Open questions for the owner
 
-1. Is `nox-archive-two.vercel.app` the permanent address, or will there be a custom domain before registering the GitHub App?
+1. The permanent address is `noxarchive.ca` (the GitHub functions below still need a server there).
 2. Should GitHub linking be allowed on the Free plan, or only Premium/Business?
 3. One repository per project, or several?
 4. Private repositories supported from day one (default yes, via the install permissions)?

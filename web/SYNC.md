@@ -1,6 +1,6 @@
 # Web and Android account sync
 
-Sign in on the website using the same Firebase account as the Android app. Email/password and Google sign-in use the existing `context-haveitall` project. Existing authenticator factors are verified through Firebase's real TOTP challenge. New verified accounts must claim a unique, permanent username through the same atomic registry as Android.
+Sign in on the website using the same Firebase account as the Android app. Email/password and Google sign-in use the existing `noxarchive` project. Existing authenticator factors are verified through Firebase's real TOTP challenge. New verified accounts must claim a unique, permanent username through the same atomic registry as Android.
 
 The header reports Connecting, Syncing, Synced, or Saved here / sync pending. Only a successful server commit followed by a successful local checkpoint save produces Synced. Changes made offline retry on reconnection. Listener-based revision notifications and debounced writes avoid polling.
 
@@ -30,7 +30,7 @@ Vault ciphertext syncs in `project.vault`, preserving Android's cryptographic fo
 
 ## Setup and verification
 
-The website Firebase app is `1:1058417884841:web:235615bceaec96e68b33b8`. Public SDK configuration comes from `/api/firebase-config`; service credentials never enter the website bundle. The official Firebase SDK is pinned and bundled locally with `npm run build:sdk`. The Node-only gRPC transitive dependency is pinned to its patched compatible release; `npm audit` reports no vulnerabilities.
+The website Firebase app is `1:272881457789:web:f3769c9d43e3793b672f14`. Public SDK configuration comes from `/api/firebase-config`; service credentials never enter the website bundle. The official Firebase SDK is pinned and bundled locally with `npm run build:sdk`. The Node-only gRPC transitive dependency is pinned to its patched compatible release; `npm audit` reports no vulnerabilities.
 
 For a replacement tunnel hostname, run `scripts/configure-firebase-web.mjs --cli-root <installed firebase-tools package> --domain <hostname>` using the existing Firebase CLI session. This adds the exact authorized hostname while preserving existing ones. It does not disable App Check or relax workspace ownership rules. Firestore rules also protect username invitations and atomic, recipient-approved membership. Billing client writes remain denied. Stripe checkout fulfillment still requires its existing server configuration.
 

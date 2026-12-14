@@ -14,11 +14,11 @@ val contextWebClientId = if (googleServicesConfig.isFile) {
     apply(plugin = "com.google.gms.google-services")
     val config = JsonSlurper().parse(googleServicesConfig) as Map<*, *>
     val info = config["project_info"] as Map<*, *>
-    check(info["project_id"] == "context-haveitall" && info["project_number"].toString() == "1058417884841") {
-        "google-services.json must belong to the context-haveitall Firebase project."
+    check(info["project_id"] == "noxarchive" && info["project_number"].toString() == "272881457789") {
+        "google-services.json must belong to the noxarchive Firebase project."
     }
     val client = (config["client"] as List<*>).filterIsInstance<Map<*, *>>().single {
-        (((it["client_info"] as? Map<*, *>)?.get("android_client_info") as? Map<*, *>)?.get("package_name")) == "com.tldr.workspace"
+        (((it["client_info"] as? Map<*, *>)?.get("android_client_info") as? Map<*, *>)?.get("package_name")) == "ca.noxarchive"
     }
     (client["oauth_client"] as? List<*>)?.filterIsInstance<Map<*, *>>()
         ?.firstOrNull { it["client_type"] == 3 }?.get("client_id")?.toString().orEmpty()
@@ -29,7 +29,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "com.tldr.workspace"
+        applicationId = "ca.noxarchive"
         minSdk = 28
         targetSdk = 37
         versionCode = 37
