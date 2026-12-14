@@ -1,3 +1,4 @@
+import {address} from "./address.js";
 import { esc } from "../store.js";
 import { icon } from "../icons.js";
 import {projectIcon} from "./project-create-data.js";
@@ -18,7 +19,7 @@ export function resolveShortcut(state, reference) {
   const { kind, id } = reference;
   if (kind === "project") {
     const project = state.projects.find((item) => item.id === id);
-    return project ? { kind, id, title: project.name, subtitle: "Project", type: "Project", project: project.name, projectId: id, icon: "projects", href: `#project/${encodeURIComponent(id)}` } : null;
+    return project ? { kind, id, title: project.name, subtitle: "Project", type: "Project", project: project.name, projectId: id, icon: "projects", href: address.href(`/project/${encodeURIComponent(id)}`) } : null;
   }
   if (kind === "note") {
     const note = state.notes.find((item) => item.id === id);
@@ -26,14 +27,14 @@ export function resolveShortcut(state, reference) {
     const project = state.projects.find((item) => item.id === note.project);
     if (!project && note.project) return null;
     const title = note.sourceName || note.title || String(note.body ?? "").split("\n").find((line) => line.trim()) || `${note.author || "Your"} note`;
-    return { kind, id, title, subtitle: `Note · ${project?.name||"Personal docs"}`, type: "Note", project: project?.name||"Personal docs", projectId: project?.id||"", icon: "note", href: `#note/${encodeURIComponent(id)}` };
+    return { kind, id, title, subtitle: `Note · ${project?.name||"Personal docs"}`, type: "Note", project: project?.name||"Personal docs", projectId: project?.id||"", icon: "note", href: address.href(`/note/${encodeURIComponent(id)}`) };
   }
   const direct = state.directs.find((item) => item.id === id);
-  if (direct) return { kind, id, title: direct.name, subtitle: "Direct message", type: "Direct message", project: "—", icon: "chats", href: "#chats" };
+  if (direct) return { kind, id, title: direct.name, subtitle: "Direct message", type: "Direct message", project: "—", icon: "chats", href: address.href("/chats") };
   const group=(state.groupChats||[]).find(item=>item.id===id);
-  if(group)return {kind,id,title:group.name,subtitle:"Group chat",type:"Group chat",project:"—",icon:"chats",href:`#chats/${encodeURIComponent(id)}`};
+  if(group)return {kind,id,title:group.name,subtitle:"Group chat",type:"Group chat",project:"—",icon:"chats",href:address.href(`/chats/${encodeURIComponent(id)}`)};
   const project = state.projects.find((item) => item.id === id);
-  return project ? { kind, id, title: project.name, subtitle: "Project chat", type: "Project chat", project: project.name, projectId: id, icon: "chats", href: "#chats" } : null;
+  return project ? { kind, id, title: project.name, subtitle: "Project chat", type: "Project chat", project: project.name, projectId: id, icon: "chats", href: address.href("/chats") } : null;
 }
 
 /**
@@ -147,7 +148,7 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
     let popup = document.getElementById(popupIds[collection]);
     if (!popup) { popup = document.createElement("div"); popup.id = popupIds[collection]; popup.className = "workspace-shortcut-popover"; popup.setAttribute("popover", "auto"); popup.setAttribute("aria-label", collection === "starred" ? "Starred items" : "Recent items"); document.body.append(popup); popup.addEventListener("toggle", syncPopupButtons, { signal: listeners.signal }); }
     const records = shortcutReferences(getState(), collection).slice(0, collection === "starred" ? 6 : 8);
-    popup.innerHTML = `<header class="workspace-shortcut-popup-heading"><h2>${collection === "starred" ? "Starred" : "Recent"}</h2><button popovertarget="${popup.id}" popovertargetaction="hide" aria-label="Close ${collection} popup">${icon("close")}</button></header><div class="workspace-shortcut-popup-tabs"><button data-shortcut-popup="starred" aria-pressed="${collection === "starred"}">Starred</button><button data-shortcut-popup="recent" aria-pressed="${collection === "recent"}">Recent</button></div><div class="workspace-shortcut-popup-list">${records.length ? records.map((record) => itemRow(record, true)).join("") : `<div class="workspace-shortcut-empty"><strong>${collection === "starred" ? "No starred items yet" : "No recent items yet"}</strong><p>${collection === "starred" ? "Star projects, notes or conversations to keep them close." : "Projects, notes and conversations appear here after you open them."}</p></div>`}</div><footer><a href="#${collection}" data-shortcut-collection="${collection}">View all ${collection}</a></footer>`;
+    popup.innerHTML = `<header class="workspace-shortcut-popup-heading"><h2>${collection === "starred" ? "Starred" : "Recent"}</h2><button popovertarget="${popup.id}" popovertargetaction="hide" aria-label="Close ${collection} popup">${icon("close")}</button></header><div class="workspace-shortcut-popup-tabs"><button data-shortcut-popup="starred" aria-pressed="${collection === "starred"}">Starred</button><button data-shortcut-popup="recent" aria-pressed="${collection === "recent"}">Recent</button></div><div class="workspace-shortcut-popup-list">${records.length ? records.map((record) => itemRow(record, true)).join("") : `<div class="workspace-shortcut-empty"><strong>${collection === "starred" ? "No starred items yet" : "No recent items yet"}</strong><p>${collection === "starred" ? "Star projects, notes or conversations to keep them close." : "Projects, notes and conversations appear here after you open them."}</p></div>`}</div><footer><a href="${address.href(`/${collection}`)}" data-shortcut-collection="${collection}">View all ${collection}</a></footer>`;
   }
 
   /** Synchronizes explicit accessible popup state with native outside-click and Escape dismissal. */
@@ -223,7 +224,7 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
    */
   function renderCollection(collection = "starred") {
     const selected = collection === "recent" ? "recent" : "starred", state = getState(), records = shortcutReferences(state, selected);
-    return `<section class="page-heading"><div class="eyebrow">WORKSPACE SHORTCUTS</div><h1>${selected === "starred" ? "Starred" : "Recent"}</h1><p>${selected === "starred" ? "Your saved projects, notes and conversations." : "The last 20 projects, notes and conversations you opened."}</p></section><section class="workspace-shortcut-collection" aria-label="${selected === "starred" ? "All starred items" : "Recent items"}">${records.length ? records.map((record) => { const item = resolveShortcut(state, record); const time = selected === "recent" ? `<time datetime="${new Date(record.openedAt).toISOString()}">${esc(new Date(record.openedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</time>` : `<span class="workspace-shortcut-type">${esc(item.type)}</span>`; return `<div class="workspace-shortcut-collection-row">${itemRow(record, true)}${time}</div>`; }).join("") : `<div class="workspace-shortcut-empty"><h2>${selected === "starred" ? "Nothing starred yet" : "No recent items yet"}</h2><p>${selected === "starred" ? "Use a star on a project, note or conversation to save it here." : "Open a project, note or conversation to build your recent history."}</p><a href="#projects">Browse projects</a></div>`}</section>`;
+    return `<section class="page-heading"><div class="eyebrow">WORKSPACE SHORTCUTS</div><h1>${selected === "starred" ? "Starred" : "Recent"}</h1><p>${selected === "starred" ? "Your saved projects, notes and conversations." : "The last 20 projects, notes and conversations you opened."}</p></section><section class="workspace-shortcut-collection" aria-label="${selected === "starred" ? "All starred items" : "Recent items"}">${records.length ? records.map((record) => { const item = resolveShortcut(state, record); const time = selected === "recent" ? `<time datetime="${new Date(record.openedAt).toISOString()}">${esc(new Date(record.openedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</time>` : `<span class="workspace-shortcut-type">${esc(item.type)}</span>`; return `<div class="workspace-shortcut-collection-row">${itemRow(record, true)}${time}</div>`; }).join("") : `<div class="workspace-shortcut-empty"><h2>${selected === "starred" ? "Nothing starred yet" : "No recent items yet"}</h2><p>${selected === "starred" ? "Use a star on a project, note or conversation to save it here." : "Open a project, note or conversation to build your recent history."}</p><a href="${address.href("/projects")}">Browse projects</a></div>`}</section>`;
   }
 
   /** Routes only module-owned controls, leaving the host's existing global actions untouched. @param {MouseEvent} event User click. */

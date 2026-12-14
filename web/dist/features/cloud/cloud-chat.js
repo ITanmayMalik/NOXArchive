@@ -1,4 +1,4 @@
-import { routePath } from "../route-path.js";
+import { address } from "../address.js";
 import {projectSlotWrite} from "./project-slots.js";
 import {currentPlan,assertAccountFeature} from "../plans.js";
 import { watchPages } from "./firestore-pages.js";
@@ -8,7 +8,7 @@ import { createSpaceBarrier } from "./space-ready.js";
 import { unsendCloudView } from "./chat-view.js";
 
 /** Matches both the legacy "#chats" address and the React router's "#/chats". @returns {boolean} Whether chats are open. */
-const onChats = () => /^\/chats/.test(routePath());
+const onChats = () => /^\/chats/.test(address.current());
 
 /** Exchanges native-compatible messages only after server-granted membership. @param {object} client Firebase services. @param {object} host State and UI callbacks. @returns {object} Chat lifecycle controls. */
 export function createCloudChat({ sdk, db, auth }, host) {

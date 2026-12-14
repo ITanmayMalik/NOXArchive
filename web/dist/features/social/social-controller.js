@@ -1,3 +1,4 @@
+import {address} from "../address.js";
 import {assertAccountFeature} from "../plans.js";
 import { createSocialService } from "./social-service.js";
 import { conversationDialog, usernameResult } from "./social-view.js";
@@ -20,7 +21,7 @@ export function createSocialController(client, identity, host) {
     if (stopped) return;
     document.querySelector("#modal")?.close();
     document.querySelector("#invitation-center")?.hidePopover();
-    location.hash = `chats/${encodeURIComponent(result.kind === "direct" ? `${result.spaceId}::${result.pairId}` : result.spaceId)}`;
+    address.go(`/chats/${encodeURIComponent(result.kind === "direct" ? `${result.spaceId}::${result.pairId}` : result.spaceId)}`);
   }
   /** Opens standalone chat creation. @param {string} mode Creation mode. @param {string} space Existing group ID. */
   function create(mode = "direct", space = "") {
@@ -129,7 +130,7 @@ export function createSocialController(client, identity, host) {
     }
     if (button.dataset.socialOpen) {
       document.querySelector("#modal")?.close();
-      location.hash = "chats/" + encodeURIComponent(button.dataset.socialOpen);
+      address.go("/chats/" + encodeURIComponent(button.dataset.socialOpen));
       return;
     }
     if (busy) return;

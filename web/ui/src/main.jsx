@@ -1,4 +1,4 @@
-import "./core/clean-urls.js"; // first, so the router never sees an old hash link
+import "./core/addresses.js"; // first, so shared modules use paths from the start
 import { createRoot } from "react-dom/client";
 import "./styles/app.css";
 import App from "./App.jsx";

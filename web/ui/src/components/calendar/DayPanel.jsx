@@ -19,7 +19,7 @@ export default function DayPanel({ headingId, headingRef, day, projectId, items,
           <strong>{sprint.title}</strong>
           <span>{sprint.start} – {sprint.end}</span>
           <span>{sprint.status || "planned"}</span>
-          <a href={`#project/${encodeURIComponent(projectId)}/sprint`} data-action="view-sprint" data-id={sprint.id} data-project={projectId}>Open sprint</a>
+          <a href={`/project/${encodeURIComponent(projectId)}/sprint`} data-action="view-sprint" data-id={sprint.id} data-project={projectId}>Open sprint</a>
         </article>
       ))}
       {!tasks.length && !sprints.length && <p className="calendar-empty">Nothing scheduled for this day.</p>}

@@ -129,7 +129,7 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
         <div className="message-meta"><strong>{m.sender}</strong><time>{m.time}</time></div>
         {!unsent && m.forwardedFrom && <span className="message-forwarded">↪ Forwarded</span>}
         {!unsent && m.replyTo && (
-          <a className="message-quote" href={`#/chats/${encodeURIComponent(m.channel)}/${encodeURIComponent(m.replyTo.id)}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onQuote(m.channel, m.replyTo.id); }}>
+          <a className="message-quote" href={`/chats/${encodeURIComponent(m.channel)}/${encodeURIComponent(m.replyTo.id)}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onQuote(m.channel, m.replyTo.id); }}>
             <strong>{m.replyTo.sender}</strong><span>{parentUnsent ? "Message was unsent" : m.replyTo.body}</span>
           </a>
         )}
