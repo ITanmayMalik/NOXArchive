@@ -6,7 +6,7 @@ export function signInView(mode = "login") {
   const signup = mode === "signup";
   const tab = (key, label) => `<button type="button" role="tab" aria-selected="${(key === "signup") === signup}" data-cloud-action="${key}">${label}</button>`;
   return `<section class="cloud-auth cloud-auth-screen" data-auth-screen>
-    <aside class="auth-aside"><div class="nox-auth-brand"><img src="./brand/nox-compact-sage.svg" alt="" width="116" height="48"><div><span>by The NOX Projects</span></div></div>
+    <aside class="auth-aside"><div class="nox-auth-brand"><img src="/brand/nox-compact-sage.svg" alt="" width="116" height="48"><div><span>by The NOX Projects</span></div></div>
       <div class="auth-pitch"><p class="auth-eyebrow">Projects · Docs · Chat</p><h2>A clear place for the work ahead.</h2><p>Tasks, documents and conversations in one calm workspace that stays in sync with the Android app.</p>
       <div class="auth-preview" aria-hidden="true"><div class="auth-preview-bar"><i></i><i></i><i></i><span>Website relaunch · Sprint 2</span></div>
         <div class="auth-preview-board"><div><b>Not started</b><span class="ap-card"><em class="ap-bug"></em>Fix mobile nav</span><span class="ap-card"><em class="ap-story"></em>Pricing page</span></div><div><b>In progress</b><span class="ap-card ap-hot"><em class="ap-story"></em>Landing page</span><span class="ap-card"><em class="ap-task"></em>Write the story</span></div><div><b>Done</b><span class="ap-card ap-done"><em class="ap-task"></em>Audit content</span></div></div>

@@ -28,7 +28,9 @@ export function ensureMessageIds(state) {
  */
 export function messageLink(base, channel, messageId) {
   const url = new URL(base);
-  url.hash = `chats/${encodeURIComponent(channel)}/${encodeURIComponent(messageId)}`;
+  const path = `chats/${encodeURIComponent(channel)}/${encodeURIComponent(messageId)}`;
+  if (url.hash) url.hash = path; // the older hash-addressed app
+  else url.pathname = `/${path}`;
   return url.href;
 }
 

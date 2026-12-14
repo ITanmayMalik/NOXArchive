@@ -26,7 +26,7 @@ export function authScreen(mode = "login") {
   return `<section class="cloud-auth cloud-auth-screen auth-clean" data-auth-screen data-auth-mode="${mode}">
     ${BOARD}
     <div class="auth-panel"><div class="auth-card">
-      <div class="auth-logo-row"><img class="auth-logo auth-logo-light" src="./brand/nox-compact-on-light.svg" alt="NOX Archive" width="96" height="40"><img class="auth-logo auth-logo-dark" src="./brand/nox-compact-sage.svg" alt="NOX Archive" width="96" height="40"></div>
+      <div class="auth-logo-row"><img class="auth-logo auth-logo-light" src="/brand/nox-compact-on-light.svg" alt="NOX Archive" width="96" height="40"><img class="auth-logo auth-logo-dark" src="/brand/nox-compact-sage.svg" alt="NOX Archive" width="96" height="40"></div>
       <h3 class="auth-title" tabindex="-1">${signup ? "Create your account" : "Sign in"}</h3>
       <button class="button secondary cloud-google" type="button" data-cloud-action="google">${GOOGLE}${signup ? "Sign up with Google" : "Sign in with Google"}</button>
       <div class="cloud-divider"><span>or</span></div>

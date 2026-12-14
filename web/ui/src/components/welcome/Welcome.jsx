@@ -70,7 +70,7 @@ export default function Welcome() {
     <>
       {splash && createPortal(
         <div className="nox-splash" onClick={endSplash} role="status" aria-label="Opening NOX Archive">
-          <img src="./brand/nox-archive-lockup-sage.svg" alt="" />
+          <img src="/brand/nox-archive-lockup-sage.svg" alt="" />
           <p>A clear place for the work ahead.</p>
           <span aria-hidden="true"><i /></span>
         </div>, document.body)}

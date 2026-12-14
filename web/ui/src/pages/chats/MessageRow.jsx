@@ -115,7 +115,7 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
   const toggleMenu = (e) => { const r = e.currentTarget.getBoundingClientRect(); open && !picker ? getUi().closeMenu() : getUi().openMenu(m.id, r.right, r.bottom + 4, true); };
   const openPicker = (e) => { const r = e.currentTarget.getBoundingClientRect(); picker ? getUi().closeMenu() : getUi().openMenu(m.id, r.right, r.bottom + 4, true, true); };
   const copyLink = async () => {
-    const link = `${location.origin}${location.pathname}#/chats/${encodeURIComponent(m.channel)}/${encodeURIComponent(m.id)}`;
+    const link = `${location.origin}/chats/${encodeURIComponent(m.channel)}/${encodeURIComponent(m.id)}`;
     try { await navigator.clipboard.writeText(link); getUi().announce("Message link copied. It opens this browser’s local workspace."); } catch { getUi().announce(`Clipboard unavailable. Message link: ${link}`); }
   };
   const reactions = unsent ? [] : REACTIONS.map(([emoji, label]) => { const who = clean(m, emoji); return who.length ? { emoji, label, n: who.length, mine: who.includes("You") } : null; }).filter(Boolean);
