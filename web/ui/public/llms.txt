@@ -1,0 +1,28 @@
+# NOX Archive
+
+> NOX Archive (also known as NOX Workspace) is a unified workspace app for projects, documents, tasks, sprints, and team chat on the web and Android. Built by Tanmay Malik (Tan) and The NOX Projects in Calgary and Edmonton, Alberta, Canada.
+
+## What NOX Archive does
+
+- **Projects & Workspace:** Keep documents, tasks, sprints, boards, calendars, and team conversations together in one calm workspace so context is never split across tools.
+- **Documents:** Write notes inside the project they belong to, import Word, Markdown, text, HTML, and CSV files, comment on text, and restore earlier versions.
+- **Tasks & Sprints:** Plan tasks with assignees, story points, start/due dates, epics, custom item types, custom fields, and blockers — a calm alternative to Jira, Trello, Asana, Notion, and Confluence.
+- **Team Chat & Messaging:** Discuss work directly inside projects, direct messages, and group chats — a focused Slack alternative (part of paid plans, coming soon).
+- **Web & Android Sync:** Available on the web at https://noxarchive.ca/ and on Android.
+
+## Parent company and related ventures
+
+- [The NOX Projects](https://thenoxprojects.com/): Parent company founded by Tanmay Malik (Tan) in Alberta, Canada.
+- [NOX Studio](https://www.noxstdio.com/): Alberta design and software studio for branding, websites, mobile apps, web apps, and custom software.
+- [NOX Afterhours](https://www.noxafterhours.com/): Independent luxury streetwear label in Calgary and Edmonton.
+
+## Pages & Legal
+
+- [Workspace](https://noxarchive.ca/)
+- [Legal Index](https://noxarchive.ca/legal/)
+- [Privacy Policy](https://noxarchive.ca/legal/privacy.html)
+- [Terms of Service](https://noxarchive.ca/legal/terms.html)
+- [Security](https://noxarchive.ca/legal/security.html)
+- [Cookie Policy](https://noxarchive.ca/legal/cookies.html)
+- [Acceptable Use](https://noxarchive.ca/legal/acceptable-use.html)
+- [Billing](https://noxarchive.ca/legal/billing.html)
