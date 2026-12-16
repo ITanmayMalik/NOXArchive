@@ -135,3 +135,7 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 
 /* Very short screens (a phone held sideways): let the sidebar scroll so the account button stays reachable. */
 @media (max-height: 520px) and (min-width: 761px) { body .sidebar { overflow-y: auto; } body .sidebar #workspace-shortcuts { display: none; } }
+
+.overview-shortcut { display:flex; align-items:center; justify-content:center; min-height:36px; margin-bottom:8px; border-radius:10px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:600; text-decoration:none; }
+.overview-shortcut:hover { text-decoration:underline; }
+:root.sidebar-collapsed .sidebar .overview-shortcut { display:none; }

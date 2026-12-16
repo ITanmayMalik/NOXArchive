@@ -7,7 +7,8 @@ const styles=readFileSync(source+'/index.html','utf8').match(/<link rel="stylesh
 if(!styles)throw new Error('Workspace stylesheet not found in the build.');
 cpSync('src/core/selectionMotion.js',source+'/legal/selection-motion.js');
 cpSync('src/core/themeWave.js',source+'/legal/theme-wave.js');
-for(const name of readdirSync(source+'/legal').filter(x=>x.endsWith('.html'))){const p=source+'/legal/'+name;writeFileSync(p,readFileSync(p,'utf8').replace('<link rel="stylesheet" href="legal-shell.css">',styles.join('')+'<link rel="stylesheet" href="legal-shell.css">'));}
+const marketing=JSON.parse(readFileSync('marketing-pages.json','utf8')).map(([path])=>source+path+'/index.html');
+for(const p of [...marketing,...readdirSync(source+'/legal').filter(x=>x.endsWith('.html')).map(name=>source+'/legal/'+name)]){writeFileSync(p,readFileSync(p,'utf8').replace(/<link rel="stylesheet" href="(\/legal\/)?legal-shell\.css">/,tag=>styles.join('')+tag));}
 // Merge only: legacy dist modules are source dependencies of the React workspace.
 cpSync(source,'../dist',{recursive:true});
 for(const file of ['index.html','app.html']){const p='../dist/'+file;let h=readFileSync(p,'utf8');writeFileSync(p,h);}
