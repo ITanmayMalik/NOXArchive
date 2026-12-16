@@ -1,5 +1,6 @@
 // Theme button and selection animation for the policy pages, matching the workspace.
 import { startSelectionMotion } from "./selection-motion.js";
+import { other, wantedTheme, waveTo, catchPressesDuringWave } from "./theme-wave.js";
 
 const KEY = "nox.theme.v1";
 const root = document.documentElement;
@@ -17,18 +18,14 @@ function show(theme) {
     : '<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/>';
 }
 
+// The same interruptible wave as the workspace.
+const commit = (next) => { show(next); try { localStorage.setItem(KEY, next); } catch {} };
+const press = (origin) => waveTo(other(wantedTheme()), origin, commit);
 toggle.addEventListener("click", (event) => {
-  const next = root.dataset.theme === "dark" ? "light" : "dark";
-  const commit = () => { show(next); try { localStorage.setItem(KEY, next); } catch {} };
-  if (!document.startViewTransition || reduced.matches) return commit();
-  // The same circular reveal as the app, growing from the button.
   const box = toggle.getBoundingClientRect();
-  const x = event.clientX || box.x + box.width / 2, y = event.clientY || box.y + box.height / 2;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.startViewTransition(commit).ready.then(() => root.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-    { duration: 650, easing: "cubic-bezier(.33,1,.68,1)", pseudoElement: "::view-transition-new(root)" }));
+  press({ x: event.clientX || box.x + box.width / 2, y: event.clientY || box.y + box.height / 2 });
 });
+catchPressesDuringWave("#legal-theme-toggle", (hit, origin) => press(origin));
 addEventListener("storage", (event) => { if (event.key === KEY) show(event.newValue === "dark" ? "dark" : "light"); });
 show(root.dataset.theme === "dark" ? "dark" : "light");
 
