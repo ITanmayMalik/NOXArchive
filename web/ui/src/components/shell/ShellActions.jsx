@@ -55,7 +55,14 @@ export default function ShellActions() {
       onNotice: toast, onChange: touch, flush: () => true, lock() {}, lockIfChanged() {},
       replaceState(next, reset) { photo = next.profilePhoto; replaceWorkspace(next); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
     }));
-    void account.current.start();
+    // The account library is large, so it loads once the page has painted, or at the first touch or key press.
+    const connection = account.current;
+    let started = false, later = null;
+    const startAccount = () => { if (started) return; started = true; clearTimeout(later); void connection.start(); };
+    const early = ["pointerdown", "keydown"];
+    early.forEach((type) => addEventListener(type, startAccount, { once: true, capture: true }));
+    if (/^\/(login|signup)/.test(location.pathname)) startAccount();
+    else later = setTimeout(startAccount, 2500);
     let synced = null;
     const stopSaved = onSaved(() => {
       // Upload after each save, and the profile photo when it changes.
@@ -83,7 +90,7 @@ export default function ShellActions() {
       else if (action === "new-task") { if (!getWorkspace().projects.length) toast("Create a project first."); else setTask(true); }
     };
     document.addEventListener("click", click);
-    return () => { document.removeEventListener("click", click); stopSaved(); clearTimeout(synced); window.removeEventListener("nox-signed-in", signedIn); window.removeEventListener("nox-chat-view", route); stop(); centers.current?.cleanup?.(); };
+    return () => { started = true; clearTimeout(later); early.forEach((type) => removeEventListener(type, startAccount, { capture: true })); document.removeEventListener("click", click); stopSaved(); clearTimeout(synced); window.removeEventListener("nox-signed-in", signedIn); window.removeEventListener("nox-chat-view", route); stop(); centers.current?.cleanup?.(); };
     // Mounted once: these legacy modules add document listeners that cannot all be removed again.
   }, []);
 
