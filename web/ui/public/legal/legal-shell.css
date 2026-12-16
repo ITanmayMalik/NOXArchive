@@ -92,3 +92,7 @@ body[data-view="legal"] .legal-summary,body[data-view="legal"] .legal-parent-car
 @media(max-width:1000px) { .site-footer { padding-left:24px; padding-right:24px; } .site-footer-inner { grid-template-columns:1fr 1fr; } }
 @media(max-width:560px) { .site-footer { padding:28px 16px 24px; } .site-footer-inner { grid-template-columns:1fr; gap:22px; } .site-footer a { min-height:44px; } }
 @media print { .site-footer nav { display:none; } }
+
+/* Links inside running text are underlined, so colour is not the only cue; small footer links get a full-size target. */
+.legal-document :is(p, li, td) a:not([class]) { text-decoration:underline; text-underline-offset:2px; }
+.legal-operator a { display:flex; align-items:center; min-height:28px; }
