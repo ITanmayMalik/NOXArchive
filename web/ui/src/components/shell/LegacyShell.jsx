@@ -24,6 +24,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
           <div id="app-download-slot"></div>
           <button className="plan-shortcut" data-action="view-plans" aria-label="View plans" title="View plans"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span>Plans</span></button>
         </div>
+        <a className="overview-shortcut" href="/overview/">Overview</a>
         <button className="profile" data-action="settings" title="Account settings">
           <span className="avatar mine" aria-hidden="true">YO</span
           ><span className="profile-copy"><strong>You</strong><small>{planLine}</small></span
@@ -73,6 +74,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
           <a className="app-footer-logo" href="/" aria-label="NOX Archive home"><img className="brand-logo brand-logo-light" src="/brand/nox-compact-on-light.svg" alt="" width="96" height="40" /><img className="brand-logo brand-logo-dark" src="/brand/nox-compact-sage.svg" alt="" width="96" height="40" /></a>
           <nav aria-label="Legal and company">
             <ul>
+              <li><a href="/overview/">Overview</a></li>
               <li><a href="/legal/terms.html">Terms</a></li>
               <li><a href="/legal/privacy.html">Privacy</a></li>
               <li><a href="/legal/cookies.html">Cookies</a></li>
