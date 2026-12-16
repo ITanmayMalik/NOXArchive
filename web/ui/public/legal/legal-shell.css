@@ -94,5 +94,5 @@ body[data-view="legal"] .legal-summary,body[data-view="legal"] .legal-parent-car
 @media print { .site-footer nav { display:none; } }
 
 /* Links inside running text are underlined, so colour is not the only cue; small footer links get a full-size target. */
-.legal-document :is(p, li, td) a:not([class]) { text-decoration:underline; text-underline-offset:2px; }
+#legal-main :is(p, li, td) a:not([class]) { text-decoration:underline; text-underline-offset:2px; }
 .legal-operator a { display:flex; align-items:center; min-height:28px; }
