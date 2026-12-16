@@ -1,0 +1,835 @@
+[
+  {
+    "title": "Planning",
+    "rows": [
+      {
+        "feature": "Kanban board",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Backlog",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "q"
+          }
+        ]
+      },
+      {
+        "feature": "Sprints",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Story points",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "q"
+          }
+        ]
+      },
+      {
+        "feature": "Burndown charts",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "q"
+          }
+        ]
+      },
+      {
+        "feature": "Epics",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "q"
+          }
+        ]
+      },
+      {
+        "feature": "Subtasks or checklists",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Calendar view",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Timeline or Gantt view",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Task dependencies",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Custom fields",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Custom workflow statuses",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Automation rules",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Documents",
+    "rows": [
+      {
+        "feature": "Built-in documents",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Comments on documents",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Page version history",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Import Word or Markdown files",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Import tasks from CSV",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Chat and calls",
+    "rows": [
+      {
+        "feature": "Team or project chat",
+        "values": [
+          {
+            "status": "y",
+            "note": "1"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Direct messages",
+        "values": [
+          {
+            "status": "y",
+            "note": "1"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Group chats",
+        "values": [
+          {
+            "status": "y",
+            "note": "1"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Message threads",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Voice and video calls",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Screen sharing",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Voice or video clips",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Developers and integrations",
+    "rows": [
+      {
+        "feature": "GitHub commits or pull requests",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "y",
+            "note": "4"
+          },
+          {
+            "status": "y",
+            "note": "4"
+          },
+          {
+            "status": "y",
+            "note": "4"
+          }
+        ]
+      },
+      {
+        "feature": "Public API",
+        "values": [
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Integration marketplace",
+        "values": [
+          {
+            "status": "n"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Security",
+    "rows": [
+      {
+        "feature": "Two-factor authentication",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "SAML single sign-on",
+        "values": [
+          {
+            "status": "n"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y",
+            "note": "3"
+          },
+          {
+            "status": "y",
+            "note": "3"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          }
+        ]
+      },
+      {
+        "feature": "Audit logs",
+        "values": [
+          {
+            "status": "n"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          }
+        ]
+      },
+      {
+        "feature": "Encrypted secrets vault",
+        "values": [
+          {
+            "status": "y",
+            "note": "1"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Apps and access",
+    "rows": [
+      {
+        "feature": "Web app",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Android app",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "iOS app",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Desktop app",
+        "values": [
+          {
+            "status": "y",
+            "note": "5"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "q"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Try it without an account",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          },
+          {
+            "status": "n"
+          }
+        ]
+      },
+      {
+        "feature": "Free plan",
+        "values": [
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      },
+      {
+        "feature": "Built-in AI features",
+        "values": [
+          {
+            "status": "s"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y"
+          },
+          {
+            "status": "y",
+            "note": "2"
+          },
+          {
+            "status": "y"
+          }
+        ]
+      }
+    ]
+  }
+]

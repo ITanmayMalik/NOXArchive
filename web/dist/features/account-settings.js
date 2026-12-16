@@ -5,6 +5,7 @@ import {accountPlanSummary} from "./plan-screens.js";
 import {appDownloadCard} from "./app-download.js";
 import {accountConnectionView} from "./cloud/auth-view.js";
 import {signedInAccount} from "./cloud/account-session.js";
+import { morphInto } from "./dom-morph.js";
 
 let activeSettings = null;
 const tabs = [
@@ -135,7 +136,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
     connectionsCleanup = null;
     const panel = active === "profile" ? profilePanel(state, draft) : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
       `<section class="account-panel" id="account-panel-connections" role="tabpanel" aria-labelledby="account-tab-connections"><header class="account-panel-heading"><h3>Connections</h3><p>Manage the services you choose to use with NOX Archive.</p></header>${githubRow(state)}${typeof connectionsHtml === "function" ? connectionsHtml() : '<p class="account-field-help">Connection controls are not available in this preview.</p>'}</section>`;
-    shell.innerHTML = settingsTabs(active) + panel;
+    morphInto(shell, settingsTabs(active) + panel);
     if (active === "connections") {
       const result = onConnectionsOpen?.(shell.querySelector("#account-panel-connections"));
       if (typeof result === "function") connectionsCleanup = result;

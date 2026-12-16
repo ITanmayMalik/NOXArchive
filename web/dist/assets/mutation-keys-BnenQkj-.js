@@ -1,0 +1,1 @@
+var e=new WeakMap;function t(t,n){let r=JSON.stringify(n),i=e.get(t);if(i?.signature===r)return i.key;let a=crypto.randomUUID();return e.set(t,{signature:r,key:a}),a}export{t};

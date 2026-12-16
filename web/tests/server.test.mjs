@@ -34,6 +34,11 @@ test("local server serves assets and rejects traversal and mutations", async () 
     });
     for (const path of [
       "/",
+      "/overview",
+      "/login",
+      "/signup",
+      "/for-developers",
+      "/features/api-key-vault",
       "/app.js",
       "/workspace.css",
       "/jira.css",
@@ -75,6 +80,18 @@ test("local server serves assets and rejects traversal and mutations", async () 
     assert.equal((await request("/", "POST")).status, 405);
     assert.equal((await request("/", "HEAD")).body, "");
     assert.equal((await request("/.env")).status, 404);
+    assert.equal((await request("/missing.txt")).status, 404);
+    assert.equal((await request("/missing.xml")).status, 404);
+    assert.equal((await request("/not-a-route")).status, 404);
+    const oldHome = await request("/home?tab=recent");
+    assert.equal(oldHome.status, 308);
+    assert.equal(oldHome.headers.location, "/?tab=recent");
+    const workspace = await request("/");
+    assert(!workspace.body.includes('marketing.js'));
+    assert(first.body.includes('/assets/workspace-'));
+    const overview = await request('/overview');
+    assert(overview.body.includes('marketing.js'));
+    assert(!overview.body.includes('/assets/workspace-'));
   } finally {
     server.kill();
     await new Promise((resolve) => server.once("exit", resolve));

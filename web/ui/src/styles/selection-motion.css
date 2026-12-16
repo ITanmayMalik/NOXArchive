@@ -1,0 +1,33 @@
+/* The same stretch-and-follow highlight for every tab bar, option group and nav. */
+:root body .account-tabs > [role="tablist"] { display: flex !important; flex-direction: column; gap: 5px; }
+@media (max-width: 650px) { :root body .account-tabs > [role="tablist"] { flex-direction: row; flex: 1; } }
+:root body .nox-slider[data-selection-motion] { position: relative; isolation: isolate; }
+:root body .nox-slider[data-selection-motion]::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none;
+  left: var(--slide-left, 0px); right: var(--slide-right, 100%);
+  top: var(--slide-top, 0px); bottom: var(--slide-bottom, 100%);
+  opacity: var(--slide-opacity, 0); background: var(--accent); border-radius: 11px;
+}
+:root body .nox-slider[data-selection-motion].nox-slider-ready::before {
+  transition: left 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-left,0ms), right 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-right,0ms), top 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-top,0ms), bottom 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-bottom,0ms), opacity 120ms ease, background-color 160ms ease;
+}
+:root body .nox-slider[data-selection-motion] .nox-slider-item {
+  position: relative; z-index: 1; background: transparent !important; box-shadow: none !important;
+  transform: none !important;
+  color: var(--ink) !important; border-color: transparent !important;
+  transition: color 120ms ease !important;
+}
+@media (hover: hover) {
+  :root body .nox-slider[data-selection-motion] .nox-slider-item:hover:not(.nox-slider-target):not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+    outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    outline-offset: -2px;
+  }
+}
+:root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target,
+:root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target :is(span,svg,small,strong) { color: var(--on-accent) !important; }
+:root body .nox-slider[data-selection-motion] .nox-slider-item .plan-save-ribbon { color: #142a1d !important; }
+:root body .gh-tabs.nox-slider[data-selection-motion] .nox-slider-target > span { background: transparent !important; }
+:root body .nox-slider[data-selection-motion]::after,
+:root body .nox-slider[data-selection-motion] .nox-slider-item::after { display: none !important; }
+:root body .nox-slider[data-selection-motion].nox-slider-instant::before { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root body .nox-slider[data-selection-motion]::before { transition: none !important; } }

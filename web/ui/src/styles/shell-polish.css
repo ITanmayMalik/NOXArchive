@@ -11,6 +11,24 @@ body .sidebar { display: flex; flex-direction: column; overflow: hidden; }
 body .sidebar #workspace-shortcuts { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 body .sidebar .sidebar-bottom { flex: none; margin-top: auto; }
 
+/* Collapse changes the existing layout in place; ordinary panel dragging stays immediate. */
+@media (min-width: 761px) {
+  body .sidebar .nav-caption { max-height: 40px; overflow: hidden; opacity: 1; margin-bottom: 0; }
+  :root.sidebar-collapsed .sidebar .nav-caption { display: flex !important; max-height: 0; padding-block: 0; opacity: 0; margin-bottom: -8px; }
+  .sidebar #main-nav a > span { display: inline-block; max-width: 180px; overflow: hidden; white-space: nowrap; opacity: 1; }
+  :root.sidebar-collapsed .sidebar #main-nav a > span { display: inline-block; max-width: 0; opacity: 0; }
+  :root.sidebar-collapsed .sidebar #main-nav a { gap: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+  :root.sidebar-moving:not(.resizing-panels) .sidebar { transition: width 280ms cubic-bezier(.2,.8,.2,1), padding-inline 280ms cubic-bezier(.2,.8,.2,1) !important; }
+  :root.sidebar-moving:not(.resizing-panels) .workspace-shell { transition: margin-left 280ms cubic-bezier(.2,.8,.2,1) !important; }
+  :root.sidebar-moving .workspace-resizer { transition: left 280ms cubic-bezier(.2,.8,.2,1); }
+  :root.sidebar-moving .topbar { transition: padding-left 280ms cubic-bezier(.2,.8,.2,1) !important; }
+  :root.sidebar-moving .sidebar .nav-caption { transition: max-height 280ms cubic-bezier(.2,.8,.2,1), padding-block 280ms cubic-bezier(.2,.8,.2,1), margin-bottom 280ms cubic-bezier(.2,.8,.2,1), opacity 140ms ease; }
+  :root.sidebar-moving .sidebar #main-nav a { transition: width 280ms cubic-bezier(.2,.8,.2,1), padding-inline 280ms cubic-bezier(.2,.8,.2,1), gap 200ms ease; }
+  :root.sidebar-moving .sidebar #main-nav a > span { transition: max-width 240ms cubic-bezier(.2,.8,.2,1), opacity 140ms ease; }
+  }
+}
+
 /* Account button: the one solid accent element in the sidebar so it is easy to find. */
 body .sidebar .profile {
   background: var(--accent) !important; background-image: none !important; color: var(--on-accent); border: 1px solid transparent;
@@ -40,13 +58,34 @@ body .sidebar .profile .profile-settings-mark { background: var(--on-accent); co
 body .sidebar .profile .profile-settings-mark svg { opacity: 1; stroke: currentColor; }
 body .sidebar .profile .profile-settings-mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 50%; corner-shape: round; line-height: 0; }
 body .sidebar .profile .profile-settings-mark svg { display: block; width: 18px; height: 18px; margin: 0; transform: none; }
+
+/* Keep the collapsed account tile the same size as the other rail buttons. */
+body .sidebar .sidebar-bottom { gap: 14px; padding-top: 18px; }
+body .sidebar .profile { gap: 12px; padding: 12px; }
+:root.sidebar-collapsed .sidebar .sidebar-utility-row { gap: 12px; }
+:root.sidebar-collapsed .sidebar .profile { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 6px; }
+:root.sidebar-collapsed .sidebar .profile .profile-copy,
+:root.sidebar-collapsed .sidebar .profile .profile-settings-mark { display: none; }
+:root.sidebar-collapsed .sidebar .profile .avatar { width: 32px; height: 32px; min-width: 32px; }
+
+/* Selected mailbox tabs use a solid, high-contrast state in either theme. */
+body .header-center .center-tabs { gap: 6px; padding: 5px; border-radius: 16px; }
+body .header-center .center-tabs button { min-height: 42px; padding: 9px 14px; border-radius: 11px; }
+body .header-center .center-tabs button[aria-selected="true"] { background: var(--accent) !important; color: var(--on-accent) !important; font-weight: 650; box-shadow: none; }
+body .header-center .center-tabs button[aria-selected="false"]:hover { background: var(--accent-soft); color: var(--ink); }
+body .header-center .center-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body .header-center .center-tabs button[aria-selected="true"] span { color: inherit; }
+body .header-center .center-actions { flex-wrap: wrap; gap: 8px; }
+body .header-center .center-actions button { min-height: 40px; }
+.notification-demo-tools { display: grid; gap: 8px; }
+.notification-demo-tools button { justify-self: start; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: 600; }
 /* "Owned" tag sits in the card corner so it does not change card height. */
 .nox-pricing .plan-card { position: relative; }
 .nox-pricing .plan-card .plan-current-badge { position: absolute; top: 14px; right: 14px; }
 
 /* Plan cards: four across on laptops, two on narrow windows, one on phones. */
-.nox-pricing .plan-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.nox-pricing .plan-card { padding: clamp(14px, 1.3vw, 24px); min-width: 0; }
+.nox-pricing .plan-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-block: 28px 36px; }
+.nox-pricing .plan-card { min-width: 0; }
 .nox-pricing .plan-card .plan-price strong { font-size: clamp(24px, 2.2vw, 38px); }
 .nox-pricing .plan-card h2 { font-size: clamp(16px, 1.4vw, 21px); }
 @media (max-width: 960px) { .nox-pricing .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -67,8 +106,9 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .nox-locked > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
 /* The chats view lays #main out as columns; the lock screen spans all of them. */
 .nox-locked { grid-column: 1 / -1; grid-row: 1 / -1; flex: 1 1 100%; width: 100%; box-sizing: border-box; }
-/* Plan cards: tighter vertical rhythm so more of each plan is visible at once. */
-.nox-pricing .plan-card { padding-block: 16px; }
+/* Give the pricing section and card contents room above and below. */
+.nox-pricing.plans-page { padding-block: clamp(20px, 2.5vw, 36px) 64px; }
+.nox-pricing .pricing-controls { gap: 14px; margin-bottom: 12px; }
 .nox-pricing .plan-card .plan-title-line { margin-bottom: 4px; row-gap: 6px; }
 .nox-pricing .plan-card header p { min-height: 0; margin: 0; line-height: 1.4; }
 .nox-pricing .plan-card .plan-pricing { min-height: 0; margin: 0; }
@@ -78,7 +118,7 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .nox-pricing .plan-card .plan-feature-heading { margin: 0; padding-top: 10px; }
 .nox-pricing .plan-card .plan-feature-list { padding-top: 8px; gap: 7px; }
 /* The card stretched its rows to fill the row height, which spread out the gaps. */
-.nox-pricing .plan-card .plan-card-content { padding-block: 0; align-content: start; }
+.nox-pricing .plan-card .plan-card-content { padding: 28px clamp(22px, 1.8vw, 28px) 32px; align-content: start; }
 .nox-pricing .plan-card .plan-pricing { align-content: start; min-height: 138px; }
 .nox-pricing .plan-card header p { min-height: 2.8em; }
 .nox-pricing .plan-card .plan-price { margin-top: 8px; }
@@ -86,6 +126,12 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .nox-pricing .plan-card .plan-price { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
 .nox-pricing .plan-card .plan-pricing p { height: auto; block-size: auto; }
 .nox-pricing .plan-card .plan-pricing { min-height: 112px; grid-template-rows: none; grid-auto-rows: max-content; }
+
+@media (max-width: 600px) {
+  .nox-pricing.plans-page { padding-block: 20px 48px; }
+  .nox-pricing .plan-grid { gap: 20px; padding-block: 20px 28px; }
+  .nox-pricing .plan-card .plan-card-content { padding: 24px 22px 28px; }
+}
 
 /* Very short screens (a phone held sideways): let the sidebar scroll so the account button stays reachable. */
 @media (max-height: 520px) and (min-width: 761px) { body .sidebar { overflow-y: auto; } body .sidebar #workspace-shortcuts { display: none; } }

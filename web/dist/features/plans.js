@@ -21,8 +21,8 @@ export function annualCents(plan){return plan.annualPriceCents??Math.round(plan.
 /** Calculates the new standard invoice for the same billing period, never a historical sale price. @param {object} plan Plan policy. @param {boolean} annual Whether billing is annual. @returns {number} Standard invoice in cents. */
 export function standardCents(plan,annual=false){const monthly=plan.standardMonthlyCents??plan.monthlyCents;return annual?Math.round(monthly*12*(100-plan.annualDiscount)/100):monthly;}
 
-/** Formats a user-provided dollar price without assuming a billing currency or tax regime. @param {number} cents Amount. @returns {string} Dollar label. */
-export function price(cents){return `$${(cents/100).toFixed(2)}`;}
+/** Formats the published Canadian-dollar price before taxes. @param {number} cents Amount. @returns {string} Dollar label. */
+export function price(cents){return `CA$${(cents/100).toFixed(2)}`;}
 
 /** Counts canonical UTF-8 content once, including rich formatting and comment threads. @param {object} note Note record. @returns {number} Note size in bytes. */
 export function noteBytes(note){return encoder.encode(String(note.html||note.body||"")).byteLength+(note.comments?.length?encoder.encode(JSON.stringify(note.comments)).byteLength:0);}

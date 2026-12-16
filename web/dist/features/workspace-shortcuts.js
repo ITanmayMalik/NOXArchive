@@ -120,6 +120,8 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
   let preferences = readNavigationPreferences();
   const popupIds = { starred: "workspace-starred-popover", recent: "workspace-recent-popover" };
   const listeners = new AbortController();
+  let sidebarMotionTimer;
+  const sidebarAnimations = new Set();
 
   /** Applies compact navigation without replacing the user's saved resize preference. */
   function applyNavigation() {
@@ -133,7 +135,29 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
   /** Persists a navigation change before applying its visible state. @param {object} next Requested preferences. @returns {boolean} Whether the change succeeded. */
   function setNavigation(next) {
     if (!saveNavigationPreferences(next)) { onNotice("Could not save your sidebar preference. Browser storage may be unavailable."); return false; }
-    preferences = next; applyNavigation(); onSidebarChange(preferences.collapsed); return true;
+    const root = document.documentElement;
+    const animate = next.collapsed !== preferences.collapsed && innerWidth > 760 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tools = animate ? [...document.querySelectorAll(".sidebar-utility-row .app-download-button, .sidebar-utility-row .plan-shortcut")] : [];
+    const before = new Map(tools.map(el => [el, el.getBoundingClientRect()]));
+    sidebarAnimations.forEach(animation => animation.cancel());
+    sidebarAnimations.clear();
+    clearTimeout(sidebarMotionTimer);
+    if (animate) {
+      root.classList.add("sidebar-moving");
+      void root.offsetWidth; // Commit the starting geometry before changing the width.
+    } else root.classList.remove("sidebar-moving");
+    preferences = next; applyNavigation(); onSidebarChange(preferences.collapsed);
+    if (animate) {
+      for (const el of tools) {
+        if (typeof el.animate !== "function") continue;
+        const start = before.get(el), end = el.getBoundingClientRect();
+        const animation = el.animate([{ transform: `translate(${start.left-end.left}px, ${start.top-end.top}px)` }, { transform: "translate(0, 0)" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" });
+        sidebarAnimations.add(animation);
+        animation.onfinish = () => sidebarAnimations.delete(animation);
+      }
+      sidebarMotionTimer = setTimeout(() => root.classList.remove("sidebar-moving"), 320);
+    }
+    return true;
   }
 
   /** Renders a safe open-item link with an optional adjacent star button. @param {object} reference Valid reference. @param {boolean} starControl Whether to offer a star toggle. @returns {string} Row markup. */
@@ -255,6 +279,6 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
   window.addEventListener("resize",syncPopupButtons,{signal:listeners.signal});
   document.querySelector(".sidebar")?.addEventListener("scroll",syncPopupButtons,{signal:listeners.signal});
   applyNavigation();
-  return { renderSidebar, record, renderCollection, toggleStar, cleanup: () => { closePopovers(); listeners.abort(); for (const id of Object.values(popupIds)) document.getElementById(id)?.remove(); } };
+  return { renderSidebar, record, renderCollection, toggleStar, cleanup: () => { clearTimeout(sidebarMotionTimer); sidebarAnimations.forEach(animation => animation.cancel()); document.documentElement.classList.remove("sidebar-moving"); closePopovers(); listeners.abort(); for (const id of Object.values(popupIds)) document.getElementById(id)?.remove(); } };
 }
 

@@ -11,11 +11,11 @@ export default function Auth() {
   const mode = useLocation().pathname === "/signup" ? "signup" : "login";
   useEffect(() => { document.title = `${mode === "signup" ? "Create account" : "Sign in"} · NOX Archive`; return () => { document.title = "NOX Archive"; }; }, [mode]);
   useEffect(() => {
-    const done = () => navigate("/home", { replace: true });
+    const done = () => navigate("/", { replace: true });
     addEventListener("nox-signed-in", done);
     return () => removeEventListener("nox-signed-in", done);
   }, [navigate]);
-  const click = (e) => { if (e.target.closest("[data-auth-close]")) navigate("/home"); };
+  const click = (e) => { if (e.target.closest("[data-auth-close]")) navigate("/"); };
   return createPortal(
     <main className="auth-page" onClick={click}>
       <button type="button" className="auth-page-close" data-auth-close aria-label="Back to the workspace">×</button>

@@ -1,4 +1,5 @@
 import { go } from "./core/addresses.js";
+import { startSelectionMotion } from "./core/selectionMotion.js";
 import { Suspense, useEffect } from "react";
 import { createWorkspaceShortcuts } from "../../dist/features/workspace-shortcuts.js";
 import { mountAppDownload } from "../../dist/features/app-download.js";
@@ -16,6 +17,7 @@ import ShellActions from "./components/shell/ShellActions.jsx";
 function NoteRedirect() { const { id } = useParams(); return <Navigate to={`/docs?note=${encodeURIComponent(id)}`} replace />; }
 function Shell() {
   const { pathname } = useLocation();
+  useEffect(() => startSelectionMotion(), []);
   const { theme, toggle } = useTheme();
   const page = pathname.split("/")[1] || "home";
   const active = page === "note" ? "docs" : page === "project" ? "projects" : page;
@@ -28,12 +30,12 @@ function Shell() {
     shortcuts.renderSidebar(); mountAppDownload();
     return subscribe(() => shortcuts.renderSidebar());
   }, []);
-  const crumb = { href: page === "project" ? "/projects" : "/home", parent: page === "project" ? "Projects" : "Workspace", name: destinations.find((d) => d[0] === active)?.[1] || "Projects" };
+  const crumb = { href: page === "project" ? "/projects" : "/", parent: page === "project" ? "Projects" : "Workspace", name: page === "plans" ? pathname.includes("/compare") ? "Compare plans" : "Plans" : destinations.find((d) => d[0] === active)?.[1] || "Projects" };
   return (
     <LegacyShell crumb={crumb} theme={theme} toggleTheme={toggle} active={active}>
       <Upsell key={page} page={page} />
       <Suspense fallback={null}>
-        <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<Navigate to="/home" replace />} /></Routes>
+        <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="home" element={<Navigate to="/" replace />} /><Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>
       </Suspense>
       <Toasts /><ShellActions /><Welcome />
     </LegacyShell>
