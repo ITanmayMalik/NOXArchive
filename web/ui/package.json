@@ -21,6 +21,7 @@
   },
   "scripts": {
     "build": "node build-marketing.mjs && vite build && node sync-marketing.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:hosting": "npm run build && node -e \"require('fs').cpSync('../dist-next','dist-site',{recursive:true})\""
   }
 }

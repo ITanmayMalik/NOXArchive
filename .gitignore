@@ -12,3 +12,6 @@ web/dist-next-*/
 
 # the published Android app; built from app/ and copied here before a web deploy
 web/ui/public/downloads/*.apk
+
+# Output folder of build:hosting
+web/ui/dist-site/
