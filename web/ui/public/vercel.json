@@ -51,8 +51,48 @@
       "destination": "/drive-config.json"
     },
     {
-      "source": "/((?!api/|assets/|downloads/|brand/|fonts/|legal/).*)",
-      "destination": "/index.html"
+      "source": "/overview",
+      "destination": "/overview/index.html"
+    },
+    {
+      "source": "/for-developers",
+      "destination": "/for-developers/index.html"
+    },
+    {
+      "source": "/for-small-teams",
+      "destination": "/for-small-teams/index.html"
+    },
+    {
+      "source": "/for-growing-businesses",
+      "destination": "/for-growing-businesses/index.html"
+    },
+    {
+      "source": "/for-individuals",
+      "destination": "/for-individuals/index.html"
+    },
+    {
+      "source": "/features/api-key-vault",
+      "destination": "/features/api-key-vault/index.html"
+    },
+    {
+      "source": "/features/google-drive",
+      "destination": "/features/google-drive/index.html"
+    },
+    {
+      "source": "/((?!api/|assets/|downloads/|brand/|fonts/|legal/|.*\\.(?:txt|xml)$).+)",
+      "destination": "/app.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/home",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/home/",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

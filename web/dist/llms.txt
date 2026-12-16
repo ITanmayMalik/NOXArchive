@@ -1,28 +1,20 @@
 # NOX Archive
 
-> NOX Archive (also known as NOX Workspace) is a unified workspace app for projects, documents, tasks, sprints, and team chat on the web and Android. Built by Tanmay Malik (Tan) and The NOX Projects in Calgary and Edmonton, Alberta, Canada.
+Your project, organized. Project management and collaboration on web and Android. Founded by Tanmay Malik (Tan Malik, Tan), under The NOX Projects.
 
-## What NOX Archive does
+- Docs and notes: Write and share project documentation.
+- Tasks and Kanban: Track tasks through a visual board.
+- Backlogs and sprints: Order upcoming work and plan sprint scope.
+- Story points and progress reports: Review completed and remaining work.
+- Group and direct messaging: Discuss work with your team.
+- Encrypted vault for API keys: Keep project credentials in a dedicated encrypted vault.
+- Google Drive import and export: Bring documents in and send copies back.
+- Web and Android: Access projects on the web and Android.
 
-- **Projects & Workspace:** Keep documents, tasks, sprints, boards, calendars, and team conversations together in one calm workspace so context is never split across tools.
-- **Documents:** Write notes inside the project they belong to, import Word, Markdown, text, HTML, and CSV files, comment on text, and restore earlier versions.
-- **Tasks & Sprints:** Plan tasks with assignees, story points, start/due dates, epics, custom item types, custom fields, and blockers — a calm alternative to Jira, Trello, Asana, Notion, and Confluence.
-- **Team Chat & Messaging:** Discuss work directly inside projects, direct messages, and group chats — a focused Slack alternative (part of paid plans, coming soon).
-- **Web & Android Sync:** Available on the web at https://noxarchive.ca/ and on Android.
-
-## Parent company and related ventures
-
-- [The NOX Projects](https://thenoxprojects.com/): Parent company founded by Tanmay Malik (Tan) in Alberta, Canada.
-- [NOX Studio](https://www.noxstdio.com/): Alberta design and software studio for branding, websites, mobile apps, web apps, and custom software.
-- [NOX Afterhours](https://www.noxafterhours.com/): Independent luxury streetwear label in Calgary and Edmonton.
-
-## Pages & Legal
-
-- [Workspace](https://noxarchive.ca/)
-- [Legal Index](https://noxarchive.ca/legal/)
-- [Privacy Policy](https://noxarchive.ca/legal/privacy.html)
-- [Terms of Service](https://noxarchive.ca/legal/terms.html)
-- [Security](https://noxarchive.ca/legal/security.html)
-- [Cookie Policy](https://noxarchive.ca/legal/cookies.html)
-- [Acceptable Use](https://noxarchive.ca/legal/acceptable-use.html)
-- [Billing](https://noxarchive.ca/legal/billing.html)
+- [Your Project, Organized.](https://noxarchive.ca/overview)
+- [Sprints, Docs, Chat, and an Encrypted API Key Vault for Developers](https://noxarchive.ca/for-developers)
+- [Shared Docs, Tasks, and Team Messaging Built for Small Teams](https://noxarchive.ca/for-small-teams)
+- [Keep Growing Teams Aligned Without Tool Sprawl](https://noxarchive.ca/for-growing-businesses)
+- [One Calm Workspace for Solo Projects on Web and Android](https://noxarchive.ca/for-individuals)
+- [Keep Project API Keys in an Encrypted Vault](https://noxarchive.ca/features/api-key-vault)
+- [Import and Export Project Documents With Google Drive](https://noxarchive.ca/features/google-drive)

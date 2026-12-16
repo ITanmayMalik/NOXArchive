@@ -5,7 +5,7 @@ export default function HomeBreadcrumb() {
   return (
     <nav className="eyebrow functional-breadcrumbs" aria-label="Breadcrumb">
       <ol>
-        <li><Link to="/home">Workspace</Link></li>
+        <li><Link to="/">Workspace</Link></li>
         <li><span aria-hidden="true">/</span><span aria-current="page">Home</span></li>
       </ol>
     </nav>

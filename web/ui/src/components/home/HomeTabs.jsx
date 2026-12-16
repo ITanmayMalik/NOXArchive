@@ -16,7 +16,7 @@ export default function HomeTabs() {
   }, []);
   return (
     <nav ref={ref} className="home-tabs has-indicator" aria-label="Workspace shortcuts" style={{ position: "relative", "--ind-x": `${ind.x}px`, "--ind-w": `${ind.w}px` }}>
-      <Link to="/home" aria-current="page">Overview</Link>
+      <Link to="/" aria-current="page">Overview</Link>
       <Link to="/projects">Projects</Link>
       <Link to="/docs">Docs</Link>
       <Link to="/chats">Conversations</Link>

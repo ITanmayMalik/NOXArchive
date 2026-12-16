@@ -24,7 +24,7 @@ export default function Docs() {
     if (!note) return;
     update((d) => { d.recent = [{ kind: "note", id: note.id, openedAt: Date.now() }, ...(d.recent || []).filter((r) => !(r.kind === "note" && r.id === note.id))].slice(0, 50); });
   }, [note?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (noteId && !note) return <><Breadcrumbs items={[{ label: "Home", href: "/home" }, { label: "Docs", href: "/docs" }, { label: "Document" }]} /><section className="empty-state"><h1>Document not found</h1><a href="/docs">Back to documents</a></section></>;
+  if (noteId && !note) return <><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs", href: "/docs" }, { label: "Document" }]} /><section className="empty-state"><h1>Document not found</h1><a href="/docs">Back to documents</a></section></>;
   if (note?.kind === "sheet") return <SheetEditor key={note.id} note={note} onBack={() => open(null)} />; // SHEETS HOOK
   if (note) return <DocEditor key={note.id} note={note} onBack={() => open(null)} />;
   return <Library open={open} />;
@@ -48,7 +48,7 @@ function Library({ open }) {
   const newButton = (cls) => <button className={`button ${cls}`} onClick={create}>{cls === "primary" ? <><Icon name="plus" /> New document</> : "Create a document"}</button>;
   return (
     <div className="docs-library" onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); importing([...e.dataTransfer.files]); } }}>
-      <Breadcrumbs items={[{ label: "Home", href: "/home" }, { label: "Docs" }]} />
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs" }]} />
       <header className="page-heading"><div className="heading-row"><div><h1>Docs</h1><p>Personal and project documents, together.</p></div>
         <div className="document-library-actions">
           <span className="docs-meter" data-high={totalBytes ? usage / totalBytes > 0.9 : false}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>

@@ -1,1 +1,26 @@
-{"name":"nox-ui","private":true,"type":"module","dependencies":{"react":"^19.3.1","react-dom":"^19.3.1","react-router-dom":"^7.18.7","zustand":"^5.1.0"},"devDependencies":{"@tailwindcss/vite":"^4.3.5","@testing-library/react":"^16.3.3","@vitejs/plugin-react":"^6.3.1","jsdom":"^31.2.0","pixelmatch":"^8.0.0","pngjs":"^7.0.0","tailwindcss":"^4.3.5","vite":"^8.4.2","vitest":"^5.1.2"}}
+{
+  "name": "nox-ui",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "build": "node build-marketing.mjs && vite build && node sync-marketing.mjs",
+    "test": "vitest run"
+  }
+}

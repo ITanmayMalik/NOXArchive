@@ -1,0 +1,44 @@
+[
+  [
+    "/overview",
+    "NOX Archive — Project Management & Collaboration App",
+    "Your Project, Organized.",
+    "Your project, organized. Keep shared docs and notes, tasks, Kanban, backlogs, sprints, story points and progress reports together with group and direct messaging, an encrypted vault for API keys and Google Drive import and export. Available on web and Android."
+  ],
+  [
+    "/for-developers",
+    "Project Management & API Key Vault for Developers | NOX Archive",
+    "Sprints, Docs, Chat, and an Encrypted API Key Vault for Developers",
+    "Keep implementation notes beside the backlog that drives development. Plan sprints, assign story points and use Kanban to follow tasks through their statuses. An encrypted vault for API keys keeps project secrets within a dedicated project feature."
+  ],
+  [
+    "/for-small-teams",
+    "All-in-One Project Workspace for Small Teams | NOX Archive",
+    "Shared Docs, Tasks, and Team Messaging Built for Small Teams",
+    "Give a small team one place for project documentation and day-to-day coordination. Shared docs and notes explain decisions, tasks record the next steps, and group and direct messaging keep discussions close to the work."
+  ],
+  [
+    "/for-growing-businesses",
+    "Project Planning & Progress Reports for Growing Businesses | NOX Archive",
+    "Keep Growing Teams Aligned Without Tool Sprawl",
+    "Plan upcoming work in a backlog, move it into sprints and use progress reports to review completed and remaining story points. Keep project notes alongside delivery plans so teams can revisit the context behind a decision."
+  ],
+  [
+    "/for-individuals",
+    "Personal Project Planner & Notes App | NOX Archive",
+    "One Calm Workspace for Solo Projects on Web and Android",
+    "Organize personal projects with notes, task lists and a Kanban board. A backlog holds work for later while sprints help define what to tackle next. Use the web workspace and Android app to keep project planning accessible."
+  ],
+  [
+    "/features/api-key-vault",
+    "Encrypted Vault for API Keys | NOX Archive",
+    "Keep Project API Keys in an Encrypted Vault",
+    "The encrypted vault is a dedicated place for project API keys. Keep project documentation and development tasks nearby while handling sensitive credentials inside the workspace. Public marketing pages never load the vault or its data."
+  ],
+  [
+    "/features/google-drive",
+    "Google Drive Import & Export | NOX Archive",
+    "Import and Export Project Documents With Google Drive",
+    "Bring project documents in from Google Drive and export copies back to Drive. Keep imported material with shared notes and tasks so the project retains the context needed for planning and discussion."
+  ]
+]

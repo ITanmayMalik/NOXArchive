@@ -39,7 +39,7 @@ export default function PlanCard({ plan, annual, owned, onReview }) {
           </div>
         ) : (
           <div className="plan-pricing plan-free-pricing">
-            <div className="plan-price"><strong>$0</strong><span>/ month</span></div>
+            <div className="plan-price"><strong>CA$0</strong><span>/ month</span></div>
             <p className="plan-price-detail">Free forever. No card needed.</p>
             <p className="plan-savings-line">Just create an account.</p>
           </div>
