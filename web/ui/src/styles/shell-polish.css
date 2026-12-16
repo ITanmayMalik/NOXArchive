@@ -139,3 +139,6 @@ body .nox-pricing .plan-cycle button span.plan-save-ribbon { position: absolute;
 .overview-shortcut { display:flex; align-items:center; justify-content:center; min-height:36px; margin-bottom:8px; border-radius:10px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:600; text-decoration:none; }
 .overview-shortcut:hover { text-decoration:underline; }
 :root.sidebar-collapsed .sidebar .overview-shortcut { display:none; }
+
+/* The root size grows with the screen, and everything measured in rem follows it. */
+:root { font-size: clamp(100%, .42vw + .66rem, 150%); }
