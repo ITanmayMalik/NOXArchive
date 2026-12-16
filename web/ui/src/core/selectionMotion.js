@@ -4,6 +4,7 @@ export const SLIDER_GROUPS = [
   '.center-actions > [role="group"]', '.workspace-shortcut-popup-tabs', '.bulk-action-options',
   '.version-tabs', '.calendar-provider-tabs', '.vault-environments', '.jira-view-tabs', '[role="group"][aria-label="Zoom"]', '#main-nav', '#mobile-nav',
   '[role="menu"]:not(.reaction-picker)', '.version-list', '.conversation-list',
+  '.faq-topic-nav', '.legal-topnav', '.legal-sidebar nav',
 ].join(',');
 const ITEM = 'button,a,[role="tab"],[role="menuitem"]';
 const ACTIVE = '[aria-selected="true"],[aria-pressed="true"],[aria-current="page"],.selected,.active';

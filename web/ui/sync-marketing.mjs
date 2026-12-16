@@ -1,7 +1,12 @@
-import {cpSync,readFileSync,writeFileSync} from 'node:fs';
+import {cpSync,readFileSync,writeFileSync,readdirSync} from 'node:fs';
 const source='../'+(process.env.OUT_DIR||'dist-next');
 // Compatibility entry for existing workspace routes: the same page, kept out of search results.
 writeFileSync(source+'/app.html', readFileSync(source+'/index.html','utf8').replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex,nofollow">'));
+// Policy pages load the workspace's own stylesheet and selection animation, so both share one set of rules.
+const styles=readFileSync(source+'/index.html','utf8').match(/<link rel="stylesheet"[^>]*href="\/assets\/[^"]+\.css">/g);
+if(!styles)throw new Error('Workspace stylesheet not found in the build.');
+cpSync('src/core/selectionMotion.js',source+'/legal/selection-motion.js');
+for(const name of readdirSync(source+'/legal').filter(x=>x.endsWith('.html'))){const p=source+'/legal/'+name;writeFileSync(p,readFileSync(p,'utf8').replace('<link rel="stylesheet" href="legal-shell.css">',styles.join('')+'<link rel="stylesheet" href="legal-shell.css">'));}
 // Merge only: legacy dist modules are source dependencies of the React workspace.
 cpSync(source,'../dist',{recursive:true});
 for(const file of ['index.html','app.html']){const p='../dist/'+file;let h=readFileSync(p,'utf8');writeFileSync(p,h);}
