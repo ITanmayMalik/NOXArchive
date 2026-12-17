@@ -57,7 +57,7 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
         val r = row
         val c = column
         val text = input
-        if (!saving && text != sheet.raw(r, c)) model.save({ setCell(projectId, note.id, r, c, text, tab) })
+        if (!saving && !book.live && text != sheet.raw(r, c)) model.save({ setCell(projectId, note.id, r, c, text, tab) })
     }
     val select = { r: Int, c: Int ->
         commit()
@@ -106,7 +106,7 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(note.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            ActionMenu("Sheet actions", !saving, listOf(
+            ActionMenu("Sheet actions", !saving && !book.live, listOf(
                 MenuAction("Rename") { renaming = true },
                 MenuAction("Insert row above") { val r = row; edit { it.insertRow(r) } },
                 MenuAction("Insert row below") { val r = row; edit { it.insertRow(r + 1) } },
@@ -134,8 +134,10 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
                 MenuAction("Export CSV") { scope.launch { shareSheetCsv(context, note.title, sheet) } },
             ))
         }
+        if (book.live) Text("Shared for editing together. Edit it on noxarchive.ca.", Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(
-            value = input, onValueChange = { input = it }, singleLine = true,
+            value = input, onValueChange = { input = it }, singleLine = true, readOnly = book.live,
             label = { Text("${columnName(column)}${row + 1}") },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -146,6 +148,7 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
         )
         FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val current = sheet.format(row, column) ?: CellFormat()
+            val saving = saving || book.live
             FilterChip(current.bold, { style { it.copy(bold = !it.bold) } }, { Text("Bold") }, enabled = !saving)
             FilterChip(current.italic, { style { it.copy(italic = !it.italic) } }, { Text("Italic") }, enabled = !saving)
             BoardMenu("Align", listOf("Automatic", "Left", "Center", "Right"), !saving) { pick ->

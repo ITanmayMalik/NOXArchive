@@ -6,6 +6,8 @@ import ChartCard from "./ChartCard.jsx";
 import { CHART_TYPES, MAX_CHARTS } from "../../pages/sheets/charts.js";
 import SheetIcon from "./SheetIcon.jsx";
 import TabStrip from "./TabStrip.jsx";
+import { useLive, LiveMenu, Peers } from "./Live.jsx";
+import { applySteps } from "../../pages/sheets/collab/ops.js";
 import SheetDialog, { addCheckboxes } from "./SheetDialogs.jsx";
 import { printSheet } from "../../pages/sheets/print.js";
 import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets/workbook.js";
@@ -94,6 +96,23 @@ export default function SheetEditor({ note, onBack }) {
     const fit = () => { const el = app.current; if (!el) return; window.scrollTo(0, 0); el.style.height = `${Math.max(420, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY))}px`; };
     fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit);
   }, []);
+  // Editing together: what others change is shown here, and what is changed here is sent to them.
+  const book = () => tabsRef.current.map((t) => ({ id: t.id, name: t.name, data: t.store.get() }));
+  const applyShared = (next, remote) => {
+    const list = next.map((t) => {
+      const have = tabsRef.current.find((x) => x.id === t.id);
+      if (!have) { const s = createSheetStore(t.data); bind(s); return { id: t.id, name: t.name, store: s }; }
+      if (remote === null) have.store.reset(t.data);
+      else {
+        const mine = remote.filter((step) => step.tab === t.id);
+        have.store.sync(t.data, (d) => applySteps([{ id: t.id, name: t.name, data: d }], mine)[0].data);
+      }
+      return have.name === t.name ? have : { ...have, name: t.name };
+    });
+    if (list.length !== tabsRef.current.length || list.some((t, i) => t !== tabsRef.current[i])) { tabsRef.current = list; setTabs(list); schedule(); }
+  };
+  const titled = (next) => { if (next === (titleRef.current.trim() || "Untitled sheet")) return; setTitle(next); titleRef.current = next; schedule(); };
+  const live = useLive({ note, book, apply: applyShared, saved: () => schedule(), titled });
   const save = () => {
     clearTimeout(timer.current); if (!dirty.current) return;
     const payload = toWorkbook(tabsRef.current.map((t) => ({ id: t.id, name: t.name, data: t.store.get() }))), size = bytesOf(JSON.stringify(payload));
@@ -102,14 +121,14 @@ export default function SheetEditor({ note, onBack }) {
     const verdict = checkUpload(accountPlan(), usageBytes(getWorkspace()) - documentBytes(current), size);
     if (!verdict.ok) { setStatus({ kind: "error", text: `Not saved: ${verdict.reason}` }); return; }
     try {
-      update((w) => { const n = w.notes.find((x) => x.id === note.id); n.kind = "sheet"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; n.body = ""; n.updatedAt = Date.now(); });
+      update((w) => { const n = w.notes.find((x) => x.id === note.id); n.kind = "sheet"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = Date.now(); });
       dirty.current = false; setStatus({ kind: "saved", text: `Saved · ${formatBytes(size)}` });
     } catch (error) { setStatus({ kind: "error", text: `Not saved: ${error.message || "storage error"}` }); }
   };
   const saveRef = useRef(save); saveRef.current = save;
   const schedule = () => { dirty.current = true; setStatus({ kind: "saving", text: "Saving…" }); clearTimeout(timer.current); timer.current = setTimeout(() => saveRef.current(), AUTOSAVE_MS); };
   useEffect(() => {
-    const unsubs = tabs.map(({ store: s }) => { let prev = s.get(); return s.subscribe(() => { const d = s.get(); if (SAVED.some((k) => d[k] !== prev[k])) schedule(); prev = d; }); });
+    const unsubs = tabs.map(({ store: s }) => { let prev = s.get(); return s.subscribe(() => { const d = s.get(); if (SAVED.some((k) => d[k] !== prev[k])) { schedule(); live.changed(); } prev = d; }); });
     const flush = () => saveRef.current();
     window.addEventListener("pagehide", flush); window.addEventListener("beforeunload", flush);
     return () => { unsubs.forEach((u) => u()); window.removeEventListener("pagehide", flush); window.removeEventListener("beforeunload", flush); };
@@ -118,7 +137,7 @@ export default function SheetEditor({ note, onBack }) {
   useEffect(() => () => saveRef.current(), []);
 
   // ----- tabs -----
-  const changeTabs = (next) => { tabsRef.current = next; setTabs(next); schedule(); };
+  const changeTabs = (next) => { tabsRef.current = next; setTabs(next); schedule(); live.changed(); };
   const open = (id, focus = true) => { setActiveId(id); setFinding(false); if (focus) requestAnimationFrame(() => api.current?.focus()); };
   /** Choosing a tab. While a formula is waiting for a cell, it stays in the formula bar so a cell there can be clicked. */
   const pick = (id, focus = true) => {
@@ -165,6 +184,7 @@ export default function SheetEditor({ note, onBack }) {
     e.preventDefault(); e.stopPropagation(); const at = tabs.findIndex((t) => t.id === tab.id); open(tabs[(at + (e.key === "PageDown" ? 1 : -1) + tabs.length) % tabs.length].id);
   };
 
+  useEffect(() => { live.here(tab.id, sel.ar, sel.ac); }, [tab.id, sel.ar, sel.ac, live.state.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = useMemo(() => hiddenRows(data, store.evaluator()), [data.rows, data.filter, data.fmt, data.hidRows]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownRows = () => { const r = rangeOf(sel); return r.r2 - r.r1 + 1 - hidden.filter((h) => h >= r.r1 && h <= r.r2).length; };
   const toggleFilter = () => {
@@ -243,7 +263,7 @@ export default function SheetEditor({ note, onBack }) {
         <NavToggle open={navOpen} onToggle={toggleNav} />
         <a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); saveRef.current(); onBack(); }}><SheetIcon /></a>
         <div className="doc-identity"><Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "/docs" }, { label: "Sheet" }]} />
-          <input className="sx-title" aria-label="Sheet title" placeholder="Untitled sheet" maxLength={SHEET_TITLE_MAX} value={title} onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; schedule(); }} /></div>
+          <input className="sx-title" aria-label="Sheet title" placeholder="Untitled sheet" maxLength={SHEET_TITLE_MAX} value={title} onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; schedule(); live.rename(e.target.value); }} /></div>
         <div className="sx-toolbar" role="toolbar" aria-label="Sheet tools" onMouseDown={(e) => { if (!e.target.closest("select,summary")) e.preventDefault(); }}>
           <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph d="M6 4 3 7l3 3M3 7h6a4 4 0 0 1 0 8H7" /></Tool>
           <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph d="m10 4 3 3-3 3M13 7H7a4 4 0 0 0 0 8h2" /></Tool>
@@ -309,6 +329,7 @@ export default function SheetEditor({ note, onBack }) {
         </div>
         <div className="doc-header-actions">
           <span className={`sx-saved is-${status.kind}`} role="status" aria-live="polite" id="sheet-save-status">{status.text}</span>
+          <LiveMenu note={note} live={live} book={book} />
           <details className="sx-menu sx-export"><summary className="doc-save-button">Export</summary><div className="sx-menu-panel">
             <button type="button" onClick={run(() => { void downloadExcel(); })}>Excel (.xlsx), all tabs</button>
             <button type="button" onClick={run(() => download(title || "sheet", "csv", exportCsvText(store.get(), store.evaluator()), "text/csv;charset=utf-8"))}>CSV, this tab</button>
@@ -319,8 +340,9 @@ export default function SheetEditor({ note, onBack }) {
       </header>
       <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={draft ? "draft" : tab.id} inputRef={fx} pointRef={pointRef} store={home ? home.store : store} cell={draft ? { r: draft.r, c: draft.c } : { r: sel.ar, c: sel.ac }} raw={draft ? draft.text : raw} initial={draft?.text} onMove={draft ? endDraft : moveFrom} onDone={endDraft} /></div>
       {finding && <FindBar key={tab.id} store={store} sel={sel} onGo={(h) => { moveSel(h.r, h.c); api.current?.ensureVisible(h.r, h.c); }} onClose={() => { setFinding(false); api.current?.focus(); }} />}
-      <div className="sx-wrap"><SheetGrid key={tab.id} pointPrefix={home && home !== tab ? `${quoteSheet(tab.name)}!` : ""} store={store} sel={sel} setSel={setSel} apiRef={api} pointRef={pointRef} onFind={() => setFinding(true)} onFilter={toggleFilter}
+      <div className="sx-wrap">{live.state.kind === "connecting" && <div className="sx-connecting" role="status">Connecting to the shared sheet…</div>}<SheetGrid key={tab.id} pointPrefix={home && home !== tab ? `${quoteSheet(tab.name)}!` : ""} store={store} sel={sel} setSel={setSel} apiRef={api} pointRef={pointRef} onFind={() => setFinding(true)} onFilter={toggleFilter}
         onDraft={(text) => { if (fx.current) fx.current.value = text ?? rawAt(store.get(), sel.ar, sel.ac); }}>
+        <Peers people={live.people} tabId={tab.id} view={live.people.length ? api.current?.viewport() : null} />
         {(data.charts ?? []).map((chart) => <ChartCard key={chart.id} chart={chart} store={store} onRemoved={() => api.current?.focus()} />)}
       </SheetGrid></div>
       <TabStrip tabs={tabs} active={tab.id} onSelect={pick} keepFocus={() => !!draft || !!pointRef.current?.canPoint()} onAdd={() => addTab()} onRename={rename} onDuplicate={duplicate} onDelete={removeTab} onMove={moveTab} deleted={deleted} onRestore={restore} />

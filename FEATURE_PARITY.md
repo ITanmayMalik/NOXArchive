@@ -1,3 +1,4 @@
+- Web sheets shared with a project can be edited by several members at once, with their selections shown. Android does not join: it shows a shared sheet read-only (in the source; needs a new APK release). The released app can still edit its local copy, which the website then keeps as a separate copy.
 # Web and Android feature parity
 
 Both clients must provide the same user-facing capabilities and account limits. Native controls may differ. Drag and drop is optional on Android; selecting files and moving tasks through controls must remain available. A feature is not complete solely because its data survives a round trip.

@@ -24,6 +24,8 @@ internal data class Sheet(
     val frozenRows: Int = if (frozen) 1 else 0, val shifts: List<Shift> = emptyList(), val mergedRows: Set<Int> = emptySet(),
     val name: String = "Sheet1", val others: List<SheetTab> = emptyList(), val hiddenRows: Set<Int> = emptySet(),
     val hiddenColumns: Set<Int> = emptySet(), val filter: SheetFilter? = null, val charts: List<SheetChart> = emptyList(),
+    /** Shared for editing together on the website; this app does not join, so it only shows it. */
+    val live: Boolean = false,
 ) {
     fun raw(row: Int, column: Int): String = rows.getOrNull(row)?.getOrNull(column).orEmpty()
     fun format(row: Int, column: Int): CellFormat? = formats["$row,$column"]
@@ -40,7 +42,7 @@ internal fun readSheet(web: JSONObject?): Sheet? {
         val id = tab.optString("id").ifBlank { return@mapNotNull null }
         SheetTab(id, tab.optString("name").take(40).ifBlank { "Sheet${index + 2}" }, readGrid(tab))
     }
-    return readGrid(web).copy(name = name, others = others)
+    return readGrid(web).copy(name = name, others = others, live = web.has("live"))
 }
 
 /** One tab: the note itself for the first, an entry of `sheet.tabs` for the others. */
@@ -90,6 +92,7 @@ private fun readIndexes(list: JSONArray?): Set<Int> =
 private fun Transaction.sheetHolder(projectId: String, noteId: String, tabId: String?): Pair<JSONObject, JSONObject> {
     val web = project(projectId).items("notes").requireItem(noteId).web()
     require(web.optString("kind") == "sheet")
+    require(!web.has("live")) { "This sheet is edited together on the website." }
     if (tabId == null) return web to web
     val tabs = requireNotNull(web.optJSONObject("sheet")?.optJSONArray("tabs")) { "That tab is gone." }
     val tab = (0 until tabs.length()).firstNotNullOfOrNull { i -> tabs.optJSONObject(i)?.takeIf { it.optString("id") == tabId } }
