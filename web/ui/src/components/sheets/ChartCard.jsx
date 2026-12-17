@@ -1,5 +1,6 @@
 import { Icon as Glyph } from "../shell/ShellParts.jsx";
 import { useEffect, useState } from "react";
+import ChartExport from "./ChartExport.jsx";
 import { CHART_TYPES, chartData, parseRange, rangeText, ticks } from "../../pages/sheets/charts.js";
 
 const W = 424, H = 196;
@@ -98,6 +99,7 @@ export default function ChartCard({ chart, store, onRemoved }) {
       <Plot type={chart.type} labels={data.labels} series={data.series} />
       {chart.type !== "pie" && data.series.length > 1 && <figcaption>{data.series.map((s, i) => <span key={i}><i style={{ background: color(i) }} />{s.name}</span>)}</figcaption>}
       {data.dropped > 0 && <figcaption>Showing the first {data.series.length} of {data.series.length + data.dropped} series.</figcaption>}
+      <ChartExport />
     </figure>
   );
 }

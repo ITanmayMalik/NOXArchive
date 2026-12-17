@@ -2,6 +2,8 @@ import { useWorkspace, update } from "../../core/workspace.js";
 import { libraryTitle, TITLE_MAX } from "../../pages/docs/library.js";
 import Icon from "./Icon.jsx";
 import Modal from "./Modal.jsx";
+import HoldButton from "../HoldButton.jsx";
+import "./note-dialog.css";
 
 export function Breadcrumbs({ items, className = "page-breadcrumbs" }) {
   return <nav className={`${className} functional-breadcrumbs`} aria-label="Breadcrumb"><ol>{items.map((item, i) => <li key={i}>{i ? <span aria-hidden="true">/</span> : null}{item.href ? <a href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}</li>)}</ol></nav>;
@@ -19,15 +21,15 @@ export function NoteDialog({ dialog, setDialog, onDeleted }) {
   return (
     <Modal title={mode === "options" ? "Document actions" : mode === "rename" ? "Rename document" : mode === "move" ? "Move to project" : "Delete document"} onClose={close}>
       {mode === "options" && <section className="note-management"><p className="note-management-title">{label}</p><div className="note-management-options">
-        <button className="button secondary" onClick={() => setDialog({ ...dialog, type: "rename" })}><Icon name="note" /> Rename</button>
-        <button className="button secondary" onClick={() => setDialog({ ...dialog, type: "move" })}><Icon name="projects" /> Move to project</button>
-        <button className="button secondary danger" onClick={() => setDialog({ ...dialog, type: "delete" })}><Icon name="close" /> Delete document</button></div></section>}
+        <button type="button" onClick={() => setDialog({ ...dialog, type: "rename" })}><Icon name="note" /> Rename</button>
+        <button type="button" onClick={() => setDialog({ ...dialog, type: "move" })}><Icon name="projects" /> Move to project</button>
+        <button type="button" className="danger" onClick={() => setDialog({ ...dialog, type: "delete" })}><Icon name="close" /> Delete document</button></div></section>}
       {mode === "rename" && <form className="note-management" onSubmit={rename}><label>Title<input name="title" required autoFocus maxLength={TITLE_MAX} defaultValue={note.title || label} /></label><p className="muted">Up to {TITLE_MAX} characters.</p>
         <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button className="button primary">Rename</button></div></form>}
       {mode === "move" && <form className="note-management" onSubmit={move}><label>Project<select name="project" defaultValue={note.project || ""}><option value="">Personal docs · No project</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button className="button primary">Move</button></div></form>}
-      {mode === "delete" && <section className="note-management"><p>Delete <strong>{label}</strong>?</p><p className="muted">The document and its comments will be removed.</p>
-        <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>Keep document</button><button type="button" className="button primary" onClick={remove}>Delete document</button></div></section>}
+      {mode === "delete" && <section className="note-management"><p>Delete <strong>{label}</strong>?</p><p className="muted">The document and its comments will be removed. Hold the button to delete.</p>
+        <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>Keep document</button><HoldButton onConfirm={remove}>Hold to delete</HoldButton></div></section>}
     </Modal>
   );
 }
