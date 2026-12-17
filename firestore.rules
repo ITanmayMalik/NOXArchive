@@ -209,7 +209,9 @@ service cloud.firestore {
     function messageShape(messageId) {
       let fields = request.resource.data;
       return revision(messageId)
-        && fields.keys().hasOnly(['sender', 'body', 'sentAt', 'replyToId', 'replyToSender', 'replyToPreview'])
+        && fields.keys().hasOnly(['sender', 'body', 'sentAt', 'image', 'replyToId', 'replyToSender', 'replyToPreview'])
+        && (!('image' in fields) || (fields.image is string && fields.image.size() <= 200000
+          && fields.image.matches('data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*')))
         && fields.keys().hasAll(['sender', 'body', 'sentAt'])
         && owns(fields.sender) && sizedText(fields.body, 4000) && fields.sentAt == request.time
         && ((!('replyToId' in fields) && !('replyToSender' in fields) && !('replyToPreview' in fields))
@@ -223,10 +225,11 @@ service cloud.firestore {
       return owns(resource.data.sender)
         && resource.data.get('unsent', false) == false
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['body', 'unsent', 'unsentAt', 'replyToId', 'replyToSender', 'replyToPreview'])
+          .hasOnly(['body', 'unsent', 'unsentAt', 'image', 'replyToId', 'replyToSender', 'replyToPreview'])
         && request.resource.data.body == ''
         && request.resource.data.unsent == true
         && request.resource.data.unsentAt == request.time
+        && !('image' in request.resource.data)
         && !('replyToId' in request.resource.data)
         && !('replyToSender' in request.resource.data)
         && !('replyToPreview' in request.resource.data)

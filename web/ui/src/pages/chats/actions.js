@@ -1,3 +1,4 @@
+import { chatImage, PHOTO_TEXT } from "../../../../dist/features/chat-image.js";
 import { update } from "../../core/workspace.js";
 import { toggleMessageReaction } from "../../../../dist/features/chat-interactions.js";
 import { unsendMessage, forwardedMessage } from "../../../../dist/features/message-data.js";
@@ -6,9 +7,10 @@ import { hideMessages, MAX_LENGTH } from "./logic.js";
 const now = () => new Date().toISOString();
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-export function sendMessage(channel, text, reply) {
-  const body = text.trim().slice(0, MAX_LENGTH); if (!body) return false;
+export function sendMessage(channel, text, reply, image = "") {
+  const picture = chatImage(image), body = text.trim().slice(0, MAX_LENGTH) || (picture ? PHOTO_TEXT : ""); if (!body) return false;
   update((s) => s.messages.push({ id: crypto.randomUUID(), channel, sender: "You", body, time: clock(), createdAt: now(),
+    ...(picture ? { image: picture } : {}),
     ...(reply ? { replyTo: { id: reply.id, sender: reply.sender, body: reply.body.slice(0, 240) } } : {}) }));
   return true;
 }

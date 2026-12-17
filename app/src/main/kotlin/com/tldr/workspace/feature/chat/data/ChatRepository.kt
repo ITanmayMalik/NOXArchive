@@ -425,6 +425,7 @@ internal class FirebaseChatRepository @Inject constructor(private val access: co
                 "body" to "",
                 "unsent" to true,
                 "unsentAt" to FieldValue.serverTimestamp(),
+                "image" to FieldValue.delete(),
                 "replyToId" to FieldValue.delete(),
                 "replyToSender" to FieldValue.delete(),
                 "replyToPreview" to FieldValue.delete(),
@@ -664,7 +665,8 @@ private fun List<DocumentSnapshot>.toPage(): ChatPage {
                 MessageReply(replyId, replySender, replyPreview)
             } else null
         } else null
-        ChatMessage(document.id, sender, body, time, document.metadata.hasPendingWrites(), unsent, replyTo)
+        val image = document.getString("image")?.takeIf { !unsent && it.length <= 200_000 && it.startsWith("data:image/") }
+        ChatMessage(document.id, sender, body, time, document.metadata.hasPendingWrites(), unsent, replyTo, image)
     }
     val oldest = lastOrNull()?.takeUnless { it.metadata.hasPendingWrites() }
     return ChatPage(messages, oldest, size == PAGE_SIZE && oldest != null)

@@ -18,7 +18,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -400,7 +405,13 @@ internal fun SafeMessageRow(
                                     }
                                 }
                             }
-                            Text(message.body, style = MaterialTheme.typography.bodyLarge)
+                            val photo = remember(message.image) { message.image?.let(::decodePhoto) }
+                            if (photo != null) {
+                                Image(photo, "Photo from $sender", Modifier.widthIn(max = 260.dp).heightIn(max = 260.dp).clip(MaterialTheme.shapes.small))
+                            }
+                            if (photo == null || message.body != "Photo") {
+                                Text(message.body, style = MaterialTheme.typography.bodyLarge)
+                            }
                             if (stamp != null || receipt != null) {
                                 Row(
                                     Modifier.align(Alignment.End),
@@ -458,3 +469,9 @@ internal fun SafeMessageRow(
     }
     }
 }
+
+/** Decodes a chat photo's data URL; null if it is not a readable picture. */
+private fun decodePhoto(dataUrl: String): ImageBitmap? = runCatching {
+    val bytes = Base64.decode(dataUrl.substringAfter("base64,"), Base64.DEFAULT)
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+}.getOrNull()

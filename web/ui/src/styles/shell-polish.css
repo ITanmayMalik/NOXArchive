@@ -238,3 +238,12 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
 :root body .chat-thread form.composer { align-items: center; gap: 6px; padding: 6px !important; }
 :root body .chat-thread form.composer .composer-bottom { align-items: center; padding: 0; }
 :root body .chat-thread form.composer .composer-bottom button { flex: none; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+/* Photos in chat: the attach button, the preview before sending and the picture in a message. */
+:root body .chat-thread form.composer { flex-wrap: wrap; }
+:root body .chat-thread form.composer .photo-button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+:root body .chat-thread form.composer .photo-button:hover { background: var(--wash); color: var(--ink); }
+.composer .photo-button svg { width: 20px; height: 20px; }
+:root body .chat-thread form.composer .composer-photo { display: flex; flex: 0 0 100%; align-items: center; gap: 12px; padding: 6px 8px; color: var(--muted); font-size: 13px; }
+.composer-photo img { max-width: 120px; max-height: 90px; border-radius: 10px; }
+.message-photo { display: block; }
+.message-photo img { display: block; max-width: min(320px, 100%); max-height: 320px; border-radius: 10px; }

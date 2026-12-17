@@ -5,6 +5,8 @@ import { voiceSupported } from "../../../../dist/features/voice-typing.js";
 import { useChatUi, drafts } from "./store.js";
 import { sendMessage, editMessage } from "./actions.js";
 import { MAX_LENGTH } from "./logic.js";
+import { compressImage, IMAGE_ACCEPT } from "../docs/image-compress.js";
+import { CHAT_IMAGE_LIMIT } from "../../../../dist/features/chat-image.js";
 
 /** Legacy composer for one conversation (keyed by channel so drafts never leak between chats). */
 export default memo(function Composer({ channel, name, direct }) {
@@ -12,6 +14,14 @@ export default memo(function Composer({ channel, name, direct }) {
   const target = useWorkspace((s) => s.messages.find((m) => m.id === (editId || reply) && m.channel === channel && !m.unsentAt && !m.hiddenForYou));
   const editing = !!(editId && target && target.sender === "You"), replying = !!(reply && target && !editing);
   const [text, setText] = useState(drafts[channel] || ""), ref = useRef(null), before = useRef("");
+  const [image, setImage] = useState(""), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), picker = useRef(null);
+  const attach = async (file) => {
+    if (!file) return;
+    setProblem(""); setBusy(true);
+    try { setImage(await compressImage(file, CHAT_IMAGE_LIMIT)); ref.current?.focus(); }
+    catch (error) { setProblem(error.message); }
+    finally { setBusy(false); }
+  };
   const set = (v) => { setText(v); if (!editing) drafts[channel] = v; };
   const clear = () => useChatUi.setState((s) => ({ replyIds: { ...s.replyIds, [channel]: null }, editIds: { ...s.editIds, [channel]: null } }));
   useEffect(() => {
@@ -19,14 +29,14 @@ export default memo(function Composer({ channel, name, direct }) {
     if (editing || replying) { const el = ref.current; el?.focus({ preventScroll: true }); }
   }, [editId, reply]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const sent = (e) => { if (e.detail === channel) setText(""); };
+    const sent = (e) => { if (e.detail === channel) { setText(""); setImage(""); } };
     window.addEventListener("nox-chat-sent", sent); return () => window.removeEventListener("nox-chat-sent", sent);
   }, [channel]);
   useEffect(() => { const el = ref.current; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 140)}px`; }, [text]);
   const cancel = () => { if (editing) setText(before.current); clear(); ref.current?.focus(); };
   const submit = (e) => {
-    e?.preventDefault(); const t = text.trim(); if (!t) return;
-    if (editing) { editMessage(editId, t); setText(before.current); } else { sendMessage(channel, t, replying ? target : null); setText(""); drafts[channel] = ""; }
+    e?.preventDefault(); const t = text.trim(); if (busy || !t && !(image && !editing)) return;
+    if (editing) { editMessage(editId, t); setText(before.current); } else { sendMessage(channel, t, replying ? target : null, image); setText(""); setImage(""); drafts[channel] = ""; }
     clear(); ref.current?.focus();
   };
   const key = (e) => {
@@ -46,8 +56,16 @@ export default memo(function Composer({ channel, name, direct }) {
           <button type="button" data-chat-action={editing ? "cancel-edit" : "cancel-reply"} aria-label={editing ? "Cancel editing" : "Cancel reply"} title="Cancel" onClick={cancel}><Icon name="close" /></button>
         </div>
       )}
+      {(image || problem || busy) && !editing && (
+        <div className="composer-photo" role="status">
+          {image ? <><img src={image} alt="Photo to send" /><button type="button" className="button secondary" onClick={() => setImage("")}>Remove photo</button></> : <span>{busy ? "Preparing photo…" : problem}</span>}
+        </div>
+      )}
+      <input ref={picker} type="file" accept={IMAGE_ACCEPT} hidden onChange={(e) => { attach(e.target.files[0]); e.target.value = ""; }} />
+      <input type="hidden" name="image" value={editing ? "" : image} />
+      {!editing && <button type="button" className="photo-button" aria-label="Add a photo" title="Add a photo" onClick={() => picker.current.click()}><Icon name="image" /></button>}
       <label className="sr-only" htmlFor="message-body">Message {name}</label>
-      <textarea id="message-body" ref={ref} rows={1} aria-keyshortcuts="Control+Enter Meta+Enter" maxLength={MAX_LENGTH} required value={text} onChange={(e) => set(e.target.value)} onKeyDown={key} placeholder={direct ? `Message ${name}` : "Write a message…"} />
+      <textarea id="message-body" ref={ref} rows={1} aria-keyshortcuts="Control+Enter Meta+Enter" maxLength={MAX_LENGTH} required={!image} value={text} onPaste={(e) => { const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/")); if (file && !editing) { e.preventDefault(); attach(file); } }} onChange={(e) => set(e.target.value)} onKeyDown={key} placeholder={direct ? `Message ${name}` : "Write a message…"} />
       <div className="composer-bottom"><span>Plain text · Ctrl/Cmd + Enter to send</span>
         {voiceSupported && <button type="button" className="voice-button" data-voice-target="#message-body" aria-pressed="false" aria-label="Start voice typing" title="Voice typing"><Icon name="mic" /></button>}
         <button className="send-button" type="submit" aria-label={editing ? "Save message" : "Send message"} title={editing ? "Save changes" : "Send message"}><Icon name={editing ? "check" : "send"} /></button></div>

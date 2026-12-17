@@ -1,3 +1,4 @@
+import { chatImage } from "../chat-image.js";
 /** Converts trusted Firestore timestamps without inventing delivery evidence. @param {unknown} value Timestamp. @returns {number|null} Epoch millis. */
 export function timestamp(value) {
   return value?.toMillis?.() ?? null;
@@ -33,6 +34,7 @@ export function cloudMessage(
     sender: own ? "You" : sender?.name || "Teammate",
     photo: sender?.photo ? `data:image/jpeg;base64,${sender.photo}` : null,
     body: unsent ? "" : String(data.body || ""),
+    ...(!unsent && chatImage(data.image) ? { image: data.image } : {}),
     createdAt: at === null ? null : new Date(at).toISOString(),
     sentAt: at,
     time:

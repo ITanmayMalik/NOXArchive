@@ -1,3 +1,4 @@
+import { chatImage, PHOTO_TEXT } from "../../../../dist/features/chat-image.js";
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { messageReactions } from "../../../../dist/features/chat-interactions.js";
 import { messageReceipt } from "../../../../dist/features/message-data.js";
@@ -134,7 +135,10 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
           </a>
         )}
         <div className={`message-bubble ${unsent ? "message-tombstone" : ""}`} dir="auto" onContextMenu={onContext}>
-          {unsent ? "You unsent this message." : <MessageText text={m.body} query={query} />}
+          {unsent ? "You unsent this message." : <>
+            {chatImage(m.image) && <a className="message-photo" href={m.image} download="nox-photo" onClick={(e) => e.stopPropagation()}><img src={m.image} alt={`Photo from ${m.sender}`} /></a>}
+            {chatImage(m.image) && m.body === PHOTO_TEXT ? null : <MessageText text={m.body} query={query} />}
+          </>}
         </div>
         <div className="message-footnotes">
           {m.starredByYou && !unsent && <span title="Starred message" aria-label="Starred message">★</span>}

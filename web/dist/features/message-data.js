@@ -25,14 +25,14 @@ export function messageReceipt(message,pending=false){
 export function unsendMessage(message,timestamp=new Date().toISOString()){
   if(message.sender!=="You")throw Error("You can only unsend your own messages.");
   const copy={...message,body:"",unsentAt:timestamp};
-  for(const field of ["replyTo","reactions","editedAt","starredByYou","pinnedByYou","forwardedFrom"])delete copy[field];
+  for(const field of ["image","replyTo","reactions","editedAt","starredByYou","pinnedByYou","forwardedFrom"])delete copy[field];
   return copy;
 }
 
 /** Prepares a fresh forwarded record without copying receipts or another person's reactions. @param {object} message Source message. @param {string} channel Destination. @param {string} operation Idempotency key. @param {string} timestamp ISO timestamp. @returns {object} New own message. */
 export function forwardedMessage(message,channel,operation,timestamp=new Date().toISOString()){
   if(message.unsentAt||message.hiddenForYou)throw Error("This message is no longer available to forward.");
-  return {id:crypto.randomUUID(),channel,sender:"You",body:message.body,createdAt:timestamp,time:new Date(timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),clientMutationId:operation,forwardedFrom:{id:message.id,channel:message.channel,sender:message.sender}};
+  return {id:crypto.randomUUID(),channel,sender:"You",body:message.body,...(message.image?{image:message.image}:{}),createdAt:timestamp,time:new Date(timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),clientMutationId:operation,forwardedFrom:{id:message.id,channel:message.channel,sender:message.sender}};
 }
 
 /** Creates an external translation link without making a network request. @param {string} text Plain message. @param {string} source Source language. @param {string} target Target language. @returns {string} Google Translate URL opened only by explicit user action. */
