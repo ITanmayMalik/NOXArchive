@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 
-const KEY = "nox-editor-nav";
-const stored = () => { try { return localStorage.getItem(KEY) === "open"; } catch { return false; } };
-
 /**
  * Editors take the whole window: the sidebar and top bar stay tucked away until asked for.
  * Legacy CSS keys the document chrome off body[data-view="note"]; the shell sets "docs" for the route, so hold "note" while mounted.
  */
 export function useEditorView() {
-  const [navOpen, setNavOpen] = useState(stored);
+  const [navOpen, setNavOpen] = useState(false); // every editor opens with it tucked away
   useEffect(() => {
     const set = () => { if (document.body.dataset.view !== "note") document.body.dataset.view = "note"; };
     const observer = new MutationObserver(set); set(); observer.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
@@ -16,7 +13,6 @@ export function useEditorView() {
   }, []);
   useEffect(() => {
     document.body.classList.toggle("editor-nav-open", navOpen);
-    try { localStorage.setItem(KEY, navOpen ? "open" : "closed"); } catch { /* private mode */ }
     window.dispatchEvent(new Event("resize")); // the sheet measures the space left for its grid
     return () => document.body.classList.remove("editor-nav-open");
   }, [navOpen]);

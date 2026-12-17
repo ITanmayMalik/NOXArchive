@@ -5,6 +5,8 @@ import {projectIcon} from "./project-create-data.js";
 
 export const NAVIGATION_STORAGE_KEY = "bulletin.navigation.v1";
 export const RECENT_SHORTCUT_LIMIT = 20;
+/** The NOX document and sheet icons, the same drawing as ui/src/components/docs/FileIcon.jsx. */
+const fileIcon = (kind) => `<svg class="nox-file-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.75h7.6l5.15 5.15v10.85a2.5 2.5 0 0 1-2.5 2.5H6.5a2.5 2.5 0 0 1-2.5-2.5V5.25a2.5 2.5 0 0 1 2.5-2.5Z" fill="currentColor" fill-opacity=".14"/><path d="M13.9 3v3.6a1.5 1.5 0 0 0 1.5 1.5H19"/>${kind === "sheet" ? '<path d="M7.5 11.5h8.75v2.6H7.5Z" fill="currentColor" stroke="none"/><path d="M7.5 11.5h8.75v6.75H7.5ZM7.5 14.1h8.75M7.5 16.2h8.75M11 11.5v6.75" stroke-width="1.2"/>' : '<path d="M7.75 11.5h8M7.75 14.5h8M7.75 17.5h4.75"/>'}</svg>`;
 const kinds = new Set(["project", "note", "chat"]);
 const defaultNavigation = { collapsed: false, projectsExpanded: true };
 
@@ -27,7 +29,7 @@ export function resolveShortcut(state, reference) {
     const project = state.projects.find((item) => item.id === note.project);
     if (!project && note.project) return null;
     const title = note.sourceName || note.title || String(note.body ?? "").split("\n").find((line) => line.trim()) || `${note.author || "Your"} note`;
-    return { kind, id, title, subtitle: `Note · ${project?.name||"Personal docs"}`, type: "Note", project: project?.name||"Personal docs", projectId: project?.id||"", icon: "note", href: address.href(`/note/${encodeURIComponent(id)}`) };
+    return { kind, id, title, subtitle: `${note.kind === "sheet" ? "Sheet" : "Note"} · ${project?.name||"Personal docs"}`, project: project?.name||"Personal docs", projectId: project?.id||"", icon: "note", fileKind: note.kind === "sheet" ? "sheet" : "doc", type: note.kind === "sheet" ? "Sheet" : "Note", href: address.href(`/note/${encodeURIComponent(id)}`) };
   }
   const direct = state.directs.find((item) => item.id === id);
   if (direct) return { kind, id, title: direct.name, subtitle: "Direct message", type: "Direct message", project: "—", icon: "chats", href: address.href("/chats") };
@@ -164,7 +166,7 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
   function itemRow(reference, starControl = false) {
     const state = getState(), item = resolveShortcut(state, reference); if (!item) return "";
     const starred = shortcutReferences(state).some((record) => record.kind === item.kind && record.id === item.id);
-    return `<div class="workspace-shortcut-item"><a href="${esc(item.href)}" class="workspace-shortcut-open" data-shortcut-kind="${item.kind}" data-shortcut-id="${esc(item.id)}" ${item.kind === "project" ? `data-import-project="${esc(item.id)}"` : ""} title="${esc(item.title)}"><span class="workspace-shortcut-icon">${item.kind === "project" ? projectIcon(state.projects.find(project=>project.id===item.id)) : icon(item.icon)}</span><span class="workspace-shortcut-copy"><strong>${esc(item.title)}</strong><small>${esc(item.subtitle)}</small></span></a>${starControl ? `<button class="workspace-shortcut-star ${starred ? "is-starred" : ""}" data-shortcut-star-kind="${item.kind}" data-shortcut-id="${esc(item.id)}" aria-label="${starred ? "Unstar" : "Star"} ${esc(item.title)}" aria-pressed="${starred}">${starred ? "★" : "☆"}</button>` : ""}</div>`;
+    return `<div class="workspace-shortcut-item"><a href="${esc(item.href)}" class="workspace-shortcut-open" data-shortcut-kind="${item.kind}" data-shortcut-id="${esc(item.id)}" ${item.kind === "project" ? `data-import-project="${esc(item.id)}"` : ""} title="${esc(item.title)}"><span class="workspace-shortcut-icon">${item.kind === "project" ? projectIcon(state.projects.find(project=>project.id===item.id)) : item.fileKind ? fileIcon(item.fileKind) : icon(item.icon)}</span><span class="workspace-shortcut-copy"><strong>${esc(item.title)}</strong><small>${esc(item.subtitle)}</small></span></a>${starControl ? `<button class="workspace-shortcut-star ${starred ? "is-starred" : ""}" data-shortcut-star-kind="${item.kind}" data-shortcut-id="${esc(item.id)}" aria-label="${starred ? "Unstar" : "Star"} ${esc(item.title)}" aria-pressed="${starred}">${starred ? "★" : "☆"}</button>` : ""}</div>`;
   }
 
   /** Updates each native popover while retaining its top-layer element identity. @param {string} collection starred or recent. */

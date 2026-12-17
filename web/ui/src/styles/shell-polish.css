@@ -187,5 +187,7 @@ body[data-view="note"] .nox-upsell { display: none; }
 /* Light theme: round icon buttons are white on a near-white page, so they get an outline like the other quiet buttons. */
 :root:not([data-theme="dark"]) body :is(.icon-button, .thread-header .item-star, .voice-button):not(.business-seat-stepper .icon-button, [data-auth-screen] .icon-button) { border: 1px solid var(--border-strong); }
 :root body .thread-header .item-star { border-radius: 999px; }
-/* The three dots are drawn as dots of the line width, too faint at the normal weight. */
-:root body .thread-details > svg { stroke-width: 3 !important; color: var(--ink); }
+.nox-file-icon { color: var(--accent); flex: none; }
+:root body .doc-file-mark .nox-file-icon { width: 24px; height: 28px; }
+.doc-empty-hint .nox-file-icon { width: 40px; height: 40px; }
+.button.primary .nox-file-icon { color: inherit; width: 18px; height: 18px; }

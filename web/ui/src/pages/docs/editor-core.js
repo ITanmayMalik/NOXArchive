@@ -202,6 +202,32 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     changed();
   }
 
+  /** Takes bold, colour, font and the like off the selected text only; links and paragraph styles stay. */
+  function unformat() {
+    typing.clear();
+    const selected = selectionRange();
+    if (selected.collapsed) return emitState();
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT), texts = [];
+    for (let node; (node = walker.nextNode());) if (selected.intersectsNode(node)) texts.push(node);
+    const { startContainer, startOffset, endContainer, endOffset } = selected, picked = [];
+    for (let node of texts) {
+      const from = node === startContainer ? startOffset : 0, to = node === endContainer ? endOffset : node.length;
+      if (from >= to) continue;
+      if (to < node.length) node.splitText(to);
+      if (from) node = node.splitText(from);
+      picked.push(node);
+      while (node.parentElement !== editor && node.parentElement.matches("strong,b,em,i,u,s,span,font")) {
+        const parent = node.parentElement, rest = parent.cloneNode(false);
+        while (node.nextSibling) rest.append(node.nextSibling);
+        parent.after(node);
+        if (rest.textContent) node.after(rest);
+        if (!parent.textContent) parent.remove();
+      }
+    }
+    if (!picked.length) return;
+    const next = document.createRange(); next.setStart(picked[0], 0); next.setEnd(picked.at(-1), picked.at(-1).length); selectRange(next); changed();
+  }
+
   function insertLink(url, text) {
     const href = documentLink(url);
     if (!href || !text) return false;
@@ -223,7 +249,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     else if (action === "block" && ["p", "h1", "h2", "h3", "blockquote"].includes(value)) paragraph(value);
     else if (action === "font" && DOC_FONT_IDS.includes(value)) inline("font", "span", `doc-font-${value}`);
     else if (action === "size" && SIZES.includes(value)) inline("size", "span", `doc-size-${value}`);
-    else if (action === "clear") { editor.innerHTML = plainDocumentHtml(editor.innerText); typing.clear(); range = null; changed(); }
+    else if (action === "clear") unformat();
     else if (action === "select-all") { const all = document.createRange(); all.selectNodeContents(editor); selectRange(all); }
     else if (action === "save") saveNow(true);
   }
