@@ -55,3 +55,18 @@
 .gh-graph { max-width: none; }
 .gh-more { display: flex; margin: 12px auto 0; } .gh-more span { opacity: .75; margin-left: 6px; }
 .gh-initials { font-size: 8.5px; letter-spacing: -.2px; }
+/* Commit hover summary and full commit view. */
+.gh-hover-card { position: fixed; z-index: 1000; display: grid; gap: 3px; width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 10px 30px rgb(0 0 0 / .18); font-size: var(--fs-xs); pointer-events: none; animation: nox-rise .18s ease both; }
+.gh-hover-card em { color: var(--muted); font-style: normal; }
+.gh-add { color: #1c7c45; }
+.gh-del { color: #b3372f; }
+:root[data-theme="dark"] .gh-add { color: #6fd39a; }
+:root[data-theme="dark"] .gh-del { color: #ff9a90; }
+.gh-commit-detail p { margin: 6px 0; }
+.gh-commit-detail h4 { margin: 12px 0 6px; font-size: var(--fs-s); }
+.gh-sha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gh-sha code { overflow-wrap: anywhere; }
+.gh-files { display: grid; gap: 6px; max-height: 360px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.gh-files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); }
+.gh-files li code { overflow-wrap: anywhere; }
+.gh-files small { grid-column: 1 / -1; color: var(--muted); }
