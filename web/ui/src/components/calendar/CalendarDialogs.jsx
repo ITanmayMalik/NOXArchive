@@ -44,14 +44,14 @@ export default function CalendarDialogs({ kind, projects, projectId, onClose, on
   };
 
   return (
-    <Modal title={kind === "sync" ? "Sync to your calendar" : "Import calendar"} onClose={onClose}>
+    <Modal title={kind === "sync" ? "Add to your calendar" : "Import calendar"} onClose={onClose}>
       <section className="cal-dialog">
         {picker}
         {kind === "sync" ? <>
           <p>Which calendar do you use?</p>
           <div className="cal-apps">{APPS.map((app) => <button key={app[0]} type="button" className="button secondary" onClick={() => send(app)}>{app[0]}</button>)}</div>
           {step ? <p role="status" className="cal-step">{step}</p> : null}
-          <p className="muted">This adds your dated work and sprints as they are now. Sync again after changes.</p>
+          <p className="muted">This adds your dated work and sprints once, as they are now. Later changes are not sent to your calendar.</p>
         </> : <>
           <label className="cal-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void read(e.dataTransfer.files[0]); }}>
             <strong>{review ? review.file : "Choose a calendar file"}</strong><span>or drop an .ics file here</span>
