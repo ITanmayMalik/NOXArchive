@@ -56,6 +56,22 @@ export function sanitizeDocumentHtml(value, owner = document) {
   /** Rebuilds one text or allowed formatting node. @param {Node} node Source node. @param {Node} target Safe parent. */
   function append(node, target) {
     if (node.nodeType === 3) { target.append(owner.createTextNode(node.textContent)); return; }
+    // A picture is kept only when its bytes are in the document itself; nothing is ever loaded from elsewhere.
+    if (node.nodeType === 1 && node.tagName === "IMG") {
+      const src = node.getAttribute("src") || "";
+      if (src.length <= 400_000 && /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(src)) {
+        const image = owner.createElement("img"); image.setAttribute("src", src); image.setAttribute("alt", (node.getAttribute("alt") || "").slice(0, 200)); target.append(image);
+      }
+      return;
+    }
+    // A picture is kept only when its bytes are in the document itself; nothing is ever loaded from elsewhere.
+    if (node.nodeType === 1 && node.tagName === "IMG") {
+      const src = node.getAttribute("src") || "";
+      if (src.length <= 400_000 && /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(src)) {
+        const image = owner.createElement("img"); image.setAttribute("src", src); image.setAttribute("alt", (node.getAttribute("alt") || "").slice(0, 200)); target.append(image);
+      }
+      return;
+    }
     if (node.nodeType !== 1 || discard.has(node.tagName)) return;
     const tag = node.tagName === "DIV" ? "P" : node.tagName;
     if (!tags.has(tag)) { for (const child of node.childNodes) append(child, target); return; }

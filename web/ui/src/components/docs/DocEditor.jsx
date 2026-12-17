@@ -5,6 +5,7 @@ import { createEditorCore } from "../../pages/docs/editor-core.js";
 import Select from "../Select.jsx";
 import SizeStepper from "../SizeStepper.jsx";
 import Pages from "./Pages.jsx";
+import { IMAGE_ACCEPT } from "../../pages/docs/image-compress.js";
 import { pageSetup } from "../../pages/docs/pagination.js";
 import CodeBlocks, { useZoom, ZOOMS, PAGE } from "./CodeBlocks.jsx";
 import { sanitizeDocumentHtml, plainDocumentHtml, squeezeBlankLines } from "../../../../dist/features/documents-sanitize.js";
@@ -76,7 +77,7 @@ function RichView({ note, onBack }) {
   const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
-  const areaRef = useRef(null);
+  const areaRef = useRef(null), imageInput = useRef(null);
   // Phones keep one continuous column; a Letter page would be too small to read there.
   const paged = !compact, [layout, setLayout] = useState(""), scale = useZoom(zoom, areaRef, paged);
   const setup = useWorkspace((s) => s.notes.find((n) => n.id === note.id)?.pageSetup), [draft, setDraft] = useState(() => pageSetup());
@@ -154,6 +155,7 @@ function RichView({ note, onBack }) {
     else if (a === "download") exportText(title, ed.innerText);
     else if (a === "print") window.print();
     else if (a === "layout") editLayout();
+    else if (a === "image") imageInput.current.click();
     else if (a === "word-count") setUtil({ type: "words" });
     else if (a === "shortcuts") setUtil({ type: "shortcuts" });
     else if (a === "about") setUtil({ type: "about" });
@@ -171,7 +173,7 @@ function RichView({ note, onBack }) {
     <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" icon="align-left" /><Tool run={run} action="align-center" label="Align center" icon="align-center" /><Tool run={run} action="align-right" label="Align right" icon="align-right" /><Tool run={run} action="align-justify" label="Justify">≡</Tool></Group>
     <Group name="Line spacing" kind="doc-secondary-format"><Select label="Line spacing" value={st.line || ""} onChange={(v) => run("line", v)} options={[{ value: "", label: "Spacing" }, { value: "100", label: "Single" }, { value: "115", label: "1.15" }, { value: "150", label: "1.5" }, { value: "200", label: "Double" }]} /></Group>
     <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" icon="bullets" /><Tool run={run} action="numbers" label="Numbered list" icon="numbers" /><Tool run={run} action="outdent" label="Decrease indent">⇤</Tool><Tool run={run} action="indent" label="Increase indent">⇥</Tool></Group>
-    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /></Group>
+    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /><Tool run={run} action="image" label="Insert image"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 3h12v10H2zM4.5 11l3-3 2 2 1.5-1.5 2 2.5M10.5 6h.01" strokeLinecap="round" /></svg></Tool></Group>
     <Group name="Clear" kind="doc-secondary-format"><Tool run={run} action="clear" label="Clear formatting"><s>T</s><sub>×</sub></Tool></Group></>;
   const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
 
@@ -185,7 +187,7 @@ function RichView({ note, onBack }) {
             <button type="button" className="danger" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "delete", id: note.id }); }}>Delete document…</button></>} />
           <Menu run={run} label="Edit" actions={[["undo", "Undo"], ["redo", "Redo"], ["select-all", "Select all"], ["shortcuts", "Keyboard shortcuts"]]} />
           <Menu run={run} label="View" actions={[["outline", "Show / hide document outline"], ["zoom-reset", "Reset zoom"], ["word-count", "Word count"]]} extra={<div className="doc-menu-setting">Zoom<Select id="doc-zoom" label="Zoom level" value={zoom} onChange={setZoom} options={ZOOMS} /></div>} />
-          <Menu run={run} label="Insert" actions={[["link", "Link"], ["bullets", "Bulleted list"], ["numbers", "Numbered list"], ["code", "Code block"], ["layout", "Header, footer & page numbers…"]]} />
+          <Menu run={run} label="Insert" actions={[["link", "Link"], ["bullets", "Bulleted list"], ["numbers", "Numbered list"], ["image", "Image…"], ["code", "Code block"], ["layout", "Header, footer & page numbers…"]]} />
           <Menu run={run} label="Format" actions={[["bold", "Bold"], ["italic", "Italic"], ["underline", "Underline"], ["strike", "Strikethrough"], ["align-justify", "Justify"], ["indent", "Increase indent"], ["outdent", "Decrease indent"], ["clear", "Clear formatting"]]} />
         </div></div>
         <div className="doc-header-actions"><span id="doc-save-status" data-account-sync-label role="status" aria-live="polite">{saveText}</span>
@@ -206,6 +208,7 @@ function RichView({ note, onBack }) {
         {!compact && secondary}
         <details className="doc-compact-more"><summary aria-label="More formatting" title="More formatting">···</summary><div className="doc-more-panel">{compact && secondary}</div></details>
       </div>
+      <input ref={imageInput} type="file" accept={IMAGE_ACCEPT} multiple hidden aria-label="Choose images" onChange={(e) => { const files = [...e.target.files]; e.target.value = ""; void core.current.addImages(files); }} />
       {message && <div className="doc-recovery-notice" role="status">{message}</div>}
       <div className="doc-workspace" id="doc-workspace">
         <aside className={`doc-outline${outline ? "" : " doc-outline-hidden"}`} aria-label="Document outline"><div className="doc-outline-title">Document outline</div><div id="doc-outline-items">

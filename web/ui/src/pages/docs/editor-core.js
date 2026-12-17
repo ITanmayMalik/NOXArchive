@@ -1,5 +1,6 @@
 // Framework-free contenteditable behaviour for documents, ported from dist/features/documents.js.
 // React owns the chrome (toolbar, dialogs); this owns Range edits, history and debounced saving.
+import { compressImage } from "./image-compress.js";
 import { sanitizeDocumentHtml, plainDocumentHtml, documentLink, DOCUMENT_HTML_LIMIT, DOCUMENT_TEXT_LIMIT } from "../../../../dist/features/documents-sanitize.js";
 import { DOC_FONT_IDS } from "../../../../dist/features/document-fonts.js";
 
@@ -60,7 +61,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     const words = text ? text.split(/\s+/u).length : 0;
     onState({
       pressed, block, color: coloured("color"), highlight: coloured("backgroundColor"), line: /doc-line-(\d+)/.exec(parent.closest(BLOCKS)?.className || "")?.[1] || "", font: typing.get("doc-font-")?.className.slice(9) || font || "sans", size: typing.get("doc-size-")?.className.slice(9) || size || ({ h1: "24", h2: "18", h3: "14" }[block]) || "12",
-      canUndo: index > 0, canRedo: index < history.length - 1, words, chars: Array.from(text).length, empty: !text,
+      canUndo: index > 0, canRedo: index < history.length - 1, words, chars: Array.from(text).length, empty: !text && !editor.querySelector("img"),
       headings: [...editor.querySelectorAll("h1,h2,h3")].map((h) => ({ tag: h.tagName.toLowerCase(), text: h.textContent || "Untitled heading" })),
     });
     onChange();
@@ -296,6 +297,16 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     reselect(picked);
   }
 
+  /** Shrinks pictures on this device, then puts each one where the caret is. */
+  async function addImages(files) {
+    for (const file of files) {
+      try {
+        onStatus("Compressing the image…");
+        const image = document.createElement("img"); image.src = await compressImage(file); image.alt = file.name?.slice(0, 200) || "Image";
+        insert(image); onStatus("");
+      } catch (error) { onStatus(error.message); }
+    }
+  }
   function insertLink(url, text) {
     const href = documentLink(url);
     if (!href || !text) return false;
@@ -335,12 +346,14 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
   const inCode = () => { const pre = parentOf(selectionRange())?.closest("pre"); return pre && editor.contains(pre) ? pre : null; };
   const onPaste = (e) => {
     e.preventDefault();
+    const pictures = [...(e.clipboardData.files || [])].filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
+    if (pictures.length && !inCode()) { void addImages(pictures); return; }
     const plain = e.clipboardData.getData("text/plain").replace(/\r/g, "");
     if (plain.length > DOCUMENT_TEXT_LIMIT - editor.innerText.length + selectionRange().toString().length) { onStatus("That paste exceeds the 8 MB text limit. Nothing was inserted."); return; }
     if (inCode()) return insert(document.createTextNode(plain));
     try { insert(document.createRange().createContextualFragment(sanitizeDocumentHtml(e.clipboardData.getData("text/html") || plainDocumentHtml(plain)))); } catch (error) { onStatus(error.message); }
   };
-  const onDrop = (e) => { e.preventDefault(); const t = e.dataTransfer.getData("text/plain"); if (t && t.length <= DOCUMENT_TEXT_LIMIT - editor.innerText.length) insert(document.createTextNode(t)); };
+  const onDrop = (e) => { e.preventDefault(); const files = [...(e.dataTransfer.files || [])]; if (files.length) { void addImages(files); return; } const t = e.dataTransfer.getData("text/plain"); if (t && t.length <= DOCUMENT_TEXT_LIMIT - editor.innerText.length) insert(document.createTextNode(t)); };
   const onKey = (e) => {
     const pre = e.key === "Enter" && !e.ctrlKey && !e.metaKey ? inCode() : null;
     if (pre) {
@@ -371,7 +384,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
   emitState();
 
   return {
-    command, paragraph, changed, insertLink, saveNow,
+    command, paragraph, changed, insertLink, saveNow, addImages,
     /** Swaps in other sanitized markup as one undoable edit, and saves it. */
     replace(html) { saveNow(); editor.innerHTML = sanitizeDocumentHtml(html); range = null; typing.clear(); changed(); return saveNow(); }, selectionRange, selectRange, emitState,
     destroy() {

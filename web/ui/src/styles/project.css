@@ -26,3 +26,5 @@
 .project-settings-tabs [role="tab"]:focus-visible, .project-workspace-tabs a:focus-visible, .gh-tabs button:focus-visible, .gh-subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The production CSS minifier merges two legacy rules and raises the specificity of the older one (assignee column 164px instead of 72px). Restate the intended legacy value with enough specificity. */
 body[data-view="project"] .jira-table-wrap .jira-issue-table th:nth-last-child(2) { width: 72px; }
+/* Room for a field's focus ring, which the scrolling area would otherwise cut off. */
+#modal.project-fixed-dialog .project-settings-scroll { padding: 4px 8px 6px 6px; margin-inline: -6px -8px; }
