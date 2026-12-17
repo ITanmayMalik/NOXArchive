@@ -18,6 +18,7 @@ import { newSheetNote } from "../sheets/create.js";
 import { Breadcrumbs, NoteDialog } from "../../components/docs/NoteDialog.jsx";
 
 const VIEWS = [["all", "All files"], ["recent", "Recent"], ["shared", "Shared with you"]];
+const PAGE_SIZE = 10;
 const stored = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
 const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private browsing */ } };
 
@@ -28,7 +29,9 @@ export default function DocsLibrary({ open, project: only = null }) {
   const [query, setQuery] = useState(""), [dialog, setDialog] = useState(null), [folderDialog, setFolderDialog] = useState(null), [drop, setDrop] = useState([]);
   const [view, setView] = useState("all"), [picked, setScope] = useState("all"), scope = only ? only.id : picked;
   const [sort, setSort] = useState(() => stored("nox-docs-sort", "opened")), [layout, setLayout] = useState(() => stored("nox-docs-layout", "grid"));
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const here = params.get("folder") || "", home = only ? only.id : params.get("in") || "";
+  useEffect(() => { setLimit(PAGE_SIZE); }, [only?.id, view, scope, sort, here, home, query]);
   // Watches the address, so the header button also works when this page is already open.
   useEffect(() => { if (params.get("import")) { setDialog({ type: "import" }); const n = new URLSearchParams(params); n.delete("import"); setParams(n, { replace: true }); } }, [params, setParams]);
   const all = useMemo(() => listDocuments(state, query), [state, query]);
@@ -50,7 +53,9 @@ export default function DocsLibrary({ open, project: only = null }) {
     const parent = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "";
     return here ? f.project === home && parent === here : !parent && scoped(f.project);
   }) : [];
-  const groups = sort === "project" && view !== "recent" ? [...new Set(docs.map((n) => n.projectName))].map((name) => [name, docs.filter((n) => n.projectName === name)]) : [["Files", docs]];
+  const visible = docs.slice(0, limit);
+  const remaining = Math.max(0, docs.length - visible.length);
+  const groups = sort === "project" && view !== "recent" ? [...new Set(visible.map((n) => n.projectName))].map((name) => [name, visible.filter((n) => n.projectName === name)]) : [["Files", visible]];
 
   const goFolder = (project, path) => setParams(path ? { folder: path, ...(project && !only ? { in: project } : {}) } : {});
   const place = () => (here ? { project: home, folder: here } : { project: scope === "all" || scope === "personal" ? "" : scope });
@@ -121,6 +126,7 @@ export default function DocsLibrary({ open, project: only = null }) {
         </div>)}
       </div></section>}
       {docs.length > 0 && groups.map(([name, list]) => <section key={name} aria-label={name}><h2 className="drive-heading">{name}</h2><div className={`drive-files is-${layout}`}>{list.map(file)}</div></section>)}
+      {remaining > 0 && <div className="drive-more"><button type="button" className="button secondary" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Load more</button><span className="drive-more-count">Showing {visible.length} of {docs.length}</span></div>}
       {nothing && <div className="empty-state"><h2>{query ? "Nothing found" : view === "shared" ? "Nothing shared with you yet" : view === "recent" ? "Nothing opened yet" : here ? "This folder is empty" : "No documents yet"}</h2>
         <p>{here ? "Create a document here, or drag one onto the folder." : view === "all" && !query ? "Create a document or a folder to get started." : "Files appear here as you use them."}</p></div>}
       {dialog?.type === "import" && <ImportDialog plan={plan} initialFiles={drop} onClose={() => setDialog(null)} onOpen={(id) => { setDialog(null); open(id, state.notes.find((n) => n.id === id)?.kind); }} />}
