@@ -4,7 +4,6 @@ import { bindCommandPalette } from "../../../../dist/features/command-palette.js
 import { createDriveSettings } from "../../../../dist/features/drive-settings.js";
 import { openAccountSettings } from "../../../../dist/features/account-settings.js";
 import { bindNotificationCenter } from "../../../../dist/features/notification-center.js";
-import { enterDemo, exitDemo } from "../../../../dist/features/demo-mode.js";
 import { demoActive } from "../../../../dist/features/cloud/account-session.js";
 import { createAccountConnection } from "../../../../dist/features/cloud/account-connection.js";
 import { accountWorkspaceHost } from "../../../../dist/features/cloud/workspace-host.js";
@@ -33,9 +32,7 @@ export default function ShellActions() {
     const drive = createDriveSettings({ getState: getWorkspace, onImport: () => goto("docs?import=1"), onReopen: () => settings("connections"), onNotice: toast });
     const settings = (tab) => openAccountSettings({ state: getWorkspace(), openDialog, save: () => { touch(); return true; }, onChange: () => { touch(); const t = getWorkspace().theme; if (t === "dark" || t === "light") useTheme.getState().setTheme(t, lastOrigin || undefined); }, connectionsHtml: () => drive.markup(), onConnectionsOpen: () => drive.prepare() }, tab);
     palette.current = bindCommandPalette({ getState: getWorkspace, openDialog, onCommand: (command) => {
-      if (command === "demo") { if (!demoActive() || confirm("Reset the demo workspace to its starting data?")) enterDemo(); }
-      else if (command === "demo-exit") { if (demoActive() && confirm("Exit the demo and restore your own workspace?")) exitDemo(); else if (!demoActive()) toast("Demo mode is not on."); }
-      else if (command === "settings") settings();
+      if (command === "settings") settings();
       else if (command === "docs") goto("docs");
       else if (command === "theme") useTheme.getState().toggle();
       else if (command === "import-files") goto("docs?import=1");
@@ -99,6 +96,6 @@ export default function ShellActions() {
   if (!task) return null;
   const workspace = getWorkspace(), currentId = here.current.match(/^\/project\/([^/]+)/)?.[1];
   const project = workspace.projects.find((p) => p.id === currentId) || workspace.projects[0];
-  return <TaskDialog workspace={workspace} project={project} status="Not started" canDelete={false} onClose={() => setTask(false)}
+  return <TaskDialog workspace={workspace} project={project} status="Not started" canDelete={false} pickProject={!currentId} onClose={() => setTask(false)}
     onSave={(pid, values) => { const r = saveTask(pid, values); if (!r.ok) return r.message; setTask(false); toast("Work item created."); return ""; }} />;
 }

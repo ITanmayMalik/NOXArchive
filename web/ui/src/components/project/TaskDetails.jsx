@@ -3,11 +3,12 @@ import { PRIORITIES, RULE_ACTIONS, SCREENSHOT_LIMIT, activityFor, assigneesOf, c
 import { projectAssignees } from "../../../../dist/store.js";
 import { compressImage, IMAGE_ACCEPT } from "../../pages/docs/image-compress.js";
 import { addTime, commentOn, me, saveTemplate, watch } from "../../pages/project/actions.js";
+import { PriorityIcon } from "./priority.jsx";
 import "./task-details.css";
 
 const when = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** Priority, labels, extra assignees and screenshots: saved with the rest of the form. */
+/** Labels, extra assignees and screenshots: saved with the rest of the form. */
 export function DetailFields({ workspace, projectId, value, onChange }) {
   const [error, setError] = useState("");
   const set = (patch) => onChange({ ...value, ...patch });
@@ -22,10 +23,7 @@ export function DetailFields({ workspace, projectId, value, onChange }) {
   }
   return (
     <>
-      <div className="form-two">
-        <label>Priority<select name="priority" value={value.priority} onChange={(e) => set({ priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
-        <label>Labels<input name="labels" value={value.labels} onChange={(e) => set({ labels: e.target.value })} placeholder="design, bug fix" /></label>
-      </div>
+      <label>Labels <span className="muted">(tags for searching and filtering)</span><input name="labels" value={value.labels} onChange={(e) => set({ labels: e.target.value })} placeholder="design, bug fix" /></label>
       {others.length ? <fieldset className="td-people"><legend>Also assigned <span className="muted">(optional)</span></legend>
         {others.map((n) => <label key={n}><input type="checkbox" checked={value.coassignees.includes(n)} onChange={(e) => set({ coassignees: e.target.checked ? [...value.coassignees, n] : value.coassignees.filter((x) => x !== n) })} />{n}</label>)}
       </fieldset> : null}
@@ -87,11 +85,10 @@ export function RulesForm({ workspace, project, statuses, onSave }) {
 
 /** Priority, labels and counts shown on a board card. */
 export function CardDetails({ task }) {
-  const priority = task.priority && task.priority !== "Normal" ? task.priority : "", comments = task.issueComments?.length || 0, minutes = loggedMinutes(task);
-  if (!priority && !task.labels?.length && !comments && !minutes) return null;
+  const comments = task.issueComments?.length || 0, minutes = loggedMinutes(task);
   return (
     <span className="td-card">
-      {priority ? <span className="td-priority" data-priority={priority}>{priority}</span> : null}
+      <PriorityIcon priority={task.priority} />
       {(task.labels || []).map((l) => <span key={l} className="td-label">{l}</span>)}
       {comments ? <span className="td-count">{comments} {comments === 1 ? "comment" : "comments"}</span> : null}
       {minutes ? <span className="td-count">{formatMinutes(minutes)}</span> : null}

@@ -1,5 +1,5 @@
 // Generated from dist/index.html: identical markup and class names so the legacy CSS applies unchanged.
-import { MainNav, MobileNav, Icon, DemoBanner } from "./ShellParts.jsx";
+import { MainNav, MobileNav, Icon } from "./ShellParts.jsx";
 import { useSyncExternalStore } from "react";
 import { demoActive, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
 import { currentPlan } from "../../../../dist/features/plans.js";
@@ -12,7 +12,7 @@ function MyFace() {
   return photo ? <img src={photo} alt="" /> : name.split(" ").filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase().padEnd(2, name[1]?.toUpperCase() || "");
 }
 /** The line under the profile name: the signed-in account's own plan. */
-const profileLine = () => (signedInAccount() ? `${currentPlan().name} plan` : demoActive() ? "Demo workspace" : "Saved on this device");
+const profileLine = () => (signedInAccount() ? `${currentPlan().name} plan` : "Saved on this device");
 export default function LegacyShell({ children, crumb, theme, toggleTheme, active }) {
   const demo = demoActive();
   const planLine = useSyncExternalStore(subscribe, profileLine);
@@ -41,7 +41,6 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
     <div className="panel-resizer workspace-resizer" data-resize-panel="workspace" role="separator" tabIndex="0" aria-label="Resize workspace sidebar" aria-orientation="vertical" aria-controls="workspace-sidebar" aria-valuemin="200" aria-valuemax="320" aria-valuenow="232" title="Drag to resize · Arrow keys to adjust · Double-click to reset"></div>
     <span className="sr-only" id="panel-resize-status" role="status" aria-live="polite"></span>
     <div className="workspace-shell">
-      {demo && <DemoBanner />}
       <header className="topbar">
         <div className="breadcrumb">
           <a id="breadcrumb" href={crumb.href}>{crumb.parent}</a><span>/</span

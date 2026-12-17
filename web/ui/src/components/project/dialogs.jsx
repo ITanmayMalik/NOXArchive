@@ -9,6 +9,10 @@ import { projectStatuses, statusOf, findStatus, carryStatus, CATEGORIES, STATUS_
 import { FIELD_TYPES, FIELD_LIMIT, projectFields } from "../../../../dist/features/custom-fields.js";
 import { blockers, blocking } from "../../../../dist/features/task-dependencies.js";
 import { DetailFields, TaskExtras, RulesForm } from "./TaskDetails.jsx";
+import { PriorityPicker } from "./priority.jsx";
+import { newEpic } from "../../pages/project/actions.js";
+import { PRIORITIES } from "../../../../dist/features/task-details.js";
+import { getWorkspace } from "../../core/workspace.js";
 
 const Actions = ({ onCancel, cancel = "Cancel", submit, extra }) => <div className="modal-actions">{extra}<button type="button" className="button secondary" onClick={onCancel}>{cancel}</button>{submit && <button className="button primary">{submit}</button>}</div>;
 const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -39,14 +43,15 @@ function LinkPicker({ label, chosen, candidates, project, onChange }) {
   );
 }
 
-export function TaskDialog({ workspace, project: initialProject, task, status = "Not started", parent = null, sprintId = "", canDelete, onClose, onSave, onDelete }) {
+export function TaskDialog({ workspace, project: initialProject, task, status = "Not started", parent = null, sprintId = "", canDelete, pickProject = false, onClose, onSave, onDelete }) {
   const [projectId, setProjectId] = useState(parent?.project || task?.project || initialProject.id);
   const project = workspace.projects.find((p) => p.id === projectId) || initialProject;
-  const [form, setForm] = useState({ title: task?.title || "", description: task?.description || "", status: task ? statusOf(workspace.projects.find((p) => p.id === task.project), task).id : status, points: task?.points ?? 3, start: task?.start || "", type: task?.type || "Story", epic: task?.epic || "", due: task?.due || "", assignee: task?.assignee || "Unassigned" });
+  const [form, setForm] = useState({ title: task?.title || "", description: task?.description || "", status: task ? statusOf(workspace.projects.find((p) => p.id === task.project), task).id : status, points: task?.points ?? 0, start: task?.start || "", type: task?.type || "Story", epic: task?.epic || "", due: task?.due || "", assignee: task?.assignee || "Unassigned" });
   const [error, setError] = useState("");
   const [links, setLinks] = useState(() => ({ blockedBy: task ? blockers(workspace, task).map((t) => t.id) : [], blocks: task ? blocking(workspace, task).map((t) => t.id) : [] }));
   const [custom, setCustom] = useState(() => ({ ...task?.fields }));
   const [detail, setDetail] = useState(() => ({ priority: task?.priority || "Normal", labels: (task?.labels || []).join(", "), coassignees: task?.coassignees || [], screenshots: task?.screenshots || [] }));
+  const [added, setAdded] = useState([]), [epicName, setEpicName] = useState(null);
   const live = task && workspace.tasks.find((t) => t.id === task.id);
   const useTemplate = (id) => {
     const t = (project.taskTemplates || []).find((x) => x.id === id);
@@ -61,24 +66,42 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   if (task && isClosedSprintTask(workspace, task)) return <Modal title="Completed sprint work" onClose={onClose}><h3>{task.title}</h3><p>This work item belongs to a completed sprint and is read-only to preserve its history.</p><p>{task.key} · {statusOf(workspace.projects.find((p) => p.id === task.project), task).name} · {task.points} story points · {task.assignee || "Unassigned"}</p></Modal>;
   const isTask = !!(parent || task?.parent);
+  const epics = [...(owner?.epics || []), ...added.filter((e) => !(owner?.epics || []).some((x) => x.id === e.id))];
+  // Makes the epic straight away and picks it, without leaving this popup.
+  const addEpic = () => {
+    const name = epicName.trim(); if (!name) return;
+    const result = newEpic(projectId, { name });
+    if (!result.ok) return setError(result.message);
+    const made = getWorkspace().projects.find((p) => p.id === projectId)?.epics?.find((e) => e.name === name);
+    if (made) { setAdded((list) => [...list, made]); setForm((f) => ({ ...f, epic: made.id })); }
+    setEpicName(null); setError("");
+  };
   return (
     <Modal title={task ? (isTask ? "Task details" : "Work item details") : parent ? "Add task" : "Create work item"} onClose={onClose}>
-      <form id="task-form" onSubmit={(e) => { e.preventDefault(); const m = onSave(projectId, { ...form, ...detail, status: findStatus(owner, form.status).id, fields: custom, blockedBy: kept(links.blockedBy), blocks: kept(links.blocks), id: task?.id, parent: parent?.id || task?.parent || "", sprintId }); if (m) setError(m); }}>
-        {!task && project.taskTemplates?.length ? <label>Start from a template<select defaultValue="" onChange={(e) => useTemplate(e.target.value)}><option value="">Blank</option>{project.taskTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label> : null}
-        <label>{isTask ? "Task name" : "Work item name"}<input name="title" required maxLength={120} value={form.title} onChange={set("title")} placeholder="What needs to happen?" /></label>
-        <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={2000} rows={3} value={form.description} onChange={set("description")} /></label>
-        <label>Project<select name="project" value={projectId} onChange={(e) => { const next = workspace.projects.find((p) => p.id === e.target.value); setForm((f) => ({ ...f, status: carryStatus(owner, next, f.status) })); setProjectId(e.target.value); }}>{workspace.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <div className="form-two"><label>Status<select name="status" value={findStatus(owner, form.status).id} onChange={set("status")}>{projectStatuses(owner).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Story points<input type="number" name="points" min="0" max="999" step="1" required value={form.points} onChange={set("points")} /></label></div>
+      <form id="task-form" onSubmit={(e) => { e.preventDefault(); const m = onSave(projectId, { ...form, ...detail, points: Number(form.points) || 0, status: findStatus(owner, form.status).id, fields: custom, blockedBy: kept(links.blockedBy), blocks: kept(links.blocks), id: task?.id, parent: parent?.id || task?.parent || "", sprintId }); if (m) setError(m); }}>
+        <label>{isTask ? "Task name" : "Work item name"}<input name="title" required autoFocus maxLength={120} value={form.title} onChange={set("title")} placeholder="What needs to happen?" /></label>
+        <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={2000} rows={2} value={form.description} onChange={set("description")} /></label>
+        {!task && pickProject ? <label>Project<select name="project" value={projectId} onChange={(e) => { const next = workspace.projects.find((p) => p.id === e.target.value); setForm((f) => ({ ...f, epic: "", status: carryStatus(owner, next, f.status) })); setAdded([]); setProjectId(e.target.value); }}>{workspace.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label> : null}
+        {task ? <label>Status<select name="status" value={findStatus(owner, form.status).id} onChange={set("status")}>{projectStatuses(owner).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label> : null}
         {parent ? <p className="task-parent-note">Task under <strong>{parent.key || ""} {parent.title}</strong></p> : task?.parent ? null : <div className="form-two" id="task-classification">
           <label>Type<select name="type" value={form.type} onChange={set("type")}>{projectWorkTypes(project, task?.type || "").map((n) => <option key={n}>{n}</option>)}</select></label>
-          <label>Epic<select name="epic" value={form.epic} onChange={set("epic")}><option value="">No epic</option>{(project.epics || []).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label></div>}
-        <div className="form-two"><label>Start date <span className="muted">(optional)</span><input name="start" type="date" value={form.start} max={form.due || undefined} onChange={set("start")} /></label>
-        <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} min={form.start || undefined} onChange={set("due")} /></label></div>
-        <label>Assignee<select name="assignee" value={normalizeAssignee(workspace, projectId, form.assignee)} onChange={set("assignee")}>{projectAssignees(workspace, projectId).map((n) => <option key={n}>{n}</option>)}</select></label>
-        <DetailFields workspace={workspace} projectId={projectId} value={{ ...detail, assignee: form.assignee }} onChange={({ assignee, ...next }) => setDetail(next)} />
-        {fields.map((field) => <FieldInput key={field.id} field={field} value={custom[field.id]} onChange={(value) => setCustom((c) => ({ ...c, [field.id]: value }))} />)}
-        <LinkPicker project={owner} label="Blocked by" chosen={kept(links.blockedBy)} candidates={candidates.filter((t) => !links.blocks.includes(t.id))} onChange={(blockedBy) => setLinks((l) => ({ ...l, blockedBy }))} />
-        <LinkPicker project={owner} label="Blocks" chosen={kept(links.blocks)} candidates={candidates.filter((t) => !links.blockedBy.includes(t.id))} onChange={(blocks) => setLinks((l) => ({ ...l, blocks }))} />
+          <label>Epic<select name="epic" value={form.epic} onChange={(e) => (e.target.value === "+" ? setEpicName("") : set("epic")(e))}><option value="">No epic</option>{epics.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="+">+ New epic…</option></select></label></div>}
+        {epicName !== null ? <div className="epic-new">
+          <input aria-label="New epic name" autoFocus maxLength={60} placeholder="Epic name" value={epicName} onChange={(e) => setEpicName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addEpic(); } }} />
+          <button type="button" className="button primary" disabled={!epicName.trim()} onClick={addEpic}>Add epic</button>
+          <button type="button" className="button secondary" onClick={() => setEpicName(null)}>Cancel</button></div> : null}
+        <div className="form-two"><label>Assignee<select name="assignee" value={normalizeAssignee(workspace, projectId, form.assignee)} onChange={set("assignee")}>{projectAssignees(workspace, projectId).map((n) => <option key={n}>{n}</option>)}</select></label>
+          <label>Story points<input type="number" name="points" min="0" max="999" step="1" value={form.points} onChange={set("points")} /></label></div>
+        <PriorityPicker value={detail.priority} options={PRIORITIES} onChange={(priority) => setDetail((d) => ({ ...d, priority }))} />
+        {task ? <div className="form-two"><label>Start date <span className="muted">(optional)</span><input name="start" type="date" value={form.start} max={form.due || undefined} onChange={set("start")} /></label>
+          <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} min={form.start || undefined} onChange={set("due")} /></label></div> : null}
+        <details className="task-more" open={!!task}><summary>More options</summary><div>
+          {!task && project.taskTemplates?.length ? <label>Start from a template<select defaultValue="" onChange={(e) => useTemplate(e.target.value)}><option value="">Blank</option>{project.taskTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label> : null}
+          <DetailFields workspace={workspace} projectId={projectId} value={{ ...detail, assignee: form.assignee }} onChange={({ assignee, ...next }) => setDetail(next)} />
+          {fields.map((field) => <FieldInput key={field.id} field={field} value={custom[field.id]} onChange={(value) => setCustom((c) => ({ ...c, [field.id]: value }))} />)}
+          <LinkPicker project={owner} label="Blocked by" chosen={kept(links.blockedBy)} candidates={candidates.filter((t) => !links.blocks.includes(t.id))} onChange={(blockedBy) => setLinks((l) => ({ ...l, blockedBy }))} />
+          <LinkPicker project={owner} label="Blocks" chosen={kept(links.blocks)} candidates={candidates.filter((t) => !links.blockedBy.includes(t.id))} onChange={(blocks) => setLinks((l) => ({ ...l, blocks }))} />
+        </div></details>
         <p role="alert" id="project-action-error">{error}</p>
         <Actions onCancel={onClose} submit={task ? "Save changes" : parent ? "Add task" : "Create work item"} extra={task && canDelete ? <button type="button" className="text-link danger" onClick={() => onDelete(task)}>Delete work item</button> : null} />
       </form>

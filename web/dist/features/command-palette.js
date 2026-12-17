@@ -8,7 +8,7 @@ export function bindCommandPalette({getState,openDialog,onCommand}){
   /** Lists commands and searchable resources with current names and stable identities. @returns {Array<object>} Search candidates. */
   function entries(){const state=getState();return [
     {title:"Docs",label:"Navigation · Recent documents",command:"docs"},{title:"Create work item",label:"Command",command:"create-issue",shortcut:"Alt+Shift+C"},{title:"Account & settings",label:"Command",command:"settings"},
-    {title:"Create project",label:"Command",command:"new-project"},{title:"Load demo workspace (all features, unlimited plan)",label:"Command",command:"demo"},{title:"Exit demo workspace",label:"Command",command:"demo-exit"},{title:"Toggle light or dark theme",label:"Command",command:"theme"},{title:"Import notes or work items",label:"Command",command:"import-files"},{title:"Project settings",label:"Command · Current project",command:"project-settings"},
+    {title:"Create project",label:"Command",command:"new-project"},{title:"Toggle light or dark theme",label:"Command",command:"theme"},{title:"Import notes or work items",label:"Command",command:"import-files"},{title:"Project settings",label:"Command · Current project",command:"project-settings"},
     {title:"Home",label:"Navigation",command:"nav:home"},{title:"Projects",label:"Navigation",command:"nav:projects"},{title:"Insights",label:"Navigation",command:"nav:insights"},{title:"Chats",label:"Navigation",command:"nav:chats"},
     ...state.projects.map(item=>({title:item.name,label:"Project",kind:"project",id:item.id})),
     ...state.notes.map(item=>({title:(item.body.split("\n")[0]||item.author||"Empty note").slice(0,160),label:`Note · ${item.author}`,kind:"note",id:item.id})),

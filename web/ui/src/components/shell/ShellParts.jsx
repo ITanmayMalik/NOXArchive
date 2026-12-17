@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { NavLink } from "react-router-dom";
-import { enterDemo, exitDemo } from "../../../../dist/features/demo-mode.js";
 import { icon } from "../../../../dist/icons.js";
 const attrMap = { class: "className", "stroke-width": "strokeWidth", "stroke-linecap": "strokeLinecap", "stroke-linejoin": "strokeLinejoin", "fill-rule": "fillRule", "clip-rule": "clipRule", viewbox: "viewBox", tabindex: "tabIndex" };
 const cache = new Map();
@@ -23,14 +22,3 @@ const link = (active) => ([name, label]) => (
 export const MainNav = ({ active }) => <nav id="main-nav">{destinations.map(link(active))}</nav>;
 export const MobileNav = ({ active }) => <nav className="mobile-nav" id="mobile-nav" aria-label="Main navigation">{destinations.filter(([n]) => n !== "docs").map(link(active))}</nav>;
 
-/** Same banner and wording the legacy demo mode showed above the page. */
-export function DemoBanner() {
-  return (
-    <div id="demo-banner" role="region" aria-label="Demo mode">
-      <p><strong>Demo workspace</strong> · Unlimited plan unlocked for testing · stored only on this device</p>
-      <div>
-        <button type="button" className="button secondary" data-demo="reset" onClick={() => enterDemo()}>Reset demo data</button>
-        <button type="button" className="button secondary" data-demo="exit" onClick={() => { if (confirm("Exit the demo and restore your own workspace? Demo changes will be discarded.")) exitDemo(); }}>Exit demo</button>
-      </div>
-    </div>);
-}
