@@ -26,7 +26,7 @@
 }
 :root body .nox-slider[data-selection-motion] .nox-slider-item, :root body .nox-slider[data-selection-motion] .nox-slider-item:hover { text-decoration: none !important; }
 :root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target,
-:root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target :is(span,svg,small,strong) { color: var(--on-accent) !important; }
+:root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target :is(span,svg,small,strong):not(.avatar, .avatar *, .conversation-project-icon, .conversation-project-icon *, .thread-project-icon, .thread-project-icon *, .project-identity-icon, .project-identity-icon *, .workspace-shortcut-icon, .workspace-shortcut-icon *) { color: var(--on-accent) !important; }
 :root body .nox-slider[data-selection-motion] .nox-slider-item .plan-save-ribbon { color: #142a1d !important; }
 :root body .gh-tabs.nox-slider[data-selection-motion] .nox-slider-target > span { background: transparent !important; }
 :root body .nox-slider[data-selection-motion]::after,

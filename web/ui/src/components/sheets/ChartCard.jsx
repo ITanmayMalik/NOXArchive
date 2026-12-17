@@ -1,3 +1,4 @@
+import { Icon as Glyph } from "../shell/ShellParts.jsx";
 import { useEffect, useState } from "react";
 import { CHART_TYPES, chartData, parseRange, rangeText, ticks } from "../../pages/sheets/charts.js";
 
@@ -92,7 +93,7 @@ export default function ChartCard({ chart, store, onRemoved }) {
         <input className="sx-chart-title" aria-label="Chart title" placeholder="Chart title" maxLength={80} value={chart.title} onChange={(e) => patch({ title: e.target.value })} />
         <select aria-label="Chart type" value={chart.type} onChange={(e) => patch({ type: e.target.value })}>{CHART_TYPES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
         <input className="sx-chart-range" aria-label="Chart data range" value={range} onChange={(e) => setRange(e.target.value.toUpperCase())} onBlur={applyRange} onKeyDown={(e) => { if (e.key === "Enter") applyRange(); }} />
-        <button type="button" aria-label="Delete chart" onClick={remove}>×</button>
+        <button type="button" aria-label="Delete chart" onClick={remove}><Glyph name="close" /></button>
       </div>
       <Plot type={chart.type} labels={data.labels} series={data.series} />
       {chart.type !== "pie" && data.series.length > 1 && <figcaption>{data.series.map((s, i) => <span key={i}><i style={{ background: color(i) }} />{s.name}</span>)}</figcaption>}

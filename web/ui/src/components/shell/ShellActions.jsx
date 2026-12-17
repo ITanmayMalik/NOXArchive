@@ -14,6 +14,7 @@ import { openDialog, toast } from "../../core/legacy-host.js";
 import { TaskDialog } from "../project/dialogs.jsx";
 import { saveTask } from "../../pages/project/actions.js";
 import { useTheme } from "../../core/theme.js";
+import { bindProfilePhoto } from "../../core/profile-photo.js";
 
 /** Wires the top bar and sidebar buttons (search, Create, Import, Settings, Plans, notifications) to the same behaviour the old app had. Renders only the Create dialog. */
 export default function ShellActions() {
@@ -90,7 +91,8 @@ export default function ShellActions() {
       else if (action === "new-task") { if (!getWorkspace().projects.length) toast("Create a project first."); else setTask(true); }
     };
     document.addEventListener("click", click);
-    return () => { started = true; clearTimeout(later); early.forEach((type) => removeEventListener(type, startAccount, { capture: true })); document.removeEventListener("click", click); stopSaved(); clearTimeout(synced); window.removeEventListener("nox-signed-in", signedIn); window.removeEventListener("nox-chat-view", route); stop(); centers.current?.cleanup?.(); };
+    const stopPhoto = bindProfilePhoto(toast);
+    return () => { started = true; clearTimeout(later); early.forEach((type) => removeEventListener(type, startAccount, { capture: true })); document.removeEventListener("click", click); stopPhoto(); stopSaved(); clearTimeout(synced); window.removeEventListener("nox-signed-in", signedIn); window.removeEventListener("nox-chat-view", route); stop(); centers.current?.cleanup?.(); };
     // Mounted once: these legacy modules add document listeners that cannot all be removed again.
   }, []);
 

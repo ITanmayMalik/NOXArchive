@@ -1,3 +1,4 @@
+import { Icon as Glyph } from "../shell/ShellParts.jsx";
 import { icon } from "../../../../dist/icons.js";
 import { svgElement } from "../project/svg.jsx";
 
@@ -19,12 +20,12 @@ export default function CalendarToolbar({ headingId, label, month, onPrev, onNex
         </button>
       </div>
       <div className="calendar-controls">
-        <button type="button" className="icon-button" data-calendar-step="-1" aria-label="Previous month" onClick={onPrev}>‹</button>
+        <button type="button" className="icon-button" data-calendar-step="-1" aria-label="Previous month" onClick={onPrev}><Glyph name="chevron-left" /></button>
         <label>
           <span className="sr-only">Calendar month</span>
           <input type="month" id="project-calendar-month" value={month} min="1900-01" max="9999-12" onChange={(event) => event.target.validity.valid && onMonth(event.target.value)} />
         </label>
-        <button type="button" className="icon-button" data-calendar-step="1" aria-label="Next month" onClick={onNext}>›</button>
+        <button type="button" className="icon-button" data-calendar-step="1" aria-label="Next month" onClick={onNext}><Glyph name="chevron-right" /></button>
         <button type="button" className="button secondary" data-calendar-today onClick={onToday}>Today</button>
       </div>
     </header>

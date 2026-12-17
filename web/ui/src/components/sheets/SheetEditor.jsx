@@ -1,3 +1,4 @@
+import { Icon as IconGlyph } from "../shell/ShellParts.jsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./sheets.css";
 import SheetGrid from "./SheetGrid.jsx";
@@ -73,7 +74,7 @@ function FindBar({ store, sel, onGo, onClose }) {
     <input autoFocus aria-label="Find" placeholder="Find" value={query} onChange={(e) => { setQuery(e.target.value); setNote(""); }} onKeyDown={(e) => { if (e.key === "Enter") next(); }} />
     <input aria-label="Replace with" placeholder="Replace with" value={swap} onChange={(e) => setSwap(e.target.value)} />
     <button type="button" onClick={next} disabled={!query}>Next</button><button type="button" onClick={all} disabled={!query}>Replace all</button>
-    <span role="status">{note}</span><button type="button" aria-label="Close find" onClick={onClose}>×</button>
+    <span role="status">{note}</span><button type="button" aria-label="Close find" onClick={onClose}><IconGlyph name="close" /></button>
   </div>;
 }
 

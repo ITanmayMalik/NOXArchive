@@ -1,3 +1,4 @@
+import { Icon as Glyph } from "../shell/ShellParts.jsx";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../../core/workspace.js";
@@ -24,7 +25,7 @@ export default function Upsell({ page }) {
     <aside className="nox-upsell" aria-label="Upgrade suggestion">
       <span>{text}</span>
       <button type="button" className="button primary" onClick={() => navigate(who === "guest" ? "/signup" : "/plans")}>{who === "guest" ? "Create free account" : "See Premium"}</button>
-      <button type="button" className="nox-upsell-x" aria-label="Dismiss for a week" onClick={() => { try { localStorage.setItem(key, String(Date.now() + WEEK)); } catch {} setClosed((n) => n + 1); }}>×</button>
+      <button type="button" className="nox-upsell-x" aria-label="Dismiss for a week" onClick={() => { try { localStorage.setItem(key, String(Date.now() + WEEK)); } catch {} setClosed((n) => n + 1); }}><Glyph name="close" /></button>
     </aside>
   );
 }
