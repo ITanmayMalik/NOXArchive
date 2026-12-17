@@ -34,8 +34,8 @@ export default function Vault() {
       <div className="vault-gate-actions">
         {!account ? <button type="button" className="button primary" data-cloud-action="login">{rememberedSignIn() ? "Signing in..." : "Sign in"}</button>
           : !paid ? <button type="button" className="button primary" data-action="view-plans">View plans</button>
-          : <button type="button" className="button primary" data-cloud-action="login">Verify with two-factor</button>}
+          : <button type="button" className="button primary" data-cloud-action="two-factor">Set up or verify two-factor</button>}
       </div>
-      <details className="vault-gate-help"><summary>How do I turn on two-factor?</summary><p>Add an authenticator app to your account in the NOX Archive Android app, then sign in here again and enter the 6 digit code.</p></details></section>
+      <details className="vault-gate-help"><summary>How do I turn on two-factor?</summary><p>Press the two-factor button, scan the code with any authenticator app and type the 6 digits it shows. The Android app uses the same authenticator.</p></details></section>
   );
 }

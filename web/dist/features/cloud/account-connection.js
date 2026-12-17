@@ -20,6 +20,7 @@ import {
 } from "./auth-view.js";
 import { cleanUsername, usernameProblem } from "./username-rules.js";
 import { authError } from "./auth-errors.js";
+import { createTwoFactor } from "./two-factor.js";
 import "../auth/auth-enhance.js";
 import { authScreen as signInView } from "../auth/auth-markup.js";
 import { createSocialController } from "../social/social-controller.js";
@@ -41,6 +42,22 @@ export function createAccountConnection(host) {
     chat = null,
     social = null,
     lastName = "";
+  const twoFactor = createTwoFactor({
+    client: () => client,
+    dialog: (title, html) => host.openDialog(title, html),
+    authorize: (operation) => authorize(operation),
+    refreshed: async (user) => {
+      await user.getIdToken(true);
+      await changed(user);
+      verified();
+    },
+  });
+  /** Closes the two-factor dialog once a code has been accepted. */
+  function verified() {
+    document.querySelector("#modal")?.close();
+    host.onChange();
+    host.onNotice("Two-factor confirmed.");
+  }
   /** Paints a lightweight sync control without rerendering editors or message composers. */
   function paintStatus() {
     let button = document.querySelector("#account-sync-status");
@@ -344,6 +361,8 @@ export function createAccountConnection(host) {
       busy = true;
       client ||= await firebaseClient();
       const { sdk, auth } = client;
+      if (action === "two-factor") await twoFactor.begin();
+      if (action === "two-factor-google") await twoFactor.google();
       if (action === "google") {
         await authorize(() =>
           sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()),
@@ -419,9 +438,13 @@ export function createAccountConnection(host) {
   async function submit(event) {
     const form = event.target;
     if (
-      !["cloud-auth-form", "cloud-factor-form", "cloud-username-form"].includes(
-        form.id,
-      )
+      ![
+        "cloud-auth-form",
+        "cloud-factor-form",
+        "cloud-username-form",
+        "cloud-enroll-form",
+        "cloud-reauth-form",
+      ].includes(form.id)
     )
       return;
     event.preventDefault();
@@ -435,7 +458,11 @@ export function createAccountConnection(host) {
     try {
       client ||= await firebaseClient();
       const { sdk, auth } = client;
-      if (form.id === "cloud-username-form") {
+      if (form.id === "cloud-enroll-form") {
+        await twoFactor.enroll(String(data.get("code")));
+      } else if (form.id === "cloud-reauth-form") {
+        await twoFactor.password(String(data.get("password")));
+      } else if (form.id === "cloud-username-form") {
         await claimUsername(String(data.get("username")));
         await changed(auth.currentUser);
       } else if (form.id === "cloud-factor-form") {
@@ -446,7 +473,9 @@ export function createAccountConnection(host) {
         );
         const result = await resolver.resolveSignIn(assertion);
         resolver = null;
+        const again = currentUid === result.user.uid;
         await changed(result.user);
+        if (again) verified();
       } else if (form.dataset.mode === "signup") {
         desiredUsername = String(data.get("username")).trim().toLowerCase();
         const result = await sdk.createUserWithEmailAndPassword(
@@ -518,6 +547,7 @@ export function createAccountConnection(host) {
           field.defaultValue = "";
         });
       resolver = null;
+      twoFactor.forget();
     },
     true,
   );

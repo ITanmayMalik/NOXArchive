@@ -19,6 +19,8 @@ export function authError(error) {
       "auth/popup-blocked": "Allow the Google sign-in popup, then try again.",
       "auth/unauthorized-domain":
         "This address is not authorized for Google sign-in. Use email sign-in or the configured NOX Archive address.",
+      "auth/requires-recent-login":
+        "Sign in again to change two-factor settings.",
       "auth/invalid-verification-code":
         "That authenticator code is incorrect or has expired.",
       "auth/missing-multi-factor-session":
