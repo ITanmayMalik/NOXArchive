@@ -164,6 +164,8 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
       for (const inner of holder.querySelectorAll(`span[class^="${prefix}"]`)) inner.replaceWith(...inner.childNodes);
       const all = document.createRange(); all.selectNodeContents(holder); selectRange(all); changed(); return;
     }
+    // Choosing from a menu sets the choice for what is typed next; choosing it again must not switch it off.
+    if (selected.collapsed) typing.delete(prefix);
     inline(prefix, "span", className);
     const made = parentOf(selectionRange())?.closest(`span.${className}`);
     if (made) for (const inner of made.querySelectorAll(`span[class^="${prefix}"]`)) inner.replaceWith(...inner.childNodes);
