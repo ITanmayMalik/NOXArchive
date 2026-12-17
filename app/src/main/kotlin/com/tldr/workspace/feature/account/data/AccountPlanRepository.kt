@@ -53,7 +53,7 @@ internal class FirebaseAccountPlanRepository @Inject constructor() : AccountPlan
      */
     override suspend fun requireFeature(feature: String) {
         val tier = plan(FirebaseAuth.getInstance().currentUser?.uid)
-        val allowed = if (feature == "invitations") tier in listOf("premium", "business")
+        val allowed = if (feature == "invitations") tier in listOf("premium", "business", "solo")
             else tier in listOf("premium", "business", "solo")
         require(allowed) { if (feature == "directMessages") "Your plan does not support direct messages. Chats need Premium or above."
             else "Your plan does not support $feature. Upgrade to a supported paid plan." }

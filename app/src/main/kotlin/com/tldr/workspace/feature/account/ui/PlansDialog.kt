@@ -19,7 +19,7 @@ private val plans = listOf(
         "Invitations and encrypted vault")),
     PlanCard("Business", "$24.99 per seat a month, or $274.99 a year", listOf("Unlimited projects, 2–99 paid seats",
         "8 MB per note · 50 MB per upload · 5 GB storage", "Everything in Premium")),
-    PlanCard("Unlimited Solo", "$29.99 a month, or $299.99 the first year", listOf("Unlimited projects, for you alone",
+    PlanCard("Unlimited Solo", "$29.99 a month, or $299.99 the first year", listOf("Unlimited projects and people, invitations and group chats",
         "8 MB per note · 100 MB per upload · no storage cap", "Project chats and encrypted vault")),
 )
 

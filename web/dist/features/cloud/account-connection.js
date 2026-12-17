@@ -1,6 +1,7 @@
 import { firebaseClient } from "./firebase-client.js";
 import {
   setAccountSession,
+  demoActive,
   signedInAccount,
   setAccountPlan,
   setSyncPhase,
@@ -17,6 +18,7 @@ import {
   guestImportView,
 } from "./auth-view.js";
 import { cleanUsername, usernameProblem } from "./username-rules.js";
+import { leaveDemo } from "../demo-mode.js";
 import { authError } from "./auth-errors.js";
 import "../auth/auth-enhance.js";
 import { authScreen as signInView } from "../auth/auth-markup.js";
@@ -140,6 +142,9 @@ export function createAccountConnection(host) {
   /** Activates a verified account and restores only its own offline cache. @param {object|null} user Firebase identity. @returns {Promise<void>} Ready state. */
   async function changed(user) {
     if (user && resolver) return;
+    // A remembered sign-in waits while the demo is open; signing in on purpose leaves it.
+    const demo = demoActive();
+    if (user && demo && !chosen) return status("guest");
     const turn =
       user?.emailVerified && user.uid === currentUid
         ? generation
@@ -191,6 +196,7 @@ export function createAccountConnection(host) {
         return;
       }
       setAccountSession(account);
+      if (demo) leaveDemo();
       currentUid = user.uid;
       if (turn !== generation) return;
       const remote = firestoreWorkspace(client, user.uid);
@@ -334,6 +340,7 @@ export function createAccountConnection(host) {
       client ||= await firebaseClient();
       const { sdk, auth } = client;
       if (action === "google") {
+        chosen = true;
         await authorize(() =>
           sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()),
         );
@@ -381,6 +388,7 @@ export function createAccountConnection(host) {
     }
   }
   let availability = 0;
+  let chosen = false;
   /** Keeps the username allowed as it is typed and says whether it is free. */
   function typedUsername(event) {
     const input = event.target;
@@ -417,6 +425,7 @@ export function createAccountConnection(host) {
     event.stopImmediatePropagation();
     if (busy || !form.reportValidity()) return;
     busy = true;
+    chosen = true;
     const data = new FormData(form);
     form
       .querySelectorAll('[type="password"]')

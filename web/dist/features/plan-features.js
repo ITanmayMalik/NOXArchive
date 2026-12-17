@@ -4,7 +4,7 @@ import {esc} from "../store.js";
 /** Lists identical feature rows for every plan using its own capabilities and limits. @param {object} plan Published account plan. @returns {Array<object>} Comparable included and unavailable features. */
 export function planFeatures(plan){return [
  {name:"Projects",label:plan.projects===null?"Unlimited projects":`${plan.projects} projects total · owned & joined`,included:true},
- {name:"People",label:plan.id==="solo"?"For you alone · no invitations":plan.perSeat?"2 to 99 paid seats · 10% off at 11+":plan.members===null?"Unlimited people per project":plan.members===1?"One person":`Up to ${plan.members} people per project`,included:true},
+ {name:"People",label:plan.id==="solo"?"One account · unlimited people per project":plan.perSeat?"2 to 99 paid seats · 10% off at 11+":plan.members===null?"Unlimited people per project":plan.members===1?"One person":`Up to ${plan.members} people per project`,included:true},
  {name:"Notes & uploads",label:`${plan.noteBytes/1_000_000} MB per note · ${plan.uploadBytes/1_000_000} MB per upload · ${plan.storageBytes===null?"no storage cap":plan.storageBytes>=1e9?`${plan.storageBytes/1e9} GB storage`:`${plan.storageBytes/1e6} MB storage`}`,included:true},
  {name:"Documents & tasks",label:"Documents, tasks & sprints",included:true},
  {name:"Project chats",label:"Project chats",included:plan.chats},

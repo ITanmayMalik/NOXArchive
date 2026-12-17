@@ -31,7 +31,7 @@ export function projectDraft(draft, state, plan=currentPlan()) {
   const available = new Set(projectTeammates(state));
   const selected = [...new Set(draft.members || [])];
   if (selected.some(member => !available.has(member))) throw Error("Choose teammates who are in this workspace.");
-  const emails=projectInviteEmails(draft.emails||"");if(!plan.invitations&&(emails.length||selected.length))throw Error("Your plan does not support inviting people. Upgrade to Premium or Business.");assertSeatCapacity(1+selected.length+emails.length,plan);
+  const emails=projectInviteEmails(draft.emails||"");if(!plan.invitations&&(emails.length||selected.length))throw Error("Your plan does not support inviting people. Upgrade to a paid plan.");assertSeatCapacity(1+selected.length+emails.length,plan);
   return { name, description, members: ["You", ...selected], owner: "You", icon: resolveProjectIcon(draft.icon) || (LEGACY_ICONS.includes(draft.icon) ? draft.icon : PROJECT_ICONS[0]), color: PROJECT_COLORS.includes(draft.color) ? draft.color : "violet", iconPhoto: profilePhoto(draft.iconPhoto), emails };
 }
 

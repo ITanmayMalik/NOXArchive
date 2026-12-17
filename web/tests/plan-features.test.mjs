@@ -11,6 +11,6 @@ test("every plan lists the same features with its actual capability flags",()=>{
  }
  for(const name of ["Direct messages","Send invitations","Standalone group chats","Encrypted vault"])assert.equal(planFeatures(PLANS.free).find(row=>row.name===name).included,false);
  assert.equal(planFeatures(PLANS.business).find(row=>row.name==="Encrypted vault").included,true);
- assert.equal(planFeatures(PLANS.solo).find(row=>row.name==="Send invitations").included,false);
+ assert.equal(planFeatures(PLANS.solo).find(row=>row.name==="Send invitations").included,true);
  assert(planFeatureList(PLANS.free).includes("Not included"));
 });

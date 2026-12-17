@@ -16,9 +16,9 @@ service cloud.firestore {
         && get(path).data.plan in ['premium', 'business', 'solo'];
     }
 
-    /** Invitations require the sender's own team-capable plan. */
+    /** Invitations require the sender's own paid plan. */
     function canInvite(uid) {
-      return paidAccount(uid) && get(/databases/$(database)/documents/billingAccounts/$(uid)).data.plan in ['premium', 'business'];
+      return paidAccount(uid) && get(/databases/$(database)/documents/billingAccounts/$(uid)).data.plan in ['premium', 'business', 'solo'];
     }
 
     /** Only a minimal capability flag is public to signed-in users; clients cannot grant access. */

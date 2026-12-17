@@ -408,7 +408,8 @@ export default function SheetEditor({ note, onBack }) {
             <button type="button" onClick={run(() => printSheet(store.get(), store.evaluator(), title))}>Print or save as PDF</button>
             <button type="button" onClick={run(() => printSheet(store.get(), store.evaluator(), title, { landscape: true }))}>Print sideways</button>
             <button type="button" onClick={run(() => printSheet(store.get(), store.evaluator(), title, { gridlines: false }))}>Print without gridlines</button>
-          </div></details></div>
+          </div></details>
+          <button type="button" className="doc-save-button" onClick={() => { dirty.current = true; save(); }}>Save</button></div>
       </header>
       <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={draft ? "draft" : tab.id} inputRef={fx} pointRef={pointRef} store={home ? home.store : store} cell={draft ? { r: draft.r, c: draft.c } : { r: sel.ar, c: sel.ac }} raw={draft ? draft.text : raw} initial={draft?.text} onMove={draft ? endDraft : moveFrom} onDone={endDraft} /></div>
       {finding && <FindBar key={tab.id} store={store} sel={sel} onGo={(h) => { moveSel(h.r, h.c); api.current?.ensureVisible(h.r, h.c); }} onClose={() => { setFinding(false); api.current?.focus(); }} />}

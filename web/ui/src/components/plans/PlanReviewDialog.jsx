@@ -93,7 +93,7 @@ export default function PlanReviewDialog({ plan, annual, onClose }) {
           )}
           <dl className="payment-summary-lines">
             <div><dt>Projects</dt><dd>{plan.projects ?? "Unlimited"}</dd></div>
-            <div><dt>People per project</dt><dd>{plan.perSeat ? "Covered by paid team seats" : plan.id === "solo" ? "Just you" : plan.members ?? "Unlimited"}</dd></div>
+            <div><dt>People per project</dt><dd>{plan.perSeat ? "Covered by paid team seats" : plan.members ?? "Unlimited"}</dd></div>
             <div><dt>Note / upload limit</dt><dd>{plan.noteBytes / 1_000_000} MB note · {plan.uploadBytes / 1_000_000} MB upload</dd></div>
             <div><dt>Encrypted vault</dt><dd>{plan.vault ? "Included" : "Not included"}</dd></div>
           </dl>

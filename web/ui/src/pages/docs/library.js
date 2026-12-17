@@ -1,11 +1,11 @@
 import { documentScope } from "../../../../dist/features/personal-documents.js";
 export const TITLE_MAX = 120;
-/** Library row title: explicit title, else first body line (legacy behaviour), else author. */
+/** Library title: the name it was given, else its first line. */
 export function libraryTitle(note) {
-  return String(note.title || String(note.body || "").split("\n").find((l) => l.trim()) || note.author || "Empty document").slice(0, TITLE_MAX);
+  return String(note.title || String(note.body || "").split("\n").find((l) => l.trim()) || (note.kind === "sheet" ? "Untitled sheet" : "Untitled document")).slice(0, TITLE_MAX);
 }
-/** Editor heading: explicit title, else author (legacy). */
-export const editorTitle = (note) => note.title || note.author || "Your document";
+/** Editor heading: the name it was given. */
+export const editorTitle = (note) => note.title || "Untitled document";
 /** Folder names are one level of a path, so they never hold a slash. */
 export const cleanFolderName = (name) => String(name || "").replace(/[\\/]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 /** True when `path` is `folder` or sits inside it. */

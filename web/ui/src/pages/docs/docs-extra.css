@@ -119,3 +119,12 @@ body[data-view="note"] .doc-toolbar .doc-font-select { width: 132px; }
 body[data-view="note"] .doc-toolbar #doc-paragraph { width: 104px; }
 
 #note-body img { display: block; max-width: 100%; max-height: 840px; height: auto; margin: 8px 0; }
+
+:root body .doc-identity .doc-name { max-width: 100%; margin: 0; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+:root body .doc-identity .doc-name:hover { background: var(--wash); }
+:root body .doc-export { position: relative; }
+:root body .doc-export > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
+.doc-export > summary::-webkit-details-marker { display: none; }
+.doc-export-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; min-width: 190px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 30px rgb(0 0 0 / .18); }
+:root body .doc-export-panel button { min-height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+:root body .doc-export-panel button:hover { background: var(--wash); }

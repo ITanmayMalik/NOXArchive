@@ -58,7 +58,7 @@ export function bindProjectSettings({ getState, openDialog, save, onChange, onNo
       if (b.dataset.teamUninvite) mutate(() => { project.pendingInvites = (project.pendingInvites || []).filter(i => i.id !== b.dataset.teamUninvite); }, "The invitation could not be cancelled.");
       if (b.dataset.teamAdd) mutate(() => { assertSeatCapacity(projectSeats(project) + 1, currentPlan()); project.members = [...(project.members || []), b.dataset.teamAdd]; }, "That person could not be added. Nothing was changed.");
       if (b.hasAttribute("data-team-invite")) mutate(() => {
-        const plan = currentPlan(); if (!plan.invitations) throw Error("Your plan does not include invitations. Premium or Business is required.");
+        const plan = currentPlan(); if (!plan.invitations) throw Error("Your plan does not include invitations. A paid plan is required.");
         const emails = projectInviteEmails(document.querySelector("#project-team-email").value); if (!emails.length) throw Error("Enter an email address to invite.");
         const taken = new Set((project.pendingInvites || []).map(i => String(i.email).toLowerCase())), fresh = emails.filter(x => !taken.has(x));
         assertSeatCapacity(projectSeats(project) + fresh.length, plan); const at = Date.now();

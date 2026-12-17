@@ -78,7 +78,16 @@ function RichView({ note, onBack }) {
   const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
-  useEffect(() => { if (!/already saved/i.test(message)) return; const timer = setTimeout(() => setMessage(""), 3000); return () => clearTimeout(timer); }, [message]);
+  // Hands the text to the device's share sheet; where there is none, it goes to the clipboard.
+  const share = async () => {
+    const text = editorRef.current?.innerText || "";
+    try {
+      if (navigator.share) return await navigator.share({ title, text });
+      await navigator.clipboard.writeText(`${title}\n\n${text}`);
+      setMessage("Copied to share.");
+    } catch (error) { if (error?.name !== "AbortError") setMessage("This could not be shared here."); }
+  };
+  useEffect(() => { if (!/^(Document (is already )?saved|Copied to share)/i.test(message)) return; const timer = setTimeout(() => setMessage(""), 2000); return () => clearTimeout(timer); }, [message]);
   const areaRef = useRef(null), imageInput = useRef(null);
   // Phones keep one continuous column; a Letter page would be too small to read there.
   const paged = !compact, [layout, setLayout] = useState(""), scale = useZoom(zoom, areaRef, paged);
@@ -191,7 +200,7 @@ function RichView({ note, onBack }) {
   return (
     <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
       <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><FileIcon /></a>
-        <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1><div className="doc-menus">
+        <div className="doc-identity"><Crumbs note={note} /><h1><button type="button" className="doc-name" title="Rename" onClick={() => setNoteDialog({ type: "rename", id: note.id })}>{title}</button></h1><div className="doc-menus">
           <Menu run={run} label="File" actions={[["save", "Save note"], ["versions", "Version history…"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "move", id: note.id }); }}>Move to project…</button>
@@ -204,6 +213,11 @@ function RichView({ note, onBack }) {
         <div className="doc-header-actions"><span id="doc-save-status" data-account-sync-label role="status" aria-live="polite">{saveText}</span>
           <button className="item-star" data-action="toggle-star" data-kind="note" aria-label={`${starred ? "Unstar" : "Star"} note`} aria-pressed={starred} title="Star note" onClick={toggleStar}><Icon name="star" /></button>
           <button className="doc-comments-button" type="button" data-comment-action="toggle" aria-controls="note-comments" aria-expanded={commentsOpen}><span id="doc-comments-label"></span></button>
+          <button className="doc-save-button" type="button" onClick={() => void share()}>Share</button>
+          <details className="doc-export"><summary className="doc-save-button">Export</summary><div className="doc-export-panel">
+            <button type="button" onClick={(e) => { e.currentTarget.closest("details").open = false; run("download"); }}>Text (.txt)</button>
+            <button type="button" onClick={(e) => { e.currentTarget.closest("details").open = false; run("print"); }}>Print or save as PDF</button>
+          </div></details>
           <button className="doc-save-button" type="button" data-doc-action="save" onClick={() => run("save")}>Save note</button></div>
       </header>
       <div className="doc-toolbar" role="toolbar" aria-label="Text formatting">
