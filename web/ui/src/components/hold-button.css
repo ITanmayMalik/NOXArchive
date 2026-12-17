@@ -1,0 +1,9 @@
+:root body .hold-button { position: relative; overflow: hidden; width: 100%; min-height: 44px; padding: 0 16px; border: 1px solid var(--danger, #b3261e); border-radius: 22px; background: transparent; color: var(--danger, #b3261e); font-weight: 650; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+:root body .hold-button:disabled { opacity: .45; cursor: default; }
+.hold-button .hold-fill { position: absolute; inset: 0; transform-origin: left; background: color-mix(in srgb, var(--danger, #b3261e) 28%, transparent); }
+.hold-button .hold-label { position: relative; }
+.project-delete-confirm { display: grid; gap: 10px; }
+.project-people-picker { display: grid; gap: 4px; max-height: 220px; overflow-y: auto; margin-top: 8px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; }
+:root body .project-people-picker button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; }
+:root body .project-people-picker button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.project-people-picker button b { margin-left: auto; font-weight: 600; color: var(--accent); }
