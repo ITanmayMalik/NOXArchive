@@ -1,6 +1,7 @@
 let account = null;
 let phase = "guest";
 let plan = "free";
+let planRead = false;
 
 /** Returns only the current verified in-memory account, never a storage-provided grant. @returns {object|null} Public account identity. */
 export function signedInAccount() {
@@ -12,16 +13,22 @@ export function setAccountSession(value) {
   account = value ? Object.freeze({ ...value }) : null;
   if (changed) {
     plan = "free";
+    planRead = false;
     phase = value ? "connecting" : "guest";
   }
 }
-/** Applies a server-read billing grant. @param {string} value Server plan ID. */
-export function setAccountPlan(value) {
+/** Applies a server-read billing grant. @param {string} value Server plan ID. @param {boolean} sure False when billing could not be read. */
+export function setAccountPlan(value, sure = true) {
+  planRead = sure;
   plan = ["premium", "business", "solo"].includes(value) ? value : "free";
 }
 /** Resolves the effective verified identity tier. @returns {string} Plan ID. */
 export function accountPlan() {
   return account ? plan : demoActive() ? "solo" : "guest";
+}
+/** False while a signed-in account's plan is still unknown, so nothing is trimmed to a smaller plan's limits. */
+export function planConfirmed() {
+  return !account || planRead;
 }
 /** Reports the local-only demo flag; it never applies to a signed-in account and grants nothing server-side. @returns {boolean} Whether demo mode is on. */
 export function demoActive() {

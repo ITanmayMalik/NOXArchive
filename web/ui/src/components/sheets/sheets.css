@@ -229,3 +229,6 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
 .sx-peer span { position: absolute; bottom: 100%; left: 0; padding: 0 5px; border-radius: 4px 4px 0 0; background: var(--rule-blue); color: #fff; font-size: 0.68rem; line-height: 16px; white-space: nowrap; }
 .sx-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .sx-shared h2 { width: 100%; font-size: 0.95rem; margin: 0; }
+.version-sheet { border-collapse: collapse; margin-bottom: 10px; font-size: 0.8rem; }
+.version-sheet caption { text-align: left; font-weight: 600; }
+.version-sheet td { border: 1px solid var(--line, currentColor); padding: 2px 6px; min-width: 48px; height: 1.5em; }

@@ -215,11 +215,12 @@ export function createAccountConnection(host) {
             data && ["active", "trialing"].includes(data.status)
               ? data.plan
               : "free",
+            !!data || !snapshot.metadata?.fromCache,
           );
           host.onChange();
         },
         () => {
-          setAccountPlan("free");
+          setAccountPlan("free", false);
         },
       );
       photoOff = sdk.onSnapshot(

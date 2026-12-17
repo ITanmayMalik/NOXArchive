@@ -1,18 +1,20 @@
 /**
- * Version history for rich documents. Versions live on the note itself (note.versions), so they sync and
- * merge with the rest of the workspace. A version is {id, at, by, title, html} or {…, body} for plain text.
+ * Version history for documents and sheets. Versions live on the note itself (note.versions), so they sync and
+ * merge with the rest of the workspace. A version is {id, at, by, title} with {html}, {body} or, for a sheet, {sheet, rows}.
  * Comments are not versioned.
  */
 const DAY = 86_400_000;
 export const GAP = 10 * 60_000; // one automatic version per editing burst
 
 /** Retention per plan. `bytes` is the history budget for the whole workspace: it is stored with everything else in the browser. */
+// Guests have none: their work is kept only on their device. Paid history ends at 10 versions or 7 weeks, whichever is first.
+const PAID = { count: 10, days: 49, bytes: 2_000_000 };
 export const RETENTION = Object.freeze({
-  guest: { count: 20, days: 30, bytes: 1_000_000 },
-  free: { count: 20, days: 30, bytes: 1_000_000 },
-  premium: { count: 50, days: 180, bytes: 2_000_000 },
-  business: { count: 100, days: 365, bytes: 2_000_000 },
-  solo: { count: 100, days: 365, bytes: 2_000_000 },
+  guest: { count: 0, days: 0, bytes: 0 },
+  free: { count: 3, days: Infinity, bytes: 1_000_000 },
+  premium: PAID,
+  business: PAID,
+  solo: PAID,
 });
 export const retentionFor = (planId) => RETENTION[planId] || RETENTION.free;
 
@@ -21,8 +23,12 @@ const bytes = (version) => encoder.encode(JSON.stringify(version)).byteLength;
 /** Oldest first; ties broken by id so two devices prune the same records. */
 const byAge = (a, b) => a.at - b.at || (a.id < b.id ? -1 : 1);
 
-const content = (note) => (note.html ? { html: note.html } : { body: note.body || "" });
-const sameContent = (version, note) => version.title === (note.title || "") && (version.html || "") === (note.html || "") && (note.html ? true : (version.body || "") === (note.body || ""));
+const isSheet = (note) => !!note.sheet || note.kind === "sheet";
+// The count of blank rows kept below a sheet's data is not content.
+const sheetText = (note) => JSON.stringify([note.sheet, note.rows], (key, value) => (key === "nRows" ? undefined : value));
+const content = (note) => (isSheet(note) ? { sheet: note.sheet, rows: note.rows || [] } : note.html ? { html: note.html } : { body: note.body || "" });
+const sameContent = (version, note) => version.title === (note.title || "") && (isSheet(note) ? sheetText(version) === sheetText(note) : (version.html || "") === (note.html || "") && (note.html ? true : (version.body || "") === (note.body || "")));
+const isEmpty = (note) => (isSheet(note) ? !(note.rows || []).some((row) => row.some(Boolean)) : !(note.html || note.body));
 
 export const versionsOf = (note) => [...(note?.versions || [])].sort(byAge).reverse();
 
@@ -31,6 +37,7 @@ export const isDue = (note, now = Date.now()) => !(note.versions || []).some((v)
 
 /** Drops old versions: by age, then count per document, then the workspace budget (oldest first). `keep` is never dropped. */
 export function prune(notes, rules, now = Date.now(), keep = "") {
+  if (!rules.count) return; // no history on this plan: nothing is added, and nothing already on the device is erased
   for (const note of notes) {
     if (!note.versions?.length) continue;
     note.versions = note.versions.filter((v) => v.id === keep || now - v.at <= rules.days * DAY).sort(byAge).slice(-rules.count);
@@ -51,7 +58,7 @@ export function prune(notes, rules, now = Date.now(), keep = "") {
  */
 export function addVersion(notes, noteId, source, { by = "You", planId = "free", now = Date.now(), id = crypto.randomUUID() } = {}) {
   const note = notes.find((n) => n.id === noteId);
-  if (!note || !(source.html || source.body)) return null;
+  if (!note || isEmpty(source) || !retentionFor(planId).count) return null;
   const newest = versionsOf(note)[0];
   if (newest && sameContent(newest, source)) return null;
   const version = { id, at: now, by, title: source.title || "", ...content(source) };

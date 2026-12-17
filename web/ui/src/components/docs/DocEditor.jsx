@@ -6,7 +6,7 @@ import { sanitizeDocumentHtml, plainDocumentHtml } from "../../../../dist/featur
 import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
 import { assertNoteCapacity, currentPlan } from "../../../../dist/features/plans.js";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
-import VersionsDialog, { versionHtml } from "./VersionsDialog.jsx";
+import VersionsDialog, { versionHtml, historyPlan } from "./VersionsDialog.jsx";
 import { bindNoteComments } from "../../../../dist/features/note-comments.js";
 import { bindDocumentCommands } from "../../../../dist/features/document-commands.js";
 import { voiceSupported, bindVoiceTyping } from "../../../../dist/features/voice-typing.js";
@@ -18,7 +18,7 @@ import { useEditorView, NavToggle } from "./focus.jsx";
 
 /** Records the document (or an earlier state of it) in its history. */
 function keepVersion(draft, noteId, source) {
-  return addVersion(draft.notes, noteId, source, { by: draft.profile?.displayName || "You", planId: currentPlan().id });
+  return addVersion(draft.notes, noteId, source, { by: draft.profile?.displayName || "You", planId: historyPlan() });
 }
 const closeMenus = (root) => root?.querySelectorAll(".doc-menu[open],.doc-compact-more[open]").forEach((m) => (m.open = false));
 
