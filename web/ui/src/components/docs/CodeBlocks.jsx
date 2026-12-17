@@ -7,20 +7,22 @@ const sourceOf = (text) => text.replace(/^\s*```\s*mermaid\s*\n/, "").replace(/\
 /** The page scale for a zoom choice. "fit" shows a whole page; "fill" makes the page as wide as the window area. */
 /** The page width that Fit and Fill scale: a letter page at 96 dots to the inch. */
 export const PAGE = 816;
-export function useZoom(zoom, areaRef) {
+export function useZoom(zoom, areaRef, paged) {
   const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
-    if (zoom !== "fit" && zoom !== "fill") { setScale(Number(zoom) / 100); return; }
+    // At 100% a page wider than the window is shrunk to fit, rather than scrolling sideways.
+    const shrink = paged && zoom === "100";
+    if (zoom !== "fit" && zoom !== "fill" && !shrink) { setScale(Number(zoom) / 100); return; }
     const area = areaRef.current;
     const measure = () => {
       const width = PAGE, room = area.clientWidth - 24; if (room <= 0) return;
       const tall = innerHeight - Math.max(0, area.getBoundingClientRect().top) - 24;
-      setScale(Math.max(0.3, Math.min(3, zoom === "fill" ? room / width : Math.min(room / width, tall / (width * 1.294)))));
+      setScale(shrink ? Math.min(1, room / width) : Math.max(0.3, Math.min(3, zoom === "fill" ? room / width : Math.min(room / width, tall / (width * 1.294)))));
     };
     measure();
     const watch = new ResizeObserver(measure); watch.observe(area); addEventListener("resize", measure);
     return () => { watch.disconnect(); removeEventListener("resize", measure); };
-  }, [zoom, areaRef]);
+  }, [zoom, areaRef, paged]);
   return scale;
 }
 
@@ -54,7 +56,7 @@ function Diagram({ source, onHeight }) {
  * Sits over the page, outside the editable text, so nothing here is ever saved into the document: a Copy button on each
  * code block, and the drawing under each Mermaid block.
  */
-export default function CodeBlocks({ editorRef, version }) {
+export default function CodeBlocks({ editorRef, version, moved }) {
   const [blocks, setBlocks] = useState([]), [heights, setHeights] = useState({}), [copied, setCopied] = useState(-1);
   useLayoutEffect(() => {
     const editor = editorRef.current; if (!editor) return;
@@ -65,7 +67,7 @@ export default function CodeBlocks({ editorRef, version }) {
     measure();
     const watch = new ResizeObserver(measure); watch.observe(editor);
     return () => watch.disconnect();
-  }, [editorRef, version, heights]);
+  }, [editorRef, version, heights, moved]);
   const copy = (text, i) => navigator.clipboard?.writeText(text).then(() => { setCopied(i); setTimeout(() => setCopied(-1), 1500); });
   return (
     <>

@@ -1,0 +1,24 @@
+/* Letter pages: 816 by 1056 with one-inch margins. Screen only; printing uses the browser's own pages. */
+.doc-page, .doc-margin { display: none; }
+
+@media screen {
+  :root body[data-view="note"] .docs-app .doc-sheet-area.is-paged { max-width: none; min-width: 0; overflow-x: auto; }
+  :root body[data-view="note"] .docs-app .is-paged .doc-paper { isolation: isolate; box-sizing: border-box; width: 816px; max-width: none; min-height: var(--paper-height, 1056px); margin: 0 auto; padding: 96px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  :root body[data-view="note"] .docs-app .is-paged #note-body { width: 624px; max-width: none; min-height: 864px; margin: 0; }
+  .is-paged .doc-page { display: block; position: absolute; z-index: -1; left: 0; width: 816px; height: 1056px; box-sizing: border-box; background: var(--doc-page, var(--surface)); border: 1px solid var(--border); box-shadow: 0 2px 10px rgb(0 0 0 / 8%); pointer-events: none; }
+  .is-paged .doc-margin { display: flex; align-items: center; position: absolute; z-index: 3; left: 96px; width: 624px; height: 96px; color: var(--doc-muted, var(--muted)); font: 13px/1.4 Arial, Helvetica, sans-serif; user-select: none; }
+  .is-paged .doc-margin span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 80%; }
+  .is-paged .doc-margin b { font-weight: 400; margin-left: auto; }
+  .is-paged .doc-margin b.is-center { position: absolute; left: 50%; transform: translateX(-50%); }
+}
+
+@media print {
+  :root body[data-view="note"] .docs-app .doc-paper { zoom: 1 !important; width: auto !important; max-width: none !important; min-height: 0 !important; }
+  :root body[data-view="note"] .docs-app #note-body { max-width: none; min-height: 0; }
+}
+
+.doc-layout-numbers { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+:root body[data-view="note"] .doc-dialog .doc-layout-numbers button { min-height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 17px; background: transparent; color: var(--ink); }
+:root body[data-view="note"] .doc-dialog .doc-layout-numbers button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+:root body[data-view="note"] .doc-dialog label.doc-layout-check { display: flex; align-items: center; gap: 8px; }
+:root body[data-view="note"] .doc-dialog label.doc-layout-check input { width: 16px; min-height: 0; height: 16px; margin: 0; }
