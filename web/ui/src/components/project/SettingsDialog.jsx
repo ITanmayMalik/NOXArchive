@@ -8,9 +8,10 @@ import { canManageLocalProject } from "../../../../dist/features/cloud/project-o
 import { currentPlan, projectSeats } from "../../../../dist/features/plans.js";
 import { initials } from "../../../../dist/store.js";
 import { projectMembers, ownerName, memberName, memberKey } from "../../pages/project/members.js";
-import { addPeople, removePeople, removeEveryone, invitePeople, cancelInvite, saveProjectDetails, deleteProject } from "../../pages/project/actions.js";
+import { addPeople, removePeople, invitePeople, cancelInvite, saveProjectDetails, deleteProject } from "../../pages/project/actions.js";
 import { Modal, ProjectMark } from "./legacy.jsx";
 import { svgElement } from "./svg.jsx";
+import HoldButton from "../HoldButton.jsx";
 
 const TABS = [["general", "General"], ["team", "Team"]];
 const keys = { ArrowRight: 1, ArrowLeft: -1 };
@@ -22,6 +23,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const [tab, setTab] = useState(initialTab);
   const [draft, setDraft] = useState(() => ({ name: project?.name || "", description: project?.description || "", icon: resolveProjectIcon(project?.icon) || project?.icon || PROJECT_ICONS[0], color: project?.color || PROJECT_COLORS[0] }));
   const [confirmText, setConfirmText] = useState(""), [error, setError] = useState(""), [email, setEmail] = useState("");
+  const [picking, setPicking] = useState(false), [deleting, setDeleting] = useState(false);
   if (!project) return null;
   const owner = canManageLocalProject(project), ownerLabel = ownerName(project);
   const members = projectMembers(project);                     // derived every render; the count is members.length
@@ -34,8 +36,10 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const people = <div className="project-team-panel" aria-label="People">
     <h3>People <span className="muted" data-testid="member-count">({members.length})</span></h3>
     <ul className="project-team-list">{members.map((m) => person(m, owner && roleOf(m) !== "Owner" ? <button type="button" className="button secondary" aria-label={`Remove ${memberName(m)} from this project`} onClick={() => result(removePeople(projectId, [memberName(m)]))}>Remove</button> : null))}</ul>
-    {owner ? <div className="project-team-add"><h4>Add people</h4>{addable.length ? <div className="project-team-chips">{addable.map((n) => <button key={n} type="button" className="button secondary" onClick={() => result(addPeople(projectId, [n]))}>+ {n}</button>)}</div> : null}
-      <div className="project-team-chips"><button type="button" className="button secondary" disabled={!addable.length} onClick={() => result(addPeople(projectId, addable))}>Add all</button><button type="button" className="button secondary" disabled={members.length < 2} onClick={() => result(removeEveryone(projectId))}>Remove all</button></div></div>
+    {owner ? <div className="project-team-add">
+      <button type="button" className="button secondary" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>Add people</button>
+      {picking && (addable.length ? <div className="project-people-picker" role="group" aria-label="People you have worked with">{addable.map((n) => <button key={n} type="button" aria-label={`Add ${n}`} onClick={() => result(addPeople(projectId, [n]))}><span className="avatar blue" aria-hidden="true">{initials(n)}</span><span>{n}</span><b aria-hidden="true">Add</b></button>)}</div>
+        : <p className="muted">Everyone you have worked with is already here. Invite someone new by email on the Team tab.</p>)}</div>
       : <p className="muted">Only the owner ({ownerLabel}) can add or remove people.</p>}
   </div>;
   const submit = (e) => { e.preventDefault(); const r = result(saveProjectDetails(projectId, draft)); if (r.ok) { onClose(); onSaved?.(); } };
@@ -49,8 +53,13 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         <div className="project-color-grid" role="group" aria-label="Project color">{PROJECT_COLORS.map((c) => <button key={c} type="button" className={c} aria-label={c} aria-pressed={c === draft.color} onClick={() => setDraft({ ...draft, color: c })}><span aria-hidden="true"></span></button>)}</div></fieldset>
     </form>
     {people}
-    <section className="project-danger" aria-labelledby="project-danger-title"><h3 id="project-danger-title">Delete project</h3><p>This permanently removes the project, its work items, notes and sprints. Type “{project.name}” to confirm.</p>
-      <div className="project-danger-row"><input name="confirm" autoComplete="off" aria-label="Type the project name to confirm" placeholder={project.name} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} /><button type="button" className="button danger" disabled={confirmText !== project.name} onClick={() => { const r = result(deleteProject(projectId)); if (r.ok) { onClose(); navigate("/projects"); } }}>Delete project</button></div></section>
+    <section className="project-danger" aria-labelledby="project-danger-title"><h3 id="project-danger-title">Delete project</h3><p>This permanently removes the project, its work items, notes and sprints.</p>
+      {deleting ? <div className="project-delete-confirm">
+        <p><strong>Are you sure you want to delete this project?</strong> Type “{project.name}”, then hold the button for 3 seconds.</p>
+        <input name="confirm" autoComplete="off" aria-label="Type the project name to confirm" placeholder={project.name} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+        <HoldButton disabled={confirmText !== project.name} onConfirm={() => { const r = result(deleteProject(projectId)); if (r.ok) { onClose(); navigate("/projects"); } }}>Hold to delete project</HoldButton>
+        <button type="button" className="button secondary" onClick={() => { setDeleting(false); setConfirmText(""); }}>Keep project</button>
+      </div> : <button type="button" className="button danger" onClick={() => setDeleting(true)}>Delete project…</button>}</section>
   </> : <div className="project-settings"><div className="project-settings-preview"><ProjectMark project={project} /><strong>{project.name}</strong></div><p>{project.description || "No description yet."}</p>{people}<p className="muted">Only the project owner (<strong>{ownerLabel}</strong>) can change these settings or delete this project.</p></div>;
   const team = <div className="project-team-panel">
     <h3>Members <span className="muted">({members.length})</span></h3><ul className="project-team-list">{members.map((m) => person(m, null))}</ul>
