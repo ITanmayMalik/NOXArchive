@@ -17,12 +17,14 @@
   color: var(--ink) !important; border-color: transparent !important;
   transition: color 120ms ease !important;
 }
+/* Hover is a soft fill with the same corners as the highlight: no box outline, no link underline. */
 @media (hover: hover) {
-  :root body .nox-slider[data-selection-motion] .nox-slider-item:hover:not(.nox-slider-target):not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
-    outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    outline-offset: -2px;
+  :root body .nox-slider[data-selection-motion] .nox-slider-item:hover:not(.nox-slider-target):not(:disabled):not([aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--accent) 10%, transparent) !important;
+    border-radius: var(--slide-radius, 11px); corner-shape: var(--slide-shape, round);
   }
 }
+:root body .nox-slider[data-selection-motion] .nox-slider-item, :root body .nox-slider[data-selection-motion] .nox-slider-item:hover { text-decoration: none !important; }
 :root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target,
 :root body .nox-slider[data-selection-motion] .nox-slider-item.nox-slider-target :is(span,svg,small,strong) { color: var(--on-accent) !important; }
 :root body .nox-slider[data-selection-motion] .nox-slider-item .plan-save-ribbon { color: #142a1d !important; }
