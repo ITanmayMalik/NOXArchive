@@ -3,6 +3,8 @@ import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { messageReactions } from "../../../../dist/features/chat-interactions.js";
 import { messageReceipt } from "../../../../dist/features/message-data.js";
 import Icon, { initials } from "../../components/chats/Icon.jsx";
+import YouTube from "../../components/YouTube.jsx";
+import { youtubeId } from "../../core/youtube.js";
 import MessageText from "../../components/chats/MessageText.jsx";
 import { useChatUi } from "./store.js";
 import { reactTo } from "./actions.js";
@@ -138,6 +140,7 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
           {unsent ? "You unsent this message." : <>
             {chatImage(m.image) && <a className="message-photo" href={m.image} download="nox-photo" onClick={(e) => e.stopPropagation()}><img src={m.image} alt={`Photo from ${m.sender}`} /></a>}
             {chatImage(m.image) && m.body === PHOTO_TEXT ? null : <MessageText text={m.body} query={query} />}
+            {youtubeId(m.body) && <YouTube id={youtubeId(m.body)} />}
           </>}
         </div>
         <div className="message-footnotes">
