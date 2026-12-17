@@ -6,6 +6,12 @@ import { selectionLabel } from "./logic.js";
 
 /** Legacy thread header. Props are primitives and handlers stable, so it never re-renders when menus open. */
 export const ThreadHeader = memo(function ThreadHeader({ id, name, subtitle, direct, color, glyph, photo, starred, onBack, onInfo, onSearch, onStar }) {
+  if (!id) return (
+    <header className="thread-header">
+      <button className="icon-button mobile-back" data-action="chat-back" aria-label="Back to conversations" onClick={onBack}><Glyph name="chevron-left" /></button>
+      <div className="thread-identity"><h2 className="thread-title">{name}</h2></div>
+    </header>
+  );
   return (
     <header className="thread-header">
       <button className="icon-button mobile-back" data-action="chat-back" aria-label="Back to conversations" onClick={onBack}><Glyph name="chevron-left" /></button>

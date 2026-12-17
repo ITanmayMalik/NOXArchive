@@ -23,6 +23,7 @@ import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs, NoteDialog } from "../docs/NoteDialog.jsx";
 import TitleInput from "../docs/TitleInput.jsx";
+import Glyph from "../docs/glyphs.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
 import { clearRange, pasteText, rangeToTsv, rangeOf, rawAt, setFormat, setBorders, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
 import { cellName, colName, displayText, quoteSheet, NUMBER_FORMATS } from "../../pages/sheets/formula.js";
@@ -44,7 +45,6 @@ function download(title, extension, content, type) {
 const bytesOf = (text) => new TextEncoder().encode(text).byteLength;
 
 const FONT_OPTIONS = [...DOC_FONTS].sort((a, b) => a.label.localeCompare(b.label)).map((f) => ({ value: f.id, label: f.label, style: { fontFamily: f.stack } }));
-const Glyph = ({ d }) => <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d={d} /></svg>;
 const Tool = ({ label, onClick, pressed, disabled, children }) => <button type="button" className="sx-tool" title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>{children}</button>;
 
 /** The formula bar: shows the active cell's contents and edits them. */
@@ -337,9 +337,9 @@ export default function SheetEditor({ note, onBack }) {
             <SheetMenu label="Format" items={[["Bold", () => act((d) => setFormat(d, range, { b: true }, hidden))], ["Italic", () => act((d) => setFormat(d, range, { i: true }, hidden))], ["Underline", () => act((d) => setFormat(d, range, { u: true }, hidden))], ["Strikethrough", () => act((d) => setFormat(d, range, { s: true }, hidden))], ["Wrap text", () => act((d) => setFormat(d, range, { w: true }, hidden))]]} />
           </div></div>
         <div className="sx-toolbar" role="toolbar" aria-label="Sheet tools" onMouseDown={(e) => { if (!e.target.closest("select,summary,input")) e.preventDefault(); }}>
-          <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph d="M6 4 3 7l3 3M3 7h6a4 4 0 0 1 0 8H7" /></Tool>
-          <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph d="m10 4 3 3-3 3M13 7H7a4 4 0 0 0 0 8h2" /></Tool>
-          <Tool label="Print (Ctrl+P)" onClick={() => printSheet(store.get(), store.evaluator(), title)}>⎙</Tool>
+          <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph name="undo" /></Tool>
+          <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph name="redo" /></Tool>
+          <Tool label="Print (Ctrl+P)" onClick={() => printSheet(store.get(), store.evaluator(), title)}><Glyph name="print" /></Tool>
           <span className="sx-sep" />
           <Tool label="Format as money" pressed={cur.n === "cur"} onClick={() => act((d) => setFormat(d, range, { n: cur.n === "cur" ? null : "cur" }, hidden))}>$</Tool>
           <Tool label="Format as percent" pressed={cur.n === "pct"} onClick={() => act((d) => setFormat(d, range, { n: cur.n === "pct" ? null : "pct" }, hidden))}>%</Tool>
@@ -359,13 +359,13 @@ export default function SheetEditor({ note, onBack }) {
           <span className="sx-sep" />
           {paint("Fill", "bg")}
           <BordersMenu onPick={(kind, style) => { act((d) => setBorders(d, range, kind, style, hidden)); api.current?.focus(); }} />
-          <Tool label={merged ? "Unmerge cells" : "Merge cells"} pressed={!!merged} disabled={!merged && rows * cols === 1} onClick={() => act((d) => (merged ? unmergeRange(d, range) : mergeRange(d, range)))}><Glyph d="M2 3h12v10H2zM4 8h3m-1-2 1 2-1 2m6-2H9m1-2-1 2 1 2" /></Tool>
+          <Tool label={merged ? "Unmerge cells" : "Merge cells"} pressed={!!merged} disabled={!merged && rows * cols === 1} onClick={() => act((d) => (merged ? unmergeRange(d, range) : mergeRange(d, range)))}><Glyph name="merge" /></Tool>
           <span className="sx-sep" />
-          <Tool label="Align left" pressed={cur.a === "l"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "l" ? null : "l" }, hidden))}><Glyph d="M2 3h12M2 7h8M2 11h12M2 15h8" /></Tool>
-          <Tool label="Align center" pressed={cur.a === "c"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "c" ? null : "c" }, hidden))}><Glyph d="M2 3h12M4 7h8M2 11h12M4 15h8" /></Tool>
-          <Tool label="Align right" pressed={cur.a === "r"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "r" ? null : "r" }, hidden))}><Glyph d="M2 3h12M6 7h8M2 11h12M6 15h8" /></Tool>
-          <Tool label="Wrap text" pressed={!!cur.w} onClick={() => act((d) => setFormat(d, range, { w: true }, hidden))}><Glyph d="M2 3h12M2 8h10a2 2 0 0 1 0 4H9m2-2-2 2 2 2M2 12h4" /></Tool>
-          <details className="sx-menu"><summary title="Conditional formatting and more" aria-label="Format"><Glyph d="M2 3h12v10H2zM2 7h12M6 7v6" /></summary><div className="sx-menu-panel">
+          <Tool label="Align left" pressed={cur.a === "l"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "l" ? null : "l" }, hidden))}><Glyph name="align-left" /></Tool>
+          <Tool label="Align center" pressed={cur.a === "c"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "c" ? null : "c" }, hidden))}><Glyph name="align-center" /></Tool>
+          <Tool label="Align right" pressed={cur.a === "r"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "r" ? null : "r" }, hidden))}><Glyph name="align-right" /></Tool>
+          <Tool label="Wrap text" pressed={!!cur.w} onClick={() => act((d) => setFormat(d, range, { w: true }, hidden))}><Glyph name="wrap" /></Tool>
+          <details className="sx-menu"><summary title="Conditional formatting and more" aria-label="Format"><Glyph name="conditional" /></summary><div className="sx-menu-panel">
             <button type="button" onClick={run(() => act((d) => setFormat(d, range, { w: true }, hidden)))}>{cur.w ? "Stop wrapping text" : "Wrap text"}</button>
             <button type="button" disabled={rows * cols === 1} onClick={run(() => act((d) => mergeRange(d, range)))}>Merge cells</button>
             <button type="button" disabled={!merged} onClick={run(() => act((d) => unmergeRange(d, range)))}>Unmerge cells</button>
@@ -376,13 +376,13 @@ export default function SheetEditor({ note, onBack }) {
             <button type="button" onClick={run(() => setDialog("rule"))}>Conditional formatting…</button>
           </div></details>
           <span className="sx-sep" />
-          <Tool label="Sum the numbers" onClick={sum}>Σ</Tool>
-          <Tool label="Filter (Ctrl+Shift+L)" pressed={!!data.filter} onClick={toggleFilter}><Glyph d="M2 3h12L10 8v5l-4-2V8Z" /></Tool>
-          <details className="sx-menu"><summary title="Insert chart" aria-label="Chart"><Glyph d="M2 2v12h12M5 11V8m3 3V5m3 6V7" /></summary><div className="sx-menu-panel">
+          <Tool label="Sum the numbers" onClick={sum}><Glyph name="sum" /></Tool>
+          <Tool label="Filter (Ctrl+Shift+L)" pressed={!!data.filter} onClick={toggleFilter}><Glyph name="filter" /></Tool>
+          <details className="sx-menu"><summary title="Insert chart" aria-label="Chart"><Glyph name="chart" /></summary><div className="sx-menu-panel">
             {CHART_TYPES.map(([id, name]) => <button key={id} type="button" onClick={run(() => addChart(id))}>{name} chart</button>)}
             <p>Select the data first. A text first row or column becomes the labels.</p></div></details>
-          <Tool label="Find and replace (Ctrl+F)" onClick={() => setFinding((v) => !v)}><Glyph d="M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm4-1 3 3" /></Tool>
-          <details className="sx-menu"><summary title="Data tools" aria-label="Data"><Glyph d="M8 2c3 0 5 .9 5 2s-2 2-5 2-5-.9-5-2 2-2 5-2ZM3 4v8c0 1.1 2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2 2 5 2s5-.9 5-2" /></summary><div className="sx-menu-panel">
+          <Tool label="Find and replace (Ctrl+F)" onClick={() => setFinding((v) => !v)}><Glyph name="search" /></Tool>
+          <details className="sx-menu"><summary title="Data tools" aria-label="Data"><Glyph name="data" /></summary><div className="sx-menu-panel">
             <button type="button" onClick={run(() => setDialog("list"))}>Dropdown list…</button>
             <button type="button" onClick={run(() => addCheckboxes(store, range, hidden))}>Add checkboxes</button>
             {cur.ck && <button type="button" onClick={run(() => act((d) => setFormat(d, range, { ck: true }, hidden)))}>Remove checkboxes</button>}

@@ -12,3 +12,15 @@
 /* Name on top, menus under it, in both editors. */
 :root body[data-view="note"] .docs-app .doc-identity { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 0; }
 :root body[data-view="note"] .docs-app .doc-header-actions :is(.doc-save-button, .doc-comments-button, .sx-share) { display: inline-flex; align-items: center; justify-content: center; height: 36px; margin: 0; }
+/* The name sits straight above "File". */
+:root body[data-view="note"] .docs-app .doc-identity .doc-menus { margin: 0; }
+/* One toolbar card, the same size and place in both editors. */
+:root body[data-view="note"] .docs-app.docs-app .doc-toolbar,
+:root body[data-view="note"] .docs-app.sx-app .doc-header .sx-toolbar { margin: 0 12px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: none; backdrop-filter: none; }
+:root body[data-view="note"] .docs-app.sx-app .doc-header .sx-toolbar { flex: 0 0 calc(100% + 2px); margin: 0 -1px; }
+:root body[data-view="note"] .docs-app.sx-app .doc-header { border-bottom: 0; padding-bottom: 8px; }
+/* Icons and letters large enough to read at a glance. */
+:root body .docs-app :is(.doc-toolbar, .sx-toolbar) .ed-glyph { width: 20px; height: 20px; flex: none; }
+:root body .docs-app :is(.doc-toolbar, .sx-toolbar) :is(button, summary):not(.nox-select, .sx-menu-panel *) { min-width: 34px; height: 34px; min-height: 34px; font-size: 17px; }
+:root body .docs-app :is(.doc-toolbar, .sx-toolbar) .paint-face svg { width: 20px; height: 20px; }
+:root body .docs-app :is(.doc-toolbar, .sx-toolbar) .paint-face b { font-size: 17px; line-height: 20px; }
