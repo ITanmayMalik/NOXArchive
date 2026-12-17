@@ -109,11 +109,8 @@ export default function SheetEditor({ note, onBack }) {
   const fx = useRef(null), pointRef = useRef(null);
   const app = useRef(null), api = useRef(null), timer = useRef(0), dirty = useRef(false), titleRef = useRef(title);
 
-  // Fill exactly the space below the fixed top bar so only the grid scrolls, not the page.
-  useLayoutEffect(() => {
-    const fit = () => { const el = app.current; if (!el) return; window.scrollTo(0, 0); el.style.height = `${Math.max(420, window.innerHeight - (el.getBoundingClientRect().top + window.scrollY))}px`; };
-    fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit);
-  }, []);
+  // Pure CSS flex fills the viewport cleanly; just ensure the window starts at the top.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
   // Editing together: what others change is shown here, and what is changed here is sent to them.
   const book = () => tabsRef.current.map((t) => ({ id: t.id, name: t.name, data: t.store.get() }));
   const applyShared = (next, remote) => {
