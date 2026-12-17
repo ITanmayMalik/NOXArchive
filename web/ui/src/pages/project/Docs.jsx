@@ -1,3 +1,4 @@
+import FileIcon from "../../components/docs/FileIcon.jsx";
 import { useNavigate } from "react-router-dom";
 import { useProjectContext } from "./context.js";
 import { toggleStar } from "./actions.js";
@@ -16,7 +17,7 @@ export default function Docs() {
           const title = note.body?.split("\n")[0] || note.author || "Untitled document", author = note.author === "You" ? workspace.profile?.displayName || "You" : note.author, active = (workspace.starred || []).some((s) => s.kind === "note" && s.id === note.id);
           return (
             <div key={note.id} className="project-document-entry">
-              <button className="project-document-open" onClick={open}><span className="project-document-name"><span className="jira-doc-icon"><Icon name="note" /></span><span><strong>{title}</strong><small>{(note.body || "").replace(/\n/g, " ").slice(0, 125)}</small></span></span><span className="project-document-owner">{author}</span><span className="project-document-type">Document</span></button>
+              <button className="project-document-open" onClick={open}><span className="project-document-name"><span className="jira-doc-icon"><FileIcon kind={note.kind} /></span><span><strong>{title}</strong><small>{(note.body || "").replace(/\n/g, " ").slice(0, 125)}</small></span></span><span className="project-document-owner">{author}</span><span className="project-document-type">Document</span></button>
               <button className="project-star" aria-pressed={active} aria-label={`${active ? "Unstar" : "Star"} ${title}`} title={active ? "Remove from starred" : "Add to starred"} onClick={() => toggleStar("note", note.id)}>{active ? "★" : "☆"}</button>
               <button className="icon-button note-manage-button" type="button" aria-label={`Actions for ${title}`} title="Document actions" onClick={open}><Icon name="more" /></button>
             </div>

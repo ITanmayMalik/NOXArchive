@@ -6,6 +6,7 @@ import { sanitizeDocumentHtml, plainDocumentHtml } from "../../../../dist/featur
 import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
 import { assertNoteCapacity, currentPlan } from "../../../../dist/features/plans.js";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
+import FileIcon from "./FileIcon.jsx";
 import ColorPicker, { NAMED } from "../sheets/ColorPicker.jsx";
 import VersionsDialog, { versionHtml, historyPlan } from "./VersionsDialog.jsx";
 import { bindNoteComments } from "../../../../dist/features/note-comments.js";
@@ -46,7 +47,7 @@ function SheetView({ note, onBack }) {
   const csv = () => { const url = URL.createObjectURL(new Blob([rowsToCsv(note.rows || [])], { type: "text/csv" })), a = document.createElement("a"); a.href = url; a.download = `${title.replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   return (
     <section className="docs-app" data-note={note.id}>
-      <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><Icon name="note" /></a>
+      <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><FileIcon /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1></div>
         <div className="doc-header-actions"><button className="button secondary" onClick={() => setDialog({ type: "rename", id: note.id })}>Rename</button><button className="doc-save-button" type="button" onClick={csv}>Export CSV</button></div></header>
       <div className="doc-recovery-notice" role="status">Sheet preview · read-only · {body.length} rows. The sheet editor is coming soon.</div>
@@ -155,7 +156,7 @@ function RichView({ note, onBack }) {
 
   return (
     <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
-      <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
+      <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><FileIcon /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1><div className="doc-menus">
           <Menu run={run} label="File" actions={[["save", "Save note"], ["versions", "Version history…"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>
@@ -188,7 +189,7 @@ function RichView({ note, onBack }) {
           {st.headings.length ? st.headings.map((h, i) => <button key={i} type="button" data-doc-outline={i} className={`outline-${h.tag}`} onClick={() => { editorRef.current.querySelectorAll("h1,h2,h3")[i]?.scrollIntoView({ block: "center", behavior: "smooth" }); editorRef.current.focus({ preventScroll: true }); }}>{h.text}</button>) : <p>Headings you add to the document will appear here.</p>}</div></aside>
         <div className={`doc-sheet-area doc-zoom-${zoom}`} id="doc-sheet-area"><div className="doc-ruler" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
           <div className="doc-paper"><div ref={editorRef} id="note-body" role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning spellCheck data-placeholder="Start writing…" dangerouslySetInnerHTML={{ __html: initial }} />
-            <section className="doc-empty-hint" hidden={!st.empty || writing}><Icon name="note" /><h3>Your next idea starts here</h3><p>Write directly on the page. Type / to insert a block.</p><button type="button" className="doc-start-writing button primary" data-doc-action="start-writing" onClick={() => run("start-writing")}>Start writing</button></section></div>
+            <section className="doc-empty-hint" hidden={!st.empty || writing}><FileIcon /><h3>Your next idea starts here</h3><p>Write directly on the page. Type / to insert a block.</p><button type="button" className="doc-start-writing button primary" data-doc-action="start-writing" onClick={() => run("start-writing")}>Start writing</button></section></div>
           <div className="doc-page-caption">NOX Archive document · <span data-account-sync-label>{saveText}</span></div></div>
         <aside className="note-comments" id="note-comments" aria-label="Note comments" hidden={!commentsOpen}><header><div><h2>Comments <span id="note-comment-count">0</span></h2><p>Comments stay linked to the text you select.</p></div><button type="button" data-comment-action="close" aria-label="Close comments">×</button></header><div id="note-comment-list" aria-live="polite"></div><p id="note-comment-selection-help">Select text on the page, then choose <strong>+</strong> beside the selection.</p>
           <form id="note-comment-form" hidden><label htmlFor="note-comment-body">Add a comment</label><blockquote id="note-comment-quote" hidden></blockquote><button type="button" className="comment-clear" data-comment-action="clear" hidden>Cancel comment</button><textarea id="note-comment-body" rows={3} maxLength={2000} required placeholder="Write a comment…"></textarea><div className="comment-compose-footer"><small>Saved in this browser</small><button type="submit" className="comment-primary">Post comment</button></div><p id="note-comment-error" role="status"></p></form></aside>

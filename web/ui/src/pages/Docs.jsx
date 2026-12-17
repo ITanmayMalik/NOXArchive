@@ -12,6 +12,7 @@ import ImportDialog from "../components/sheets/SheetsImportDialog.jsx";
 import SheetEditor from "../components/sheets/SheetEditor.jsx";
 import { SharedSheets } from "../components/sheets/Live.jsx";
 import SheetIcon from "../components/sheets/SheetIcon.jsx";
+import FileIcon from "../components/docs/FileIcon.jsx";
 import { newSheetNote } from "./sheets/create.js";
 import { Breadcrumbs, NoteDialog } from "../components/docs/NoteDialog.jsx";
 import DocEditor from "../components/docs/DocEditor.jsx";
@@ -47,7 +48,7 @@ function Library({ open }) {
   };
   const createSheet = () => { const id = crypto.randomUUID(); update((d) => { d.notes.push(newSheetNote(d, id)); }); open(id, "sheet"); }; // SHEETS HOOK
   const importing = (files = []) => { setDrop(files); setDialog({ type: "import" }); };
-  const newButton = (cls) => <button className={`button ${cls}`} onClick={create}>{cls === "primary" ? <><Icon name="plus" /> New document</> : "Create a document"}</button>;
+  const newButton = (cls) => <button className={`button ${cls}`} onClick={create}>{cls === "primary" ? <><FileIcon /> New document</> : "Create a document"}</button>;
   return (
     <div className="docs-library" onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); importing([...e.dataTransfer.files]); } }}>
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs" }]} />
@@ -61,7 +62,7 @@ function Library({ open }) {
       <section className="document-library-list" aria-label="Documents">
         {docs.length ? docs.map((n) => (
           <article key={n.id}>
-            <button data-action="open-note" onClick={() => open(n.id, n.kind)}>{n.kind === "sheet" ? <SheetIcon className="sx-library-icon" /> : <Icon name="note" />}<span><strong>{libraryTitle(n)}</strong><small>{n.author || "You"}{n.visited ? " · Recently opened" : ""}</small></span></button>
+            <button data-action="open-note" onClick={() => open(n.id, n.kind)}>{n.kind === "sheet" ? <SheetIcon className="sx-library-icon" /> : <FileIcon />}<span><strong>{libraryTitle(n)}</strong><small>{n.author || "You"}{n.visited ? " · Recently opened" : ""}</small></span></button>
             {n.project ? <a href={`/project/${encodeURIComponent(n.project)}/docs`}>{n.projectName}</a> : <span className="document-personal-scope">Personal</span>}
             <button className="icon-button note-manage-button" type="button" aria-label={`Actions for ${libraryTitle(n).slice(0, 90)}`} title="Document actions" onClick={() => setDialog({ type: "options", id: n.id })}><Icon name="more" /></button>
           </article>
