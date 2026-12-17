@@ -1,0 +1,14 @@
+/* The top bar both editors share: the same name field and menus, a size up. */
+:root body[data-view="note"] .docs-app .doc-header { min-height: 56px; padding: 8px 14px; gap: 10px; }
+:root body[data-view="note"] .docs-app .doc-file-mark { width: 32px; height: 37px; }
+:root body[data-view="note"] .docs-app .doc-file-mark svg { width: 28px; height: 32px; }
+:root body[data-view="note"] .docs-app .doc-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
+:root body[data-view="note"] .docs-app .doc-identity h1 { margin: 0; max-width: 24rem; font-size: 18px; }
+:root body[data-view="note"] .docs-app .doc-identity .doc-title-input { width: auto; max-width: 100%; min-height: 36px; margin: 0; padding: 2px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; box-shadow: none; color: inherit; font: inherit; font-size: 18px; font-weight: 600; text-overflow: ellipsis; }
+:root body[data-view="note"] .docs-app .doc-identity .doc-title-input:hover { border-color: var(--border); }
+:root body[data-view="note"] .docs-app .doc-identity .doc-title-input:focus { border-color: var(--accent-ink); background: var(--surface); }
+:root body[data-view="note"] .docs-app .doc-menus summary { min-height: 34px; display: inline-flex; align-items: center; padding-inline: 10px; font-size: 14.5px; list-style: none; cursor: pointer; }
+:root body[data-view="note"] .docs-app .doc-header-actions :is(.doc-save-button, .doc-comments-button, .button, .sx-tool) { min-height: 36px; padding-inline: 14px; font-size: 14px; }
+/* Name on top, menus under it, in both editors. */
+:root body[data-view="note"] .docs-app .doc-identity { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 0; }
+:root body[data-view="note"] .docs-app .doc-header-actions :is(.doc-save-button, .doc-comments-button, .sx-share) { display: inline-flex; align-items: center; justify-content: center; height: 36px; margin: 0; }

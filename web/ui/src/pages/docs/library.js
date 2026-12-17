@@ -4,8 +4,8 @@ export const TITLE_MAX = 120;
 export function libraryTitle(note) {
   return String(note.title || String(note.body || "").split("\n").find((l) => l.trim()) || (note.kind === "sheet" ? "Untitled sheet" : "Untitled document")).slice(0, TITLE_MAX);
 }
-/** Editor heading: the name it was given. */
-export const editorTitle = (note) => note.title || "Untitled document";
+/** Editor heading: the same name the library shows. */
+export const editorTitle = (note) => libraryTitle(note);
 /** Folder names are one level of a path, so they never hold a slash. */
 export const cleanFolderName = (name) => String(name || "").replace(/[\\/]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 /** True when `path` is `folder` or sits inside it. */

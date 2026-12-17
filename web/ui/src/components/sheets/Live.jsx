@@ -130,7 +130,7 @@ function ShareDialog({ note, book, onClose }) {
 export function LiveMenu({ note, live, book }) {
   const [dialog, setDialog] = useState(false), [error, setError] = useState("");
   if (!note.live) return <>
-    <button type="button" className="sx-tool sx-share" onClick={() => setDialog(true)}>Share</button>
+    <button type="button" className="doc-save-button sx-share" onClick={() => setDialog(true)}>Share</button>
     {dialog && <ShareDialog note={note} book={book} onClose={() => setDialog(false)} />}
   </>;
   const stop = async () => {
