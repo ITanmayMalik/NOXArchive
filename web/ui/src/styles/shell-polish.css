@@ -220,3 +220,5 @@ body[data-view="note"] .nox-upsell { display: none; }
 body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x, .mobile-back, .sx-find button, .sx-chart button, .calendar-toolbar button, .note-comments header button) > svg { display: block; width: 18px; height: 18px; margin: auto; }
 body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid; place-items: center; padding: 0; }
 .avatar > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+/* The message box keeps the same space below as at its sides, so its focus ring never reads as cut off. */
+:root body .chat-thread form.composer { margin-bottom: 14px; }

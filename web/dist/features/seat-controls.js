@@ -7,7 +7,7 @@ function updateSeats(input){
  const panel=input.closest(".payment-review"),error=panel.querySelector("#business-seat-error");
  if(!input.validity.valid){
   input.setAttribute("aria-invalid","true");error.textContent="Enter a whole number from 2 to 99.";
-  panel.querySelector(".payment-review-total strong").textContent="—";panel.querySelector(".payment-review-total p").textContent="Enter a valid seat count to calculate pricing.";panel.querySelector(".payment-price-breakdown").hidden=true;panel.querySelector(".business-seat-unit").textContent="Quote unavailable until the seat count is valid.";return false;
+  panel.querySelector(".payment-review-total strong").textContent="-";panel.querySelector(".payment-review-total p").textContent="Enter a valid seat count to calculate pricing.";panel.querySelector(".payment-price-breakdown").hidden=true;panel.querySelector(".business-seat-unit").textContent="Quote unavailable until the seat count is valid.";return false;
  }
  input.removeAttribute("aria-invalid");error.textContent="";
  const quantity=input.valueAsNumber,next=document.createElement("template");next.innerHTML=planReview(PLANS.business,panel.dataset.annual==="true",quantity);

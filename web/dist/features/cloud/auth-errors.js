@@ -31,7 +31,7 @@ export function authError(error) {
       "bulletin/username-taken":
         "That username is already taken. Choose another.",
       "bulletin/username-invalid":
-        "Use 3–24 lowercase letters, numbers or underscores.",
+        "Use 3 to 24 lowercase letters, numbers or underscores.",
     }[error?.code] ||
     "The account operation could not be completed. Please try again."
   );

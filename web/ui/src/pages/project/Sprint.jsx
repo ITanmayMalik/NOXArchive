@@ -22,7 +22,7 @@ export default function Sprint() {
     <>
       <div className="project-section-heading"><div><h2>Sprint</h2><p>Work assigned to the selected sprint.</p></div>
         <label className="project-sprint-picker"><span className="sr-only">Select sprint</span><select id="project-sprint-filter" value={sprint.id} onChange={(e) => setSprintId(e.target.value)}>{sprints.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label></div>
-      <div className="project-sprint-banner"><div><strong>{sprint.title}</strong><p>{sprint.start} – {sprint.end} · {tasks.length} visible items · {totals(tasks).total} pts</p></div><span className="project-sprint-state">{sprint.status || "planned"}</span>
+      <div className="project-sprint-banner"><div><strong>{sprint.title}</strong><p>{sprint.start} to {sprint.end} · {tasks.length} visible items · {totals(tasks).total} pts</p></div><span className="project-sprint-state">{sprint.status || "planned"}</span>
         {sprint.status === "active" ? <button className="button secondary" onClick={() => openCompleteSprint(sprint)}>Complete sprint</button> : sprint.status === "completed" ? null : <button className="button primary" onClick={() => announce(sprintTransition(sprint.id, "start"), "Sprint started.")}>Start sprint</button>}</div>
       <WorkSearch value={query} onChange={setQuery} />
       <BulkBar tasks={sel.open} selected={sel.selected} workspace={workspace} onToggleAll={sel.onToggleAll} onClear={sel.clear} onApply={sel.apply} />

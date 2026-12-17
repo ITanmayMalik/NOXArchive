@@ -32,9 +32,9 @@ export function resolveShortcut(state, reference) {
     return { kind, id, title, subtitle: `${note.kind === "sheet" ? "Sheet" : "Note"} · ${project?.name||"Personal docs"}`, project: project?.name||"Personal docs", projectId: project?.id||"", icon: "note", fileKind: note.kind === "sheet" ? "sheet" : "doc", type: note.kind === "sheet" ? "Sheet" : "Note", href: address.href(`/note/${encodeURIComponent(id)}`) };
   }
   const direct = state.directs.find((item) => item.id === id);
-  if (direct) return { kind, id, title: direct.name, subtitle: "Direct message", type: "Direct message", project: "—", icon: "chats", href: address.href("/chats") };
+  if (direct) return { kind, id, title: direct.name, subtitle: "Direct message", type: "Direct message", project: "-", icon: "chats", href: address.href("/chats") };
   const group=(state.groupChats||[]).find(item=>item.id===id);
-  if(group)return {kind,id,title:group.name,subtitle:"Group chat",type:"Group chat",project:"—",icon:"chats",href:address.href(`/chats/${encodeURIComponent(id)}`)};
+  if(group)return {kind,id,title:group.name,subtitle:"Group chat",type:"Group chat",project:"-",icon:"chats",href:address.href(`/chats/${encodeURIComponent(id)}`)};
   const project = state.projects.find((item) => item.id === id);
   return project ? { kind, id, title: project.name, subtitle: "Project chat", type: "Project chat", project: project.name, projectId: id, icon: "chats", href: address.href("/chats") } : null;
 }

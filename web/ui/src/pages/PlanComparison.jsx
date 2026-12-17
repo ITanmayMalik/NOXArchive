@@ -5,7 +5,7 @@ import { VENDORS, FX, VERIFIED_ON, cad, comparisonQuote } from './plans/competit
 import { selectedFeatureGroups, FEATURE_SOURCES } from './plans/competitorFeatures.js';
 import './plans/competitor-comparison.css';
 
-const status = { y: ['✓', 'Included'], l: ['◒', 'Limited'], n: ['×', 'Not included'], s: ['◐', 'Coming soon'], a: ['+', 'Separate service required'], q: ['—', 'Not clearly documented'] };
+const status = { y: ['✓', 'Included'], l: ['◒', 'Limited'], n: ['×', 'Not included'], s: ['◐', 'Coming soon'], a: ['+', 'Separate service required'], q: ['-', 'Not clearly documented'] };
 const freeTiers = () => Object.fromEntries(VENDORS.map(v => [v.id, 'free']));
 export default function PlanComparison() {
   const [planId, setPlan] = useState('free');

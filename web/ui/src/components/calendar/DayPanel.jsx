@@ -17,7 +17,7 @@ export default function DayPanel({ headingId, headingRef, day, projectId, items,
       {sprints.map((sprint) => (
         <article key={sprint.id} className="calendar-sprint">
           <strong>{sprint.title}</strong>
-          <span>{sprint.start} – {sprint.end}</span>
+          <span>{sprint.start} to {sprint.end}</span>
           <span>{sprint.status || "planned"}</span>
           <a href={`/project/${encodeURIComponent(projectId)}/sprint`} data-action="view-sprint" data-id={sprint.id} data-project={projectId}>Open sprint</a>
         </article>

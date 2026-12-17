@@ -67,7 +67,7 @@ export function parseTaskCsv(text, sourceName = "CSV file") {
       try {
         if (record.length > headers.length) throw Error("Record has more fields than the header.");
         const title = (record[titleColumn] || "").trim().replace(/[\r\n]+/g, " ");
-        if (!title || title.length > 180) throw Error("Summary must contain 1–180 characters.");
+        if (!title || title.length > 180) throw Error("Summary must contain 1 to 180 characters.");
         const inputStatus = (record[statusColumn] || "").trim();
         const status = inputStatus ? statusNames.get(inputStatus.toLowerCase().replace(/[\s_-]+/g, "")) : "Not started";
         if (!status) throw Error(`Unsupported status “${inputStatus.slice(0, 80)}”. Use To Do, In Progress, In Review or Done.`);

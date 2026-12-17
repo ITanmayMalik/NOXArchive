@@ -13,7 +13,7 @@ export default function SprintChart({ workspace, sprint }) {
   const note = (sprint.status === "planned" ? "Sprint not started. Dashed line previews ideal effort; actual tracking starts when the sprint begins." : model.hasRecordedHistory ? `Recorded since ${new Date(actual[0].at).toLocaleString()}. Earlier history is unavailable.` : "Only the current state is known. Future changes will build the recorded burndown.") + (sprint.status === "completed" && effort.remaining ? " Unfinished points were returned to Backlog; closing the sprint does not count them as completed." : "");
   return (
     <article className="sprint-burndown-card" data-sprint-chart={sprint.id}>
-      <header><div><h3>{sprint.title}</h3><p>{sprint.start} – {sprint.end}</p></div><span className="pill">{sprint.status || "planned"}</span></header>
+      <header><div><h3>{sprint.title}</h3><p>{sprint.start} to {sprint.end}</p></div><span className="pill">{sprint.status || "planned"}</span></header>
       <p className="sprint-chart-summary">{summary}</p>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${sprint.title} story-point burndown. ${summary}`}>
         <title>{sprint.title} burndown</title>

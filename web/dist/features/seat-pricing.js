@@ -3,7 +3,7 @@ export const BUSINESS_SEATS=Object.freeze({minimum:2,maximum:99,discountFrom:11,
 
 /** Validates paid capacity separately from project memberships. @param {object} plan Catalog policy. @param {number} seats Requested paid capacity. @returns {number} Validated quantity. */
 export function paidSeatCount(plan,seats=plan.perSeat?BUSINESS_SEATS.minimum:1){
- if(!Number.isSafeInteger(seats)||seats<(plan.perSeat?BUSINESS_SEATS.minimum:1)||seats>(plan.perSeat?BUSINESS_SEATS.maximum:1))throw Error("Enter 2–99 Business seats; other plans use one subscription.");
+ if(!Number.isSafeInteger(seats)||seats<(plan.perSeat?BUSINESS_SEATS.minimum:1)||seats>(plan.perSeat?BUSINESS_SEATS.maximum:1))throw Error("Enter 2 to 99 Business seats; other plans use one subscription.");
  return seats;
 }
 

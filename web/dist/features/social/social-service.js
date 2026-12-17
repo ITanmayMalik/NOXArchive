@@ -118,7 +118,7 @@ export function createSocialService({ sdk, db }, identity) {
   async function createGroup(name, id = crypto.randomUUID()) {
     await requireFeature("standaloneGroups");
     if (!name.trim() || name.trim().length > 120)
-      throw Error("Enter a group name of 1–120 characters.");
+      throw Error("Enter a group name of 1 to 120 characters.");
     const spaceId = `${uid}_group-${id}`,
       space = sdk.doc(db, "contextChatSpaces", spaceId),
       link = sdk.doc(db, "contextAccounts", uid, "chatLinks", spaceId);
