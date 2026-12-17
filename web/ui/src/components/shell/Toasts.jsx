@@ -1,3 +1,4 @@
+import { Icon as Glyph } from "./ShellParts.jsx";
 import { useEffect, useRef } from "react";
 import { useNotifications } from "../../core/notifications.js";
 import { getWorkspace, subscribe } from "../../core/workspace.js";
@@ -24,7 +25,7 @@ function Toast({ n }) {
   return (
     <div ref={root} role="status" className="nox-pop" onMouseEnter={pause} onMouseLeave={run} onFocus={pause} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) run(); }}>
       <div className="nox-pop-copy">{href ? <a href={href} onClick={close}>{body}</a> : body}</div>
-      <button type="button" className="nox-pop-close" aria-label="Dismiss notification" onClick={close}>×</button>
+      <button type="button" className="nox-pop-close" aria-label="Dismiss notification" onClick={close}><Glyph name="close" /></button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Icon as Glyph } from "../components/shell/ShellParts.jsx";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -18,7 +19,7 @@ export default function Auth() {
   const click = (e) => { if (e.target.closest("[data-auth-close]")) navigate("/"); };
   return createPortal(
     <main className="auth-page" onClick={click}>
-      <button type="button" className="auth-page-close" data-auth-close aria-label="Back to the workspace">×</button>
+      <button type="button" className="auth-page-close" data-auth-close aria-label="Back to the workspace"><Glyph name="close" /></button>
       {/* Static, trusted markup: nothing typed by anyone is interpolated into it. */}
       <div key={mode} dangerouslySetInnerHTML={{ __html: authScreen(mode) }} />
     </main>,
