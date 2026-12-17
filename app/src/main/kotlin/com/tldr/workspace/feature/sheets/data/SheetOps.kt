@@ -64,7 +64,7 @@ private fun List<List<String>>.rewriteAll(map: (Int, Int, Role) -> Pair<Int, Int
     map { row -> if (row.any(::isFormula)) row.map { rewriteRefs(it, map) } else row }
 
 internal fun Sheet.insertRow(at: Int): Sheet {
-    if (rowCount >= MAX_SHEET_ROWS || at < 0) return this
+    if (rowCount >= SHEET_ROWS || at < 0) return this
     val grown = rows.toMutableList().also { if (at < it.size) it.add(at, emptyList()) }
     val move = { r: Int, c: Int -> (if (r >= at) r + 1 else r) to c }
     return copy(rows = grown.rewriteAll { r, c, _ -> move(r, c) }, rowCount = rowCount + 1, formats = remapFormats(move),

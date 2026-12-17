@@ -1,6 +1,6 @@
 // Reading and writing Excel (.xlsx) files: a zip of XML. Values, formulas, tabs, merged cells, column widths, frozen
 // panes and the common cell styles travel both ways. Charts, filters and colour rules do not.
-import { colName, colIndex, createEvaluator, displayText, isError, isFormula, renameSheetRefs, MAX_ROWS, MAX_COLS, MAX_TEXT } from "./formula.js";
+import { colName, colIndex, createEvaluator, displayText, isError, isFormula, renameSheetRefs, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "./formula.js";
 import { emptyData, usedBounds, fromNote, DEFAULT_COL_WIDTH } from "./model.js";
 import { toWorkbook, uniqueName, MAX_TABS } from "./workbook.js";
 
@@ -96,7 +96,7 @@ function readSheet(xml, strings, styles) {
   const data = emptyData(), rows = [], fmt = {}, shared = new Map(); let dropped = 0;
   for (const cell of elements(elements(xml, "sheetData")[0]?.inner ?? "", "c")) {
     const at = position(cell.a.r); if (!at) continue;
-    const [r, c] = at; if (r >= MAX_ROWS || c >= MAX_COLS) { dropped++; continue; }
+    const [r, c] = at; if (r >= SHEET_ROWS || c >= MAX_COLS) { dropped++; continue; }
     const style = styles[Number(cell.a.s)] ?? {}, v = elements(cell.inner, "v")[0], f = elements(cell.inner, "f")[0];
     let value = v ? unescape(v.inner) : "";
     if (cell.a.t === "s") value = strings[Number(value)] ?? "";
@@ -149,6 +149,7 @@ export async function readXlsx(bytes) {
 // ---------- writing ----------
 const CODES = { num: "#,##0.00", int: "#,##0", cur: '"$"#,##0.00', eur: '"€"#,##0.00', gbp: '"£"#,##0.00', pct: "0.00%", sci: "0.00E+00", date: "yyyy-mm-dd", mdy: "m/d/yyyy", long: "mmm d, yyyy" };
 const FILLS = { red: "FFF8CECC", green: "FFD5E8D4", blue: "FFDAE8FC", yellow: "FFFFF2CC", purple: "FFE1D5E7", gray: "FFEDEDED" };
+const argb = (named, v) => named[v] ?? `FF${v.slice(1).toUpperCase()}`;
 const INKS = { red: "FFC62828", green: "FF1B7F3B", blue: "FF1565C0", yellow: "FF8A6100", purple: "FF6A3FB5", gray: "FF666A70" };
 // Excel has these under a prefix or not at all, so their results are written as values.
 const VALUES_ONLY = /\b(PIVOT|FILTER|UNIQUE|SORT|SEQUENCE|XLOOKUP|TEXTJOIN)\s*\(/i;
@@ -162,8 +163,8 @@ function styleBook() {
       if (!f) return 0;
       const key = JSON.stringify([f.b, f.i, f.u, f.s, f.fg, f.bg, f.n, f.d, f.a, f.w, f.bd]);
       if (seen.has(key)) return seen.get(key);
-      const font = indexIn(fonts, `<font>${f.b ? "<b/>" : ""}${f.i ? "<i/>" : ""}${f.u ? "<u/>" : ""}${f.s ? "<strike/>" : ""}<sz val="11"/>${f.fg ? `<color rgb="${INKS[f.fg]}"/>` : ""}<name val="Calibri"/></font>`);
-      const fill = f.bg ? indexIn(fills, `<fill><patternFill patternType="solid"><fgColor rgb="${FILLS[f.bg]}"/></patternFill></fill>`) : 0;
+      const font = indexIn(fonts, `<font>${f.b ? "<b/>" : ""}${f.i ? "<i/>" : ""}${f.u ? "<u/>" : ""}${f.s ? "<strike/>" : ""}<sz val="11"/>${f.fg ? `<color rgb="${argb(INKS, f.fg)}"/>` : ""}<name val="Calibri"/></font>`);
+      const fill = f.bg ? indexIn(fills, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(FILLS, f.bg)}"/></patternFill></fill>`) : 0;
       let code = f.n ? CODES[f.n] : null;
       if (f.d !== undefined && !["date", "mdy", "long"].includes(f.n)) code = (code ?? "0").replace(/\.0+/, "").replace(/0(?=%|E|$)/, f.d ? `0.${"0".repeat(f.d)}` : "0");
       let num = 0;

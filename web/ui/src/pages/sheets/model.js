@@ -1,12 +1,12 @@
 // Immutable sheet data model. Every operation returns a new data object and shares untouched rows with the old one,
 // so undo history is just a stack of pointers and React can compare rows by identity.
-import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, renameSheetRefs, shiftRefs, cellName, toDate, NUMBER_FORMATS } from "./formula.js";
+import { MAX_ROWS, SHEET_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, renameSheetRefs, shiftRefs, cellName, toDate, NUMBER_FORMATS } from "./formula.js";
 import { cleanCharts, shiftCharts } from "./charts.js";
 import { cleanFilter, shiftFilter, shownText } from "./filter.js";
 import { cleanRules, cleanMerges, cleanNames, cleanIndexes, shiftExtras, overlaps, MAX_FROZEN_ROWS, MAX_FROZEN_COLS } from "./rules.js";
 import { parseDelimited, toTsv, toCsv } from "./csv.js";
 
-export const DEFAULT_ROWS = 1000, DEFAULT_COLS = 26, GROW_STEP = 500, DEFAULT_COL_WIDTH = 104, MIN_COL_WIDTH = 40, MAX_COL_WIDTH = 600;
+export const DEFAULT_ROWS = 100, DEFAULT_COLS = 26, GROW_STEP = 100, DEFAULT_COL_WIDTH = 104, MIN_COL_WIDTH = 40, MAX_COL_WIDTH = 600;
 // Keys of `sheet` this editor writes itself. Anything else (from a newer version or another app) is carried through.
 const KNOWN = new Set(["v", "nRows", "nCols", "widths", "fmt", "frozen", "charts", "filter", "name", "tabs", "rules", "merges", "names", "hidRows", "hidCols", "frozenRows", "frozenCols"]);
 const FORMATS = new Set(NUMBER_FORMATS.map((f) => f[0])), ALIGNS = new Set(["l", "c", "r"]);
@@ -35,7 +35,7 @@ export function fromNote(note) {
     rows, fmt, widths, charts: cleanCharts(meta.charts), filter: cleanFilter(meta.filter), ...paneData(meta),
     rules: cleanRules(meta.rules), merges: cleanMerges(meta.merges), names: cleanNames(meta.names), hidRows: cleanIndexes(meta.hidRows, MAX_ROWS), hidCols: cleanIndexes(meta.hidCols, MAX_COLS),
     extra: Object.fromEntries(Object.entries(meta).filter(([k]) => !KNOWN.has(k))),
-    nRows: clamp(Math.max(Number(meta.nRows) || 0, DEFAULT_ROWS, Math.ceil((rows.length + 1) / 100) * 100), 1, MAX_ROWS),
+    nRows: clamp(Math.max(Number(meta.nRows) === 1000 ? 0 : Number(meta.nRows) || 0, DEFAULT_ROWS, Math.ceil((rows.length + 1) / 100) * 100), 1, MAX_ROWS),
     nCols: clamp(Math.max(Number(meta.nCols) || 0, DEFAULT_COLS, width), 1, MAX_COLS),
   };
 }
@@ -69,7 +69,7 @@ export const rangeOf = (s) => ({ r1: Math.min(s.ar, s.fr), c1: Math.min(s.ac, s.
 export function setCells(data, edits) {
   const rows = data.rows.slice(), copied = new Set(); let nRows = data.nRows, nCols = data.nCols, changed = false;
   for (const { r, c, v } of edits) {
-    if (r < 0 || c < 0 || r >= MAX_ROWS || c >= MAX_COLS) continue;
+    if (r < 0 || c < 0 || r >= Math.max(SHEET_ROWS, data.nRows) || c >= MAX_COLS) continue;
     const text = String(v ?? "").slice(0, MAX_TEXT);
     if ((rows[r]?.[c] ?? "") === text) continue;
     while (rows.length <= r) rows.push([]);
@@ -94,7 +94,25 @@ const VALUES = {
   note: (v) => (typeof v === "string" && v.trim() ? v.slice(0, 1000) : undefined),
 };
 export const COLORS = Object.freeze(["red", "green", "blue", "yellow", "purple", "gray"]);
-const CHOICES = { a: ALIGNS, n: FORMATS, fg: new Set(COLORS), bg: new Set(COLORS) };
+// A cell colour is one of the named ones, which follow the theme, or any other as #rrggbb.
+export const isHex = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/.test(v);
+const colour = { has: (v) => COLORS.includes(v) || isHex(v) };
+/** Black or white, whichever reads better on a picked fill. */
+export const inkOn = (hex) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114 > 140000 ? "#111111" : "#ffffff"; };
+/** Hue in degrees, saturation and brightness from 0 to 1. */
+export function hsvToHex(h, s, v) {
+  const part = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, "0"); };
+  return `#${part(5)}${part(3)}${part(1)}`;
+}
+export function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, max ? d / max : 0, max];
+}
+/** The inline colours a cell needs for picked (not named) colours. */
+export const picked = (f) => ({ fill: isHex(f?.bg) ? f.bg : undefined, ink: isHex(f?.fg) ? f.fg : isHex(f?.bg) && !f.fg ? inkOn(f.bg) : undefined });
+const CHOICES = { a: ALIGNS, n: FORMATS, fg: colour, bg: colour };
 
 /** Applies a format change to a range. Flags (b, i, u, s, bd) toggle: off when every cell already has it. The rest set or clear (null). */
 export function setFormat(data, range, patch, hidden = []) {
@@ -260,7 +278,7 @@ export function followShifts(data, sheet, shifts) {
 export const followRename = (data, from, to) => withRows(data, mapFormulas(data.rows, (v) => renameSheetRefs(v, from, to)));
 
 export function insertRows(data, at, n = 1) {
-  if (data.nRows + n > MAX_ROWS || at < 0) return data;
+  if (data.nRows + n > SHEET_ROWS || at < 0) return data;
   let rows = data.rows.slice(); if (at < rows.length) rows.splice(at, 0, ...Array.from({ length: n }, () => []));
   rows = rewriteAll(rows, shiftMap("r", at, n));
   return shaped(data, { ...data, ...shiftExtras(data, "r", at, n), rows, filter: shiftFilter(data.filter, "r", at, n), charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) }, "r", at, n);

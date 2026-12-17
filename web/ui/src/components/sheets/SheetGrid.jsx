@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { colName, cellName, displayText, isError, MAX_ROWS, MAX_TEXT } from "../../pages/sheets/formula.js";
-import { setCells, clearRange, setFormat, fillRange, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH } from "../../pages/sheets/model.js";
+import { colName, cellName, displayText, isError, MAX_ROWS, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "../../pages/sheets/formula.js";
+import { picked, DEFAULT_COLS, setCells, clearRange, setFormat, fillRange, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH } from "../../pages/sheets/model.js";
 import { ruleStyler, wrappedHeights, overlaps, inRect } from "../../pages/sheets/rules.js";
 import FormulaInput from "./FormulaInput.jsx";
 import FilterMenu from "./FilterMenu.jsx";
@@ -15,10 +15,11 @@ const span = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_
 const isTrue = (v) => String(v).toUpperCase() === "TRUE";
 
 /** One painted cell. Primitive props only, so React.memo skips every cell whose text and style did not change. */
-const Cell = memo(function Cell({ top, left, width, height, text, a, cls, fill, note, check }) {
+const Cell = memo(function Cell({ top, left, width, height, text, a, cls, fill, ink, note, check }) {
   const style = { top, left, width };
   if (height !== ROW_H) { style.height = height; style.lineHeight = cls.includes(" is-w") ? "17px" : `${height - 1}px`; }
   if (fill) style.background = fill;
+  if (ink) style.color = ink;
   return <div className={cls} data-a={a} style={style} title={note || (text.length > 14 ? text : undefined)}>
     {check === undefined ? text : <span className={`sx-box${check ? " is-on" : ""}`} role="checkbox" aria-checked={check} data-check>{check ? "✓" : ""}</span>}</div>;
 });
@@ -100,7 +101,9 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
       c0: Math.max(fCols, slotAt(colX, sl + frozenW) - OVER_C), c1: Math.min(nCols - 1, slotAt(colX, sl + frozenW + w) + OVER_C),
     };
     setView((v) => (v.r0 === next.r0 && v.r1 === next.r1 && v.c0 === next.c0 && v.c1 === next.c1 ? v : next));
-    if (st > 0 && next.r1 >= order.count - 3 && nRows < MAX_ROWS) store.quiet({ ...store.get(), nRows: Math.min(MAX_ROWS, nRows + GROW_STEP) });
+    // More rows and columns appear as the end is scrolled to.
+    const moreRows = st > 0 && next.r1 >= order.count - 3 && nRows < SHEET_ROWS, moreCols = sl > 0 && next.c1 >= nCols - 2 && nCols < MAX_COLS;
+    if (moreRows || moreCols) store.quiet({ ...store.get(), nRows: moreRows ? Math.min(SHEET_ROWS, nRows + GROW_STEP) : nRows, nCols: moreCols ? Math.min(MAX_COLS, nCols + DEFAULT_COLS) : nCols });
   }
   const shiftPanes = () => {
     const { l, t } = at.current, { frozenW: w, frozenH: h } = latest.current;
@@ -289,7 +292,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
     if (!raw && !f && !spilled && !rule) return null;
     const text = displayText(v, f?.n, f?.d), invalid = f?.dv && raw && !raw.startsWith("=") && !f.dv.includes(raw);
     const cls = `sx-cell${typeof v === "number" ? " is-num" : ""}${isError(v) ? " is-err" : ""}${f?.b ? " is-b" : ""}${f?.i ? " is-i" : ""}${f?.u ? " is-u" : ""}${f?.s ? " is-s" : ""}${f?.bd ? " is-bd" : ""}${f?.w ? " is-w" : ""}${f?.note ? " has-note" : ""}${invalid ? " is-invalid" : ""}${f?.fg ? ` fg-${f.fg}` : ""}${rule?.cls ? ` ${rule.cls}` : f?.bg ? ` bg-${f.bg}` : ""}${place.merged ? " is-merged" : ""}`;
-    return <Cell key={`${r},${c}`} top={place.top} left={place.left} width={place.width} height={place.height} text={text} a={f?.a} cls={cls} fill={rule?.style} note={f?.note} check={f?.ck ? isTrue(v) : undefined} />;
+    return <Cell key={`${r},${c}`} top={place.top} left={place.left} width={place.width} height={place.height} text={text} a={f?.a} cls={cls} fill={rule?.style ?? (rule?.cls ? undefined : picked(f).fill)} ink={picked(f).ink} note={f?.note} check={f?.ck ? isTrue(v) : undefined} />;
   };
   /** The cells of one pane: visible row positions `is` and columns `cs`. */
   const paint = (is, cs) => {

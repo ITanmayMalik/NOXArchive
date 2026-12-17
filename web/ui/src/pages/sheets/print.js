@@ -1,5 +1,5 @@
 // Printing (and so saving as PDF). The grid only draws what is on screen, so the whole sheet is written out as a table.
-import { computedGrid } from "./model.js";
+import { computedGrid, isHex, picked } from "./model.js";
 import { displayText } from "./formula.js";
 import { inRect, ruleStyler } from "./rules.js";
 
@@ -20,8 +20,10 @@ export function printSheet(data, ev, title, { landscape = false, gridlines = tru
       if (merge) { td.rowSpan = merge.r2 - merge.r1 + 1; td.colSpan = merge.c2 - merge.c1 + 1; }
       td.textContent = value === "" ? "" : displayText(ev.value(r, c), f.n, f.d);
       const rule = style(r, c, ev.value(r, c));
-      td.className = [f.b && "is-b", f.i && "is-i", f.u && "is-u", f.s && "is-s", rule?.cls ?? (f.bg && `bg-${f.bg}`), f.fg && `fg-${f.fg}`, typeof value === "number" && "is-num"].filter(Boolean).join(" ");
-      if (rule?.style) td.style.background = rule.style;
+      td.className = [f.b && "is-b", f.i && "is-i", f.u && "is-u", f.s && "is-s", rule?.cls ?? (f.bg && !isHex(f.bg) && `bg-${f.bg}`), f.fg && !isHex(f.fg) && `fg-${f.fg}`, typeof value === "number" && "is-num"].filter(Boolean).join(" ");
+      const own = picked(f);
+      if (rule?.style) td.style.background = rule.style; else if (!rule?.cls && own.fill) td.style.background = own.fill;
+      if (own.ink) td.style.color = own.ink;
       if (f.a) td.style.textAlign = { l: "left", c: "center", r: "right" }[f.a];
     });
   });

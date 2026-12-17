@@ -14,9 +14,9 @@ describe("csv", () => {
   it("never throws on unbalanced quotes and bounds its output", () => {
     expect(() => parseDelimited('"abc,def')).not.toThrow();
     const big = parseDelimited("a\n".repeat(6000));
-    expect(big.rows.length).toBe(5000); expect(big.overflowRows).toBe(1000);
+    expect(big.rows.length).toBe(2000); expect(big.overflowRows).toBe(4000);
     expect(parseDelimited("x".repeat(9000)).rows[0][0].length).toBe(5000);
-    expect(parseDelimited(Array(200).fill("1").join(",")).rows[0].length).toBe(100);
+    expect(parseDelimited(Array(300).fill("1").join(",")).rows[0].length).toBe(250);
   });
   it("escapes formula injection on export but keeps real numbers", () => {
     expect(safeCsvCell("=cmd|' /C calc'!A0")).toBe("'=cmd|' /C calc'!A0");
