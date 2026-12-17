@@ -23,7 +23,7 @@ export function createSheetStore(initial) {
     redo() { if (!future.length) return false; const e = future.pop(); past.push({ data, effect: e.effect }); data = keepGrowth(e.data); e.effect?.redo(); emit(); return true; },
     /** Formula evaluator for the current rows, shared by the grid and the status bar. */
     evaluator() {
-      const book = context?.(), key = [data.rows, ...(book?.sheets.flatMap((s) => [s.name, s.rows]) ?? [])];
+      const book = context?.(), key = [data.rows, ...(book?.sheets.flatMap((s) => [s.name, s.rows, s.names]) ?? [])];
       if (key.length !== evKey.length || key.some((v, i) => v !== evKey[i])) { evKey = key; ev = createEvaluator(data.rows, book); }
       return ev;
     },

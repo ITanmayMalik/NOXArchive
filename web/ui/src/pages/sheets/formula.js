@@ -10,7 +10,7 @@ const MAX_DEPTH = 64;
 
 /** A spreadsheet error value such as #DIV/0!. Instances are shared singletons. */
 export class SheetError { constructor(code) { this.code = code; } toString() { return this.code; } }
-export const ERR = Object.freeze({ REF: new SheetError("#REF!"), DIV0: new SheetError("#DIV/0!"), NAME: new SheetError("#NAME?"), VALUE: new SheetError("#VALUE!"), NA: new SheetError("#N/A") });
+export const ERR = Object.freeze({ REF: new SheetError("#REF!"), DIV0: new SheetError("#DIV/0!"), NAME: new SheetError("#NAME?"), VALUE: new SheetError("#VALUE!"), NA: new SheetError("#N/A"), SPILL: new SheetError("#SPILL!") });
 export const isError = (v) => v instanceof SheetError;
 class ParseError extends Error { constructor(error) { super(error.code); this.error = error; } }
 const fail = (error) => { throw new ParseError(error); };
@@ -102,6 +102,7 @@ function parse(src) {
       if (toks[p]?.t !== "id" || toks[p + 1]?.v === "(" || !REF_RE.test(toks[p].v)) fail(ERR.NAME);
       return { ...primary(), sheet: tok.v };
     }
+    if (tok.t === "id" && !isOp("(") && !REF_RE.test(tok.v) && !/^(TRUE|FALSE)$/i.test(tok.v)) return { k: "name", v: tok.v.toLowerCase() };
     if (tok.t === "id") {
       if (isOp("(")) {
         const name = tok.v.toUpperCase(); if (!FUNCTION_NAMES.has(name)) fail(ERR.NAME);
@@ -190,17 +191,18 @@ function numbersOf(args, ev, strictScalars = true) {
   }
   return nums;
 }
-const FUNCS = buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool, concatText: (v) => concatText(v), compare, finite, eachInRange, numbersOf, numeric: NUMERIC });
+const FUNCS = buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool, concatText: (v) => concatText(v), compare, finite, eachInRange, numbersOf, numeric: NUMERIC, toDate });
 
 function evalAst(ast, ctx, home) {
   const ev = (n) => {
     switch (n.k) {
       case "num": case "str": case "bool": return n.v;
       case "bad": return ERR.REF;
-      case "ref": { const s = ctx.sheet(n.sheet, home); return s < 0 ? ERR.REF : ctx.cell(s, n.r, n.c); }
-      case "range": { const s = ctx.sheet(n.sheet, home); return s < 0 ? ERR.REF : { k: "range", r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2, rows: ctx.rows(s), get: (r, c) => ctx.cell(s, r, c) }; }
+      case "ref": { const s = n.at ?? ctx.sheet(n.sheet, home); return s < 0 ? ERR.REF : ctx.cell(s, n.r, n.c); }
+      case "range": { const s = n.at ?? ctx.sheet(n.sheet, home); return s < 0 ? ERR.REF : { k: "range", r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2, rows: ctx.rows(s), get: (r, c) => ctx.cell(s, r, c) }; }
       case "un": { const x = toNumber(scalar(ev(n.x))); return isError(x) ? x : n.op === "-" ? -x : x; }
       case "call": return FUNCS.get(n.name)(n.args, ev);
+      case "name": { const hit = ctx.name(n.v); return hit ? ev({ k: hit.one ? "ref" : "range", ...hit.rect, r: hit.rect.r1, c: hit.rect.c1, at: hit.sheet }) : ERR.NAME; }
       case "bin": {
         const a = scalar(ev(n.a)); if (isError(a)) return a;
         const b = scalar(ev(n.b)); if (isError(b)) return b;
@@ -217,7 +219,7 @@ function evalAst(ast, ctx, home) {
     }
   };
   const out = ev(ast);
-  return isRange(out) ? scalar(out) : out;
+  return isRange(out) ? scalar(out) : out; // arrays ({k:"array"}) go back whole, to be spilled
 }
 
 /** Formula cells an AST reads (single refs and populated range cells), as [sheet, row, column]. */
@@ -225,8 +227,9 @@ function formulaDeps(ast, ctx, home) {
   const deps = [], seen = new Set();
   const add = (s, r, c) => { if (isFormula(ctx.rows(s)[r]?.[c])) { const k = cellKey(s, r, c); if (!seen.has(k)) { seen.add(k); deps.push([s, r, c]); } } };
   (function walk(n) {
-    if (n.k === "ref" || n.k === "range") {
-      const s = ctx.sheet(n.sheet, home); if (s < 0) return;
+    if (n.k === "name") { const hit = ctx.name(n.v); if (hit) walk({ k: "range", ...hit.rect, at: hit.sheet }); }
+    else if (n.k === "ref" || n.k === "range") {
+      const s = n.at ?? ctx.sheet(n.sheet, home); if (s < 0) return;
       if (n.k === "ref") return add(s, n.r, n.c);
       const rows = ctx.rows(s);
       for (let r = n.r1; r <= Math.min(n.r2, rows.length - 1); r++) { const row = rows[r]; if (!row) continue; for (let c = n.c1; c <= Math.min(n.c2, row.length - 1); c++) add(s, r, c); }
@@ -250,15 +253,18 @@ export function createEvaluator(rows, book) {
   sheets[self] = { ...sheets[self], rows };
   const byName = new Map(sheets.map((s, i) => [String(s.name ?? "").toLowerCase(), i]));
   const memo = new Map();
-  const literal = (s, r, c) => parseLiteral(sheets[s].rows[r]?.[c]);
+  const spills = new Map(); // cells filled by a formula elsewhere that returns a list or table
+  const literal = (s, r, c) => { const k = cellKey(s, r, c); return spills.has(k) ? spills.get(k) : parseLiteral(sheets[s].rows[r]?.[c]); };
+  const names = new Map();
+  sheets.forEach((s, i) => (s.names ?? []).forEach((n) => names.set(n.name.toLowerCase(), { sheet: i, one: n.r1 === n.r2 && n.c1 === n.c2, rect: { r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2 } })));
   const cell = (s, r, c) => { if (r < 0 || c < 0) return ERR.REF; const k = cellKey(s, r, c); return memo.has(k) ? memo.get(k) : literal(s, r, c); };
-  const ctx = { cell, rows: (s) => sheets[s].rows, sheet: (name, home) => (name === undefined ? home : byName.get(name.toLowerCase()) ?? -1) };
-  function compute(r0, c0) {
-    const raw0 = rows[r0]?.[c0];
-    if (!isFormula(raw0)) return literal(self, r0, c0);
-    const root = cellKey(self, r0, c0); if (memo.has(root)) return memo.get(root);
+  const ctx = { cell, rows: (s) => sheets[s].rows, name: (n) => names.get(n), sheet: (name, home) => (name === undefined ? home : byName.get(name.toLowerCase()) ?? -1) };
+  function compute(s0, r0, c0) {
+    const raw0 = sheets[s0].rows[r0]?.[c0];
+    if (!isFormula(raw0)) return literal(s0, r0, c0);
+    const root = cellKey(s0, r0, c0); if (memo.has(root)) return memo.get(root);
     const frame = (s, r, c, k) => ({ s, r, c, k, deps: null, i: 0, cycle: false, ast: null });
-    const stack = [frame(self, r0, c0, root)], active = new Set();
+    const stack = [frame(s0, r0, c0, root)], active = new Set();
     while (stack.length) {
       const f = stack[stack.length - 1];
       if (!f.deps) {
@@ -274,29 +280,88 @@ export function createEvaluator(rows, book) {
         stack.push(frame(ds, dr, dc, dk)); pushed = true; break;
       }
       if (pushed) continue;
-      memo.set(f.k, f.cycle ? ERR.REF : evalAst(f.ast, ctx, f.s));
+      const result = f.cycle ? ERR.REF : evalAst(f.ast, ctx, f.s);
+      memo.set(f.k, result?.k === "array" ? spill(f.s, f.r, f.c, result.rows) : result);
       active.delete(f.k); stack.pop();
     }
     return memo.get(root);
   }
-  return { value: compute };
+  /** Writes a list or table into the empty cells below and right of its formula. */
+  function spill(s, r, c, table) {
+    if (!table.length || !table[0].length) return ERR.NA;
+    for (let i = 0; i < table.length; i++) for (let j = 0; j < table[i].length; j++) {
+      if (!i && !j) continue;
+      if (r + i >= MAX_ROWS || c + j >= MAX_COLS || sheets[s].rows[r + i]?.[c + j] || spills.has(cellKey(s, r + i, c + j))) return ERR.SPILL;
+    }
+    table.forEach((row, i) => row.forEach((v, j) => { if (i || j) spills.set(cellKey(s, r + i, c + j), v); }));
+    // Ranges are walked over stored cells, so a copy of the tab is widened to cover what was filled.
+    const wide = Array.from({ length: Math.max(sheets[s].rows.length, r + table.length) }, (_, y) => sheets[s].rows[y] ?? []);
+    table.forEach((row, i) => { const next = wide[r + i].slice(); while (next.length < c + row.length) next.push(""); wide[r + i] = next; });
+    sheets[s] = { ...sheets[s], rows: wide };
+    return table[0][0];
+  }
+  let primed = false;
+  /** Spilling formulas run first, so the cells they fill are known before anything reads them. */
+  function prime() {
+    if (primed) return; primed = true;
+    sheets.forEach((sheet, s) => sheet.rows.forEach((row, r) => row?.forEach((v, c) => { if (SPILLS.test(v) && isFormula(v)) compute(s, r, c); })));
+  }
+  return {
+    value: (r, c) => { prime(); return compute(self, r, c); },
+    /** True for a cell filled by a spilling formula elsewhere. */
+    spilled: (r, c) => { prime(); return spills.has(cellKey(self, r, c)); },
+    /** The furthest row and column a spill reaches on this tab. */
+    spillBounds: () => { prime(); let rMax = -1, cMax = -1; for (const k of spills.keys()) { if (Math.floor(k / 1e7) !== self) continue; const rest = k % 1e7; rMax = Math.max(rMax, Math.floor(rest / 1000)); cMax = Math.max(cMax, rest % 1000); } return { rMax, cMax }; },
+  };
 }
+const SPILLS = /\b(FILTER|UNIQUE|SORT|PIVOT|SEQUENCE|TRANSPOSE)\s*\(/i;
 
 /** Convenience for tests and one-off use: evaluates `text` as if typed into A1 of an otherwise empty sheet. */
 export const evaluateText = (text, rows = []) => createEvaluator([[text], ...rows.map((r) => r.slice())]).value(0, 0);
 
 // ---------- display ----------
+export const NUMBER_FORMATS = Object.freeze([
+  ["num", "Number 1,234.50"], ["int", "Whole 1,235"], ["cur", "Dollar $"], ["eur", "Euro €"], ["gbp", "Pound £"], ["pct", "Percent %"],
+  ["sci", "Scientific"], ["date", "Date 2026-03-05"], ["mdy", "Date 3/5/2026"], ["long", "Date Mar 5, 2026"],
+]);
+const MONEY = { cur: "USD", eur: "EUR", gbp: "GBP" };
 const nf = new Map();
-function formatter(kind) {
-  if (!nf.has(kind)) nf.set(kind, new Intl.NumberFormat("en-US", kind === "cur" ? { style: "currency", currency: "USD" } : kind === "pct" ? { style: "percent", maximumFractionDigits: 2 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-  return nf.get(kind);
+function formatter(kind, digits) {
+  const key = `${kind}:${digits ?? ""}`;
+  if (!nf.has(key)) {
+    const exact = digits === undefined ? null : { minimumFractionDigits: digits, maximumFractionDigits: digits };
+    const options = MONEY[kind] ? { style: "currency", currency: MONEY[kind], ...exact }
+      : kind === "pct" ? { style: "percent", ...(exact ?? { maximumFractionDigits: 2 }) }
+      : kind === "int" ? (exact ?? { maximumFractionDigits: 0 })
+      : kind === "sci" ? { notation: "scientific", ...(exact ?? { maximumFractionDigits: 2 }) }
+      : exact ?? { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    nf.set(key, new Intl.NumberFormat("en-US", options));
+  }
+  return nf.get(key);
 }
-/** Text shown in a cell for a computed value and optional number format ("num" | "cur" | "pct"). */
-export function displayText(v, numFormat) {
+/** A date from "2026-03-05" text or a spreadsheet day number (days since 1899-12-30); null for anything else. */
+export function toDate(v) {
+  if (typeof v === "number") return v > 0 && v < 2958466 ? new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5) : null;
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v).trim());
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+}
+const pad = (n) => String(n).padStart(2, "0");
+function dateText(d, kind) {
+  if (kind === "mdy") return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
+  if (kind === "long") return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+const DATE_KINDS = new Set(["date", "mdy", "long"]);
+/** Text shown in a cell for a computed value, an optional number format and a fixed number of decimals. */
+export function displayText(v, numFormat, digits) {
   if (v === null || v === undefined) return "";
   if (isError(v)) return v.code;
   if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
-  if (typeof v === "number") return numFormat ? formatter(numFormat).format(v) : String(Number(v.toPrecision(12)));
+  if (DATE_KINDS.has(numFormat)) { const d = toDate(v); return d ? dateText(d, numFormat) : String(v); }
+  if (typeof v === "number") {
+    if (numFormat) return formatter(numFormat, digits).format(v);
+    return digits === undefined ? String(Number(v.toPrecision(12))) : v.toFixed(digits);
+  }
   return v;
 }
 

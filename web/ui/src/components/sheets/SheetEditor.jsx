@@ -6,12 +6,14 @@ import ChartCard from "./ChartCard.jsx";
 import { CHART_TYPES, MAX_CHARTS } from "../../pages/sheets/charts.js";
 import SheetIcon from "./SheetIcon.jsx";
 import TabStrip from "./TabStrip.jsx";
+import SheetDialog, { addCheckboxes } from "./SheetDialogs.jsx";
 import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets/workbook.js";
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
-import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, COLORS } from "../../pages/sheets/model.js";
-import { cellName, displayText } from "../../pages/sheets/formula.js";
+import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn, COLORS } from "../../pages/sheets/model.js";
+import { cellName, colName, displayText, quoteSheet, NUMBER_FORMATS } from "../../pages/sheets/formula.js";
+import { overlaps, MAX_FROZEN_ROWS, MAX_FROZEN_COLS } from "../../pages/sheets/rules.js";
 import { getWorkspace, update } from "../../core/workspace.js";
 import { useEditorView, NavToggle } from "../docs/focus.jsx";
 import { accountPlan } from "../../../../dist/features/cloud/account-session.js";
@@ -19,7 +21,7 @@ import { checkUpload, documentBytes, usageBytes, formatBytes } from "../../pages
 
 export const SHEET_TITLE_MAX = 120, AUTOSAVE_MS = 700;
 const HOME = Object.freeze({ ar: 0, ac: 0, fr: 0, fc: 0 });
-const SAVED = ["rows", "fmt", "widths", "frozen", "nCols", "charts", "filter"];
+const SAVED = ["rows", "fmt", "widths", "frozen", "nCols", "charts", "filter", "rules", "merges", "names", "hidRows", "hidCols", "frozenRows", "frozenCols"];
 
 const safeFile = (t) => String(t || "sheet").replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50) || "sheet";
 function downloadCsv(title, text) {
@@ -32,20 +34,20 @@ const Glyph = ({ d }) => <svg viewBox="0 0 16 16" width="16" height="16" fill="n
 const Tool = ({ label, onClick, pressed, disabled, children }) => <button type="button" className="sx-tool" title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>{children}</button>;
 
 /** The formula bar: shows the active cell's contents and edits them. */
-function FxBar({ inputRef, pointRef, store, cell, raw, onMove }) {
+function FxBar({ inputRef, pointRef, store, cell, raw, initial, onMove, onDone }) {
   const target = useRef(null);
   useEffect(() => { const input = inputRef.current; if (input && document.activeElement !== input) input.value = raw; }, [inputRef, cell.r, cell.c, raw]);
   const commit = () => {
     const at = target.current, input = inputRef.current; if (!at) return;
     if (input.value !== rawAt(store.get(), at.r, at.c)) store.set(setCells(store.get(), [{ ...at, v: input.value }]));
   };
-  return <FormulaInput inputRef={inputRef} pointRef={pointRef} className="sx-fx-text" aria-label="Cell contents" maxLength={5000}
+  return <FormulaInput inputRef={inputRef} pointRef={pointRef} initial={initial} className="sx-fx-text" aria-label="Cell contents" maxLength={5000}
     onFocus={() => { target.current = { r: cell.r, c: cell.c }; }}
     onKeyDown={(e) => {
-      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); commit(); const at = target.current, back = e.shiftKey ? -1 : 1; onMove(at, e.key === "Enter" ? back : 0, e.key === "Tab" ? back : 0); }
-      else if (e.key === "Escape") { e.preventDefault(); const at = target.current; inputRef.current.value = rawAt(store.get(), at.r, at.c); onMove(at, 0, 0); }
+      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); commit(); const at = target.current ?? cell, back = e.shiftKey ? -1 : 1; onMove(at, e.key === "Enter" ? back : 0, e.key === "Tab" ? back : 0); }
+      else if (e.key === "Escape") { e.preventDefault(); const at = target.current ?? cell; inputRef.current.value = rawAt(store.get(), at.r, at.c); onMove(at, 0, 0); }
     }}
-    onBlur={() => { commit(); target.current = null; }} />;
+    onBlur={() => { commit(); target.current = null; onDone?.(); }} />;
 }
 
 /** Find and replace across the sheet. */
@@ -78,11 +80,11 @@ export default function SheetEditor({ note, onBack }) {
   const setSel = useCallback((next) => setSels((all) => ({ ...all, [tab.id]: typeof next === "function" ? next(all[tab.id] ?? HOME) : next })), [tab.id]);
   const tabsRef = useRef(tabs); tabsRef.current = tabs;
   // Each tab's formulas can read the others.
-  const bind = (s) => s.link(() => ({ sheets: tabsRef.current.map((t) => ({ name: t.name, rows: t.store.get().rows })), self: tabsRef.current.findIndex((t) => t.store === s) }));
+  const bind = (s) => s.link(() => ({ sheets: tabsRef.current.map((t) => ({ name: t.name, rows: t.store.get().rows, names: t.store.get().names })), self: tabsRef.current.findIndex((t) => t.store === s) }));
   tabs.forEach((t) => bind(t.store));
   const [title, setTitle] = useState(note.title ?? "");
   const [status, setStatus] = useState({ kind: "saved", text: "Saved" });
-  const [finding, setFinding] = useState(false);
+  const [finding, setFinding] = useState(false), [dialog, setDialog] = useState(null), [draft, setDraft] = useState(null);
   const fx = useRef(null), pointRef = useRef(null);
   const app = useRef(null), api = useRef(null), timer = useRef(0), dirty = useRef(false), titleRef = useRef(title);
 
@@ -117,6 +119,14 @@ export default function SheetEditor({ note, onBack }) {
   // ----- tabs -----
   const changeTabs = (next) => { tabsRef.current = next; setTabs(next); schedule(); };
   const open = (id, focus = true) => { setActiveId(id); setFinding(false); if (focus) requestAnimationFrame(() => api.current?.focus()); };
+  /** Choosing a tab. While a formula is waiting for a cell, it stays in the formula bar so a cell there can be clicked. */
+  const pick = (id, focus = true) => {
+    if (!draft && !pointRef.current?.canPoint()) return open(id, focus);
+    setDraft((d) => d ?? { tabId: tab.id, r: sel.ar, c: sel.ac, text: document.activeElement.value });
+    setActiveId(id); setFinding(false);
+  };
+  const home = draft && tabs.find((t) => t.id === draft.tabId);
+  const endDraft = () => { if (!draft) return; setActiveId(draft.tabId); setSels((all) => ({ ...all, [draft.tabId]: { ar: draft.r, ac: draft.c, fr: draft.r, fc: draft.c } })); setDraft(null); };
   const addTab = (data, name, after = tabs.length - 1) => {
     const t = newTab(tabs, data, name), next = tabs.slice(), s = createSheetStore(t.data); bind(s); next.splice(after + 1, 0, { id: t.id, name: t.name, store: s });
     changeTabs(next); open(t.id);
@@ -154,7 +164,7 @@ export default function SheetEditor({ note, onBack }) {
     e.preventDefault(); e.stopPropagation(); const at = tabs.findIndex((t) => t.id === tab.id); open(tabs[(at + (e.key === "PageDown" ? 1 : -1) + tabs.length) % tabs.length].id);
   };
 
-  const hidden = useMemo(() => hiddenRows(data, store.evaluator()), [data.rows, data.filter, data.fmt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hidden = useMemo(() => hiddenRows(data, store.evaluator()), [data.rows, data.filter, data.fmt, data.hidRows]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownRows = () => { const r = rangeOf(sel); return r.r2 - r.r1 + 1 - hidden.filter((h) => h >= r.r1 && h <= r.r2).length; };
   const toggleFilter = () => {
     const d = store.get();
@@ -172,6 +182,27 @@ export default function SheetEditor({ note, onBack }) {
   const closeMenu = (e) => { const d = e.currentTarget.closest("details"); if (d) d.open = false; };
   const run = (fn) => (e) => { closeMenu(e); fn(); api.current?.focus(); };
   const moveSel = (r, c) => setSel({ ar: r, ac: c, fr: r, fc: c });
+  const change = (patch) => act((d) => ({ ...d, ...patch }));
+  const hideRows = () => {
+    const d = store.get(), gone = Array.from({ length: rows }, (_, i) => range.r1 + i);
+    change({ hidRows: [...new Set([...(d.hidRows ?? []), ...gone])].sort((a, b) => a - b) }); moveSel(Math.min(range.r2 + 1, d.nRows - 1), sel.ac);
+  };
+  const hideCols = () => {
+    const d = store.get(), gone = Array.from({ length: cols }, (_, i) => range.c1 + i), all = [...new Set([...(d.hidCols ?? []), ...gone])].sort((a, b) => a - b);
+    if (all.length >= d.nCols) return;
+    change({ hidCols: all }); moveSel(sel.ar, range.c2 + 1 < d.nCols ? range.c2 + 1 : Math.max(0, range.c1 - 1));
+  };
+  const freeze = (patch) => act((d) => { const next = { ...d, ...patch }; return { ...next, frozen: next.frozenRows > 0 }; });
+  const merged = (data.merges ?? []).some((g) => overlaps(g, range));
+  const decimals = (step) => act((d) => { const now = d.fmt[keyOf(sel.ar, sel.ac)]?.d ?? 2; return setFormat(d, range, { d: Math.max(0, Math.min(10, now + step)) }, hidden); });
+  const dedupe = () => {
+    const d = store.get(), { rMax, cMax } = usedBounds(d), from = rows * cols > 1 ? range : { r1: 0, c1: 0, r2: Math.max(rMax, 0), c2: Math.max(cMax, 0) };
+    const header = from.r1 === 0 && d.frozenRows > 0, result = removeDuplicates(d, from, header);
+    if (result.removed) store.set(result.data);
+    setStatus({ kind: "saved", text: result.removed ? `Removed ${result.removed} duplicate row${result.removed > 1 ? "s" : ""}` : "No duplicate rows" });
+  };
+  /** A new tab holding one pivot formula. */
+  const pivot = (formula) => addTab(setCells(newTab(tabs).data, [{ r: 0, c: 0, v: formula }]), "Pivot");
   const summary = useMemo(() => (rows * cols > 1 ? summarize(data, store.evaluator(), range, hidden) : null), [data.rows, hidden, sel.ar, sel.ac, sel.fr, sel.fc]); // eslint-disable-line react-hooks/exhaustive-deps
   const raw = rawAt(data, sel.ar, sel.ac);
   const sum = () => {
@@ -222,7 +253,17 @@ export default function SheetEditor({ note, onBack }) {
           <Tool label="Align center" pressed={cur.a === "c"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "c" ? null : "c" }, hidden))}><Glyph d="M2 3h12M4 7h8M2 11h12M4 15h8" /></Tool>
           <Tool label="Align right" pressed={cur.a === "r"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "r" ? null : "r" }, hidden))}><Glyph d="M2 3h12M6 7h8M2 11h12M6 15h8" /></Tool>
           <select className="sx-select" aria-label="Number format" value={cur.n || ""} onChange={(e) => act((d) => setFormat(d, range, { n: e.target.value || null }, hidden))}>
-            <option value="">General</option><option value="num">Number 1,234.50</option><option value="cur">Currency $</option><option value="pct">Percent %</option></select>
+            <option value="">General</option>{NUMBER_FORMATS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          <details className="sx-menu"><summary>Format</summary><div className="sx-menu-panel">
+            <button type="button" onClick={run(() => act((d) => setFormat(d, range, { w: true }, hidden)))}>{cur.w ? "Stop wrapping text" : "Wrap text"}</button>
+            <button type="button" disabled={rows * cols === 1} onClick={run(() => act((d) => mergeRange(d, range)))}>Merge cells</button>
+            <button type="button" disabled={!merged} onClick={run(() => act((d) => unmergeRange(d, range)))}>Unmerge cells</button>
+            <hr />
+            <button type="button" onClick={run(() => decimals(1))}>More decimal places</button>
+            <button type="button" onClick={run(() => decimals(-1))}>Fewer decimal places</button>
+            <hr />
+            <button type="button" onClick={run(() => setDialog("rule"))}>Conditional formatting…</button>
+          </div></details>
           <span className="sx-sep" />
           <Tool label="Sum the numbers" onClick={sum}>Σ</Tool>
           <Tool label="Filter (Ctrl+Shift+L)" pressed={!!data.filter} onClick={toggleFilter}><Glyph d="M2 3h12L10 8v5l-4-2V8Z" /></Tool>
@@ -231,11 +272,26 @@ export default function SheetEditor({ note, onBack }) {
             <p>Select the data first. A text first row or column becomes the labels.</p></div></details>
           <Tool label="Find and replace (Ctrl+F)" onClick={() => setFinding((v) => !v)}><Glyph d="M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm4-1 3 3" /></Tool>
           <details className="sx-menu"><summary>Data</summary><div className="sx-menu-panel">
-            <label className="sx-check"><input type="checkbox" checked={data.frozen} onChange={(e) => { closeMenu(e); store.set({ ...store.get(), frozen: e.target.checked }); api.current?.focus(); }} /> Freeze row 1</label>
+            <button type="button" onClick={run(() => setDialog("list"))}>Dropdown list…</button>
+            <button type="button" onClick={run(() => addCheckboxes(store, range, hidden))}>Add checkboxes</button>
+            {cur.ck && <button type="button" onClick={run(() => act((d) => setFormat(d, range, { ck: true }, hidden)))}>Remove checkboxes</button>}
+            <button type="button" onClick={run(() => setDialog("note"))}>{cur.note ? "Edit comment…" : "Add comment…"}</button>
+            <button type="button" onClick={run(() => setDialog("names"))}>Named ranges…</button>
+            <button type="button" onClick={run(() => setDialog("pivot"))}>Pivot table…</button>
+            <button type="button" onClick={run(dedupe)}>Remove duplicate rows</button>
+            <button type="button" onClick={run(() => act((d) => splitColumn(d, range)))}>Split text into columns</button>
+            <hr />
+            <button type="button" disabled={range.r2 >= MAX_FROZEN_ROWS} onClick={run(() => freeze({ frozenRows: range.r2 + 1 }))}>Freeze up to row {range.r2 + 1}</button>
+            <button type="button" disabled={range.c2 >= MAX_FROZEN_COLS} onClick={run(() => freeze({ frozenCols: range.c2 + 1 }))}>Freeze up to column {colName(range.c2)}</button>
+            {(data.frozenRows > 0 || data.frozenCols > 0) && <button type="button" onClick={run(() => freeze({ frozenRows: 0, frozenCols: 0 }))}>Unfreeze</button>}
+            <hr />
+            <button type="button" onClick={run(hideRows)}>Hide {rows} row{rows > 1 ? "s" : ""}</button>
+            <button type="button" onClick={run(hideCols)}>Hide {cols} column{cols > 1 ? "s" : ""}</button>
+            {(data.hidRows?.length > 0 || data.hidCols?.length > 0) && <button type="button" onClick={run(() => change({ hidRows: [], hidCols: [] }))}>Show hidden rows and columns</button>}
             <hr />
             <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "asc", undefined, store.evaluator())))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} A to Z</button>
             <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "desc", undefined, store.evaluator())))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} Z to A</button>
-            <p>{data.frozen ? "Row 1 stays in place." : "Freeze row 1 to keep it out of the sort."}</p>
+            <p>{data.frozenRows ? "Frozen rows stay in place." : "Freeze a heading row to keep it out of the sort."}</p>
             <hr />
             <button type="button" onClick={run(() => { reshape((d) => insertRows(d, range.r1, shownRows()), [["r", range.r1, shownRows()]]); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} above</button>
             <button type="button" onClick={run(() => { reshape((d) => insertRows(d, range.r2 + 1, shownRows()), [["r", range.r2 + 1, shownRows()]]); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} below</button>
@@ -250,13 +306,14 @@ export default function SheetEditor({ note, onBack }) {
           <span className={`sx-saved is-${status.kind}`} role="status" aria-live="polite" id="sheet-save-status">{status.text}</span>
           <button className="doc-save-button" type="button" onClick={() => downloadCsv(title || "sheet", exportCsvText(store.get(), store.evaluator()))}>Export CSV</button></div>
       </header>
-      <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={tab.id} inputRef={fx} pointRef={pointRef} store={store} cell={{ r: sel.ar, c: sel.ac }} raw={raw} onMove={moveFrom} /></div>
+      <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={draft ? "draft" : tab.id} inputRef={fx} pointRef={pointRef} store={home ? home.store : store} cell={draft ? { r: draft.r, c: draft.c } : { r: sel.ar, c: sel.ac }} raw={draft ? draft.text : raw} initial={draft?.text} onMove={draft ? endDraft : moveFrom} onDone={endDraft} /></div>
       {finding && <FindBar key={tab.id} store={store} sel={sel} onGo={(h) => { moveSel(h.r, h.c); api.current?.ensureVisible(h.r, h.c); }} onClose={() => { setFinding(false); api.current?.focus(); }} />}
-      <div className="sx-wrap"><SheetGrid key={tab.id} store={store} sel={sel} setSel={setSel} apiRef={api} pointRef={pointRef} onFind={() => setFinding(true)} onFilter={toggleFilter}
+      <div className="sx-wrap"><SheetGrid key={tab.id} pointPrefix={home && home !== tab ? `${quoteSheet(tab.name)}!` : ""} store={store} sel={sel} setSel={setSel} apiRef={api} pointRef={pointRef} onFind={() => setFinding(true)} onFilter={toggleFilter}
         onDraft={(text) => { if (fx.current) fx.current.value = text ?? rawAt(store.get(), sel.ar, sel.ac); }}>
         {(data.charts ?? []).map((chart) => <ChartCard key={chart.id} chart={chart} store={store} onRemoved={() => api.current?.focus()} />)}
       </SheetGrid></div>
-      <TabStrip tabs={tabs} active={tab.id} onSelect={open} onAdd={() => addTab()} onRename={rename} onDuplicate={duplicate} onDelete={removeTab} onMove={moveTab} deleted={deleted} onRestore={restore} />
+      <TabStrip tabs={tabs} active={tab.id} onSelect={pick} keepFocus={() => !!draft || !!pointRef.current?.canPoint()} onAdd={() => addTab()} onRename={rename} onDuplicate={duplicate} onDelete={removeTab} onMove={moveTab} deleted={deleted} onRestore={restore} />
+      {dialog && <SheetDialog kind={dialog} store={store} tab={tab} tabs={tabs} sel={sel} range={range} hidden={hidden} onPivot={pivot} onClose={() => { setDialog(null); api.current?.focus(); }} />}
       <footer className="sx-status">
         <span>{summary ? (summary.count ? `Sum ${num(summary.sum)} · Average ${num(summary.average)} · Count ${summary.count}` : `${rows} × ${cols} cells selected`) : "Type to edit, F2 or double-click for the cell editor"}</span>
         <span>{data.filter && hidden.length ? `Showing ${(data.filter.r2 - data.filter.r1 - hidden.length).toLocaleString()} of ${(data.filter.r2 - data.filter.r1).toLocaleString()} rows · ` : ""}{data.nRows.toLocaleString()} rows × {data.nCols} columns · max 5,000 rows</span>
