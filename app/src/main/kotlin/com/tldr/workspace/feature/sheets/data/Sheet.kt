@@ -104,9 +104,18 @@ internal fun Transaction.editSheet(projectId: String, noteId: String, change: (S
     var last = sheet.rows.size
     while (last > 0 && sheet.rows[last - 1].all(String::isEmpty)) last--
     web.put("rows", JSONArray(sheet.rows.take(last).map { row -> JSONArray(row.dropLastWhile(String::isEmpty)) }))
+    // Charts and the website's other cell styles are kept as stored: only what Android edits is rewritten.
+    val meta = web.optJSONObject("sheet") ?: JSONObject()
     val formats = JSONObject()
+    meta.optJSONObject("fmt")?.let { stored ->
+        stored.keys().forEach { key ->
+            val style = JSONObject(stored.optJSONObject(key)?.toString() ?: "{}")
+            listOf("b", "i", "a", "n").forEach(style::remove)
+            if (style.length() > 0) formats.put(key, style)
+        }
+    }
     sheet.formats.forEach { (key, format) ->
-        val style = JSONObject()
+        val style = formats.optJSONObject(key) ?: JSONObject()
         if (format.bold) style.put("b", 1)
         if (format.italic) style.put("i", 1)
         format.align?.let { style.put("a", it) }
@@ -115,7 +124,7 @@ internal fun Transaction.editSheet(projectId: String, noteId: String, change: (S
     }
     val widths = JSONObject()
     sheet.widths.forEach { (column, width) -> widths.put(column.toString(), width) }
-    web.put("sheet", JSONObject().put("v", 1).put("nRows", sheet.rowCount).put("nCols", sheet.columnCount)
+    web.put("sheet", meta.put("v", 1).put("nRows", sheet.rowCount).put("nCols", sheet.columnCount)
         .put("widths", widths).put("fmt", formats).put("frozen", sheet.frozen))
     web.put("updatedAt", System.currentTimeMillis())
 }

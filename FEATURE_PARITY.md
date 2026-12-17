@@ -48,6 +48,7 @@ These are implementation gaps, not platform exemptions:
 - Match note-size enforcement on every edit, not only file import, and verify quota behavior on both clients after downgrades.
 - Web voice typing shows words while they are spoken and runs until Stop; Android dictation has not had the same pass.
 - Web document and sheet editors tuck navigation away by default; Android editors are unchanged.
+- Web sheets have charts, formula suggestions, about 60 functions, fill, find and replace, and extra cell styles. Android keeps charts and styles when it saves but does not show them, computes only the basic functions, and does not move charts or web-only styles when rows or columns change.
 
 ## Verification
 

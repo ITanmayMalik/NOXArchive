@@ -1,6 +1,7 @@
 // Immutable sheet data model. Every operation returns a new data object and shares untouched rows with the old one,
 // so undo history is just a stack of pointers and React can compare rows by identity.
-import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs } from "./formula.js";
+import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, shiftRefs, cellName } from "./formula.js";
+import { cleanCharts, shiftCharts } from "./charts.js";
 import { parseDelimited, toTsv, toCsv } from "./csv.js";
 
 export const DEFAULT_ROWS = 1000, DEFAULT_COLS = 26, GROW_STEP = 500, DEFAULT_COL_WIDTH = 104, MIN_COL_WIDTH = 40, MAX_COL_WIDTH = 600;
@@ -10,7 +11,7 @@ export const keyOf = (r, c) => `${r},${c}`;
 
 /** @typedef {{rows:string[][], fmt:Record<string,{b?:1,i?:1,a?:string,n?:string}>, widths:Record<number,number>, frozen:boolean, nRows:number, nCols:number}} SheetData */
 
-export const emptyData = () => ({ rows: [], fmt: {}, widths: {}, frozen: false, nRows: DEFAULT_ROWS, nCols: DEFAULT_COLS });
+export const emptyData = () => ({ rows: [], fmt: {}, widths: {}, charts: [], frozen: false, nRows: DEFAULT_ROWS, nCols: DEFAULT_COLS });
 
 /** Builds editor data from a stored note (also accepts the read-only CSV preview shape: just `rows`). Untrusted input is clamped. */
 export function fromNote(note) {
@@ -20,13 +21,13 @@ export function fromNote(note) {
   const fmt = {};
   for (const [k, v] of Object.entries(meta.fmt && typeof meta.fmt === "object" ? meta.fmt : {})) {
     const m = /^(\d+),(\d+)$/.exec(k); if (!m || Number(m[1]) >= MAX_ROWS || Number(m[2]) >= MAX_COLS || !v || typeof v !== "object") continue;
-    const f = {}; if (v.b) f.b = 1; if (v.i) f.i = 1; if (ALIGNS.has(v.a)) f.a = v.a; if (FORMATS.has(v.n)) f.n = v.n;
+    const f = {}; for (const p of FLAGS) if (v[p]) f[p] = 1; for (const [p, allowed] of Object.entries(CHOICES)) if (allowed.has(v[p])) f[p] = v[p];
     if (Object.keys(f).length) fmt[k] = f;
   }
   const widths = {};
   for (const [k, v] of Object.entries(meta.widths && typeof meta.widths === "object" ? meta.widths : {})) if (/^\d+$/.test(k) && Number(k) < MAX_COLS && Number.isFinite(Number(v))) widths[k] = clamp(Math.round(Number(v)), MIN_COL_WIDTH, MAX_COL_WIDTH);
   return {
-    rows, fmt, widths, frozen: Boolean(meta.frozen),
+    rows, fmt, widths, charts: cleanCharts(meta.charts), frozen: Boolean(meta.frozen),
     nRows: clamp(Math.max(Number(meta.nRows) || 0, DEFAULT_ROWS, Math.ceil((rows.length + 1) / 100) * 100), 1, MAX_ROWS),
     nCols: clamp(Math.max(Number(meta.nCols) || 0, DEFAULT_COLS, width), 1, MAX_COLS),
   };
@@ -36,7 +37,7 @@ export function fromNote(note) {
 export function toNote(data) {
   let end = data.rows.length; while (end > 0 && data.rows[end - 1].every((v) => v === "")) end--;
   const rows = data.rows.slice(0, end).map((r) => { let e = r.length; while (e > 0 && r[e - 1] === "") e--; return e === r.length ? r : r.slice(0, e); });
-  return { rows, sheet: { v: 1, nRows: data.nRows, nCols: data.nCols, widths: data.widths, fmt: data.fmt, frozen: data.frozen } };
+  return { rows, sheet: { v: 1, nRows: data.nRows, nCols: data.nCols, widths: data.widths, fmt: data.fmt, frozen: data.frozen, charts: data.charts ?? [] } };
 }
 export const rawAt = (data, r, c) => data.rows[r]?.[c] ?? "";
 export const colWidth = (data, c) => data.widths[c] ?? DEFAULT_COL_WIDTH;
@@ -69,20 +70,66 @@ export const clearRange = (data, { r1, c1, r2, c2 }) => {
   return setCells(data, edits);
 };
 
-/** Applies a format change to a range. {b:true} / {i:true} toggle (off when every cell already has it); {a} and {n} set or clear (null). */
+const FLAGS = ["b", "i", "u", "s", "bd"];
+export const COLORS = Object.freeze(["red", "green", "blue", "yellow", "purple", "gray"]);
+const CHOICES = { a: ALIGNS, n: FORMATS, fg: new Set(COLORS), bg: new Set(COLORS) };
+
+/** Applies a format change to a range. Flags (b, i, u, s, bd) toggle: off when every cell already has it. The rest set or clear (null). */
 export function setFormat(data, range, patch) {
   const fmt = { ...data.fmt }, { r1, c1 } = range, r2 = Math.min(range.r2, MAX_ROWS - 1), c2 = Math.min(range.c2, MAX_COLS - 1);
   const allOn = (prop) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (!fmt[keyOf(r, c)]?.[prop]) return false; return true; };
-  const remove = { b: patch.b && allOn("b"), i: patch.i && allOn("i") };
+  const remove = Object.fromEntries(FLAGS.map((p) => [p, patch[p] && allOn(p)]));
   for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
     const k = keyOf(r, c), next = { ...fmt[k] };
-    if (patch.b) { if (remove.b) delete next.b; else next.b = 1; }
-    if (patch.i) { if (remove.i) delete next.i; else next.i = 1; }
-    if ("a" in patch) { if (ALIGNS.has(patch.a)) next.a = patch.a; else delete next.a; }
-    if ("n" in patch) { if (FORMATS.has(patch.n)) next.n = patch.n; else delete next.n; }
+    for (const p of FLAGS) if (patch[p]) { if (remove[p]) delete next[p]; else next[p] = 1; }
+    for (const [p, allowed] of Object.entries(CHOICES)) if (p in patch) { if (allowed.has(patch[p])) next[p] = patch[p]; else delete next[p]; }
     if (Object.keys(next).length) fmt[k] = next; else delete fmt[k];
   }
   return { ...data, fmt };
+}
+
+/**
+ * Fills `target` from `source` (which sits at its top or left), as dragging the fill handle does: two or more evenly spaced
+ * numbers continue the series, formulas move their relative references, anything else repeats.
+ */
+export function fillRange(data, source, target) {
+  const down = target.r2 > source.r2, edits = [], fmt = { ...data.fmt };
+  const lines = down ? [source.c1, source.c2] : [source.r1, source.r2];
+  const length = down ? source.r2 - source.r1 + 1 : source.c2 - source.c1 + 1, end = down ? Math.min(target.r2, MAX_ROWS - 1) : Math.min(target.c2, MAX_COLS - 1);
+  for (let line = lines[0]; line <= lines[1]; line++) {
+    const at = (i) => (down ? [source.r1 + i, line] : [line, source.c1 + i]);
+    const values = Array.from({ length }, (_, i) => rawAt(data, ...at(i)));
+    const numbers = values.map((v) => (v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null));
+    const step = length > 1 && numbers.every((n) => n !== null) ? numbers[1] - numbers[0] : null;
+    const series = step !== null && numbers.every((n, i) => !i || Math.abs(n - numbers[i - 1] - step) < 1e-9);
+    for (let i = length; (down ? source.r1 : source.c1) + i <= end; i++) {
+      const [r, c] = at(i), from = i % length, [fr, fc] = at(from);
+      edits.push({ r, c, v: series ? String(Number((numbers[0] + step * i).toPrecision(12))) : shiftRefs(values[from], r - fr, c - fc) });
+      const style = data.fmt[keyOf(fr, fc)]; if (style) fmt[keyOf(r, c)] = style; else delete fmt[keyOf(r, c)];
+    }
+  }
+  return { ...setCells(data, edits), fmt };
+}
+
+/** Cells whose contents include the text, in reading order. */
+export function findCells(data, query) {
+  const q = query.toLowerCase(), out = [];
+  if (q) data.rows.forEach((row, r) => row.forEach((v, c) => { if (v.toLowerCase().includes(q)) out.push({ r, c }); }));
+  return out;
+}
+export function replaceAll(data, query, replacement) {
+  if (!query) return data;
+  const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+  return setCells(data, findCells(data, query).map(({ r, c }) => ({ r, c, v: rawAt(data, r, c).replace(re, () => replacement) })));
+}
+
+/** A SUM of the numbers just above the cell, or failing that just to its left. "" when there are none. */
+export function autoSum(data, r, c) {
+  const ev = createEvaluator(data.rows), isNum = (rr, cc) => typeof ev.value(rr, cc) === "number";
+  let top = r; while (top > 0 && isNum(top - 1, c)) top--;
+  if (top < r) return `=SUM(${cellName(top, c)}:${cellName(r - 1, c)})`;
+  let left = c; while (left > 0 && isNum(r, left - 1)) left--;
+  return left < c ? `=SUM(${cellName(r, left)}:${cellName(r, c - 1)})` : "";
 }
 
 const remapFmt = (fmt, fn) => { const out = {}; for (const [k, v] of Object.entries(fmt)) { const [r, c] = k.split(",").map(Number), t = fn(r, c); if (t) out[keyOf(t[0], t[1])] = v; } return out; };
@@ -95,25 +142,25 @@ export function insertRows(data, at, n = 1) {
   if (data.nRows + n > MAX_ROWS || at < 0) return data;
   let rows = data.rows.slice(); if (at < rows.length) rows.splice(at, 0, ...Array.from({ length: n }, () => []));
   rows = rewriteAll(rows, (r, c) => [r >= at ? r + n : r, c]);
-  return { ...data, rows, nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
+  return { ...data, rows, charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
 }
 export function deleteRows(data, at, n = 1) {
   if (data.nRows - n < 1) return data;
   let rows = data.rows.slice(); rows.splice(at, n);
   rows = rewriteAll(rows, (r, c, role) => (r >= at + n ? [r - n, c] : r < at ? [r, c] : role === "single" ? null : role === "start" ? [at, c] : at > 0 ? [at - 1, c] : null));
-  return { ...data, rows, nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
+  return { ...data, rows, charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
 }
 export function insertCols(data, at, n = 1) {
   if (data.nCols + n > MAX_COLS || at < 0) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...Array(n).fill(""), ...row.slice(at)] : row));
   rows = rewriteAll(rows, (r, c) => [r, c >= at ? c + n : c]);
-  return { ...data, rows, nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
+  return { ...data, rows, charts: shiftCharts(data.charts, "c", at, n), nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
 }
 export function deleteCols(data, at, n = 1) {
   if (data.nCols - n < 1) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...row.slice(at + n)] : row));
   rows = rewriteAll(rows, (r, c, role) => (c >= at + n ? [r, c - n] : c < at ? [r, c] : role === "single" ? null : role === "start" ? [r, at] : at > 0 ? [r, at - 1] : null));
-  return { ...data, rows, nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
+  return { ...data, rows, charts: shiftCharts(data.charts, "c", at, -n), nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
 }
 
 const kind = (v) => (v === null || v === "" ? 3 : isError(v) ? 2 : typeof v === "number" ? 0 : 1);

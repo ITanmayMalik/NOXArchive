@@ -1,5 +1,7 @@
 // Safe spreadsheet formula engine. A hand-written tokenizer + recursive-descent parser produce an AST that is
 // interpreted directly. There is no eval, no Function constructor and no property lookup by user-supplied name.
+import { FUNCTION_NAMES, buildFunctions } from "./functions.js";
+
 export const MAX_FORMULA = 500;
 export const MAX_TEXT = 5000;
 export const MAX_ROWS = 5000;
@@ -8,7 +10,7 @@ const MAX_DEPTH = 64;
 
 /** A spreadsheet error value such as #DIV/0!. Instances are shared singletons. */
 export class SheetError { constructor(code) { this.code = code; } toString() { return this.code; } }
-export const ERR = Object.freeze({ REF: new SheetError("#REF!"), DIV0: new SheetError("#DIV/0!"), NAME: new SheetError("#NAME?"), VALUE: new SheetError("#VALUE!") });
+export const ERR = Object.freeze({ REF: new SheetError("#REF!"), DIV0: new SheetError("#DIV/0!"), NAME: new SheetError("#NAME?"), VALUE: new SheetError("#VALUE!"), NA: new SheetError("#N/A") });
 export const isError = (v) => v instanceof SheetError;
 class ParseError extends Error { constructor(error) { super(error.code); this.error = error; } }
 const fail = (error) => { throw new ParseError(error); };
@@ -62,7 +64,6 @@ function tokenize(src) {
 
 // ---------- parser ----------
 const CMP = new Set(["=", "<>", "<", ">", "<=", ">="]);
-const FUNCTION_NAMES = new Set(["SUM", "AVERAGE", "MIN", "MAX", "COUNT", "IF", "ROUND", "ABS"]);
 /** @returns {object} AST; throws ParseError (internal) on invalid syntax. */
 function parse(src) {
   const toks = tokenize(src); let p = 0, depth = 0;
@@ -157,7 +158,6 @@ function compare(a, b) {
 }
 export const concatText = (v) => (v === null ? "" : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : String(v));
 const finite = (n) => (Number.isFinite(n) ? n : ERR.VALUE);
-const round = (x, d) => { const f = 10 ** d; return Math.sign(x) * Math.round(Math.abs(x) * f) / f; };
 
 /** Walks populated cells of a range (empty cells are skipped), stopping at the first error. */
 function eachInRange(rg, fn) {
@@ -180,26 +180,7 @@ function numbersOf(args, ev, strictScalars = true) {
   }
   return nums;
 }
-const FUNCS = new Map([
-  ["SUM", (args, ev) => { const n = numbersOf(args, ev); return isError(n) ? n : n.reduce((a, b) => a + b, 0); }],
-  ["AVERAGE", (args, ev) => { const n = numbersOf(args, ev); return isError(n) ? n : n.length ? n.reduce((a, b) => a + b, 0) / n.length : ERR.DIV0; }],
-  ["MIN", (args, ev) => { const n = numbersOf(args, ev); return isError(n) ? n : n.length ? n.reduce((a, b) => Math.min(a, b)) : 0; }],
-  ["MAX", (args, ev) => { const n = numbersOf(args, ev); return isError(n) ? n : n.length ? n.reduce((a, b) => Math.max(a, b)) : 0; }],
-  ["COUNT", (args, ev) => { const n = numbersOf(args, ev, false); return isError(n) ? n : n.length; }],
-  ["IF", (args, ev) => {
-    if (args.length < 2 || args.length > 3) return ERR.VALUE;
-    const cond = toBool(scalar(ev(args[0]))); if (isError(cond)) return cond;
-    if (cond) return scalar(ev(args[1]));
-    return args[2] ? scalar(ev(args[2])) : false;
-  }],
-  ["ROUND", (args, ev) => {
-    if (args.length < 1 || args.length > 2) return ERR.VALUE;
-    const x = toNumber(scalar(ev(args[0]))); if (isError(x)) return x;
-    const d = args[1] ? toNumber(scalar(ev(args[1]))) : 0; if (isError(d)) return d;
-    return finite(round(x, Math.max(-15, Math.min(15, Math.trunc(d)))));
-  }],
-  ["ABS", (args, ev) => { if (args.length !== 1) return ERR.VALUE; const x = toNumber(scalar(ev(args[0]))); return isError(x) ? x : Math.abs(x); }],
-]);
+const FUNCS = buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool, concatText: (v) => concatText(v), compare, finite, eachInRange, numbersOf, numeric: NUMERIC });
 
 function evalAst(ast, ctx) {
   const ev = (n) => {
@@ -320,5 +301,20 @@ export function rewriteRefs(raw, map) {
     if (!b) return one(a, "single") ?? "A0";
     const x = one(a, "start"), y = one(b, "end");
     return x && y ? `${x}:${y}` : "A0";
+  });
+}
+
+/** Moves relative references by (dr, dc), as copying a formula does. A $ pins that part. */
+export function shiftRefs(raw, dr, dc) {
+  if (!isFormula(raw)) return raw;
+  const move = (text) => {
+    const m = REF_PARTS.exec(text); if (!m) return null;
+    const c = colIndex(m[2]) + (m[1] ? 0 : dc), r = Number(m[4]) - 1 + (m[3] ? 0 : dr);
+    return r >= 0 && c >= 0 && r < MAX_ROWS && c < MAX_COLS ? `${m[1]}${colName(c)}${m[3]}${r + 1}` : null;
+  };
+  return raw.replace(REF_SCAN, (all, a, b) => {
+    if (all[0] === '"') return all;
+    if (!b) return move(a) ?? "A0";
+    const x = move(a), y = move(b); return x && y ? `${x}:${y}` : "A0";
   });
 }
