@@ -23,6 +23,7 @@ import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
 import { exportText } from "../../pages/docs/export.js";
 import { editorTitle, TITLE_MAX } from "../../pages/docs/library.js";
 import TitleInput from "./TitleInput.jsx";
+import Glyph from "./glyphs.jsx";
 import { rowsToCsv } from "../../pages/docs/import.js";
 import { useEditorView, NavToggle } from "./focus.jsx";
 
@@ -39,8 +40,8 @@ function Menu({ label, actions, extra, run }) {
   return <details className="doc-menu"><summary>{label}</summary><div className="doc-menu-panel">{actions.map(([a, n, cls]) => <button key={a} type="button" className={cls} data-doc-action={a} onClick={() => run(a)}>{n}</button>)}{extra}</div></details>;
 }
 function Group({ name, kind = "", children }) { return <div className={`doc-format-group ${kind}`} role="group" aria-label={name}>{children}</div>; }
-function Tool({ run, action, label, icon, pressed, disabled, children }) {
-  return <button type="button" className="doc-tool" data-doc-action={action} title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={() => run(action)}>{icon ? <Icon name={icon} /> : children}</button>;
+function Tool({ run, action, label, glyph, pressed, disabled, children }) {
+  return <button type="button" className="doc-tool" data-doc-action={action} title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={() => run(action)}>{glyph ? <Glyph name={glyph} /> : children}</button>;
 }
 
 export default function DocEditor({ note, onBack }) {
@@ -192,11 +193,11 @@ function RichView({ note, onBack }) {
   };
   const paint = (action, value) => core.current.command(action, NAMED[action === "color" ? "fg" : "bg"][value] ?? value);
   const secondary = <>
-    <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" icon="align-left" /><Tool run={run} action="align-center" label="Align center" icon="align-center" /><Tool run={run} action="align-right" label="Align right" icon="align-right" /><Tool run={run} action="align-justify" label="Justify">≡</Tool></Group>
+    <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" glyph="align-left" /><Tool run={run} action="align-center" label="Align center" glyph="align-center" /><Tool run={run} action="align-right" label="Align right" glyph="align-right" /><Tool run={run} action="align-justify" label="Justify" glyph="align-justify" /></Group>
     <Group name="Line spacing" kind="doc-secondary-format"><Select label="Line spacing" value={st.line || ""} onChange={(v) => run("line", v)} options={[{ value: "", label: "Spacing" }, { value: "100", label: "Single" }, { value: "115", label: "1.15" }, { value: "150", label: "1.5" }, { value: "200", label: "Double" }]} /></Group>
-    <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" icon="bullets" /><Tool run={run} action="numbers" label="Numbered list" icon="numbers" /><Tool run={run} action="outdent" label="Decrease indent">⇤</Tool><Tool run={run} action="indent" label="Increase indent">⇥</Tool></Group>
-    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /><Tool run={run} action="image" label="Insert image"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 3h12v10H2zM4.5 11l3-3 2 2 1.5-1.5 2 2.5M10.5 6h.01" strokeLinecap="round" /></svg></Tool></Group>
-    <Group name="Clear" kind="doc-secondary-format"><Tool run={run} action="clear" label="Clear formatting"><s>T</s><sub>×</sub></Tool></Group></>;
+    <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" glyph="bullets" /><Tool run={run} action="numbers" label="Numbered list" glyph="numbers" /><Tool run={run} action="outdent" label="Decrease indent" glyph="outdent" /><Tool run={run} action="indent" label="Increase indent" glyph="indent" /></Group>
+    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" glyph="link" /><Tool run={run} action="image" label="Insert image" glyph="image" /></Group>
+    <Group name="Clear" kind="doc-secondary-format"><Tool run={run} action="clear" label="Clear formatting" glyph="clear" /></Group></>;
   const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
 
   return (
@@ -224,7 +225,7 @@ function RichView({ note, onBack }) {
       </header>
       <div className="doc-toolbar" role="toolbar" aria-label="Text formatting">
         <Group name="Dictation">{voiceSupported && <button type="button" className="voice-button doc-tool" data-voice-target="#note-body" aria-pressed="false" aria-label="Start voice typing" title="Voice typing"><Icon name="mic" /></button>}</Group>
-        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" icon="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" icon="redo" disabled={!st.canRedo} /><Tool run={run} action="print" label="Print (Ctrl+P)">⎙</Tool><Select label="Zoom" value={zoom} onChange={setZoom} options={ZOOMS} /></Group>
+        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" glyph="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" glyph="redo" disabled={!st.canRedo} /><Tool run={run} action="print" label="Print (Ctrl+P)" glyph="print" /><Select label="Zoom" value={zoom} onChange={setZoom} options={ZOOMS} /></Group>
         <Group name="Text style">
           <Select id="doc-paragraph" label="Paragraph style" value={st.block} onChange={(v) => run("block", v)} options={BLOCK_STYLES} />
           </Group>
