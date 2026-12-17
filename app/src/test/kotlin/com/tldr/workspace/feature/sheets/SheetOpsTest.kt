@@ -35,6 +35,13 @@ class SheetOpsTest {
         assertEquals("=A2+Sales!A1+'My tab'!A1:B2", result.raw(2, 0))
     }
 
+    @Test fun tabReferencesShowAnErrorInsteadOfCrashing() {
+        val evaluator = com.tldr.workspace.feature.sheets.data.Evaluator(listOf(listOf("=Sales!A1", "=SUM('My tab'!A1:B2)")))
+        val name = com.tldr.workspace.feature.sheets.data.SheetError.Name
+        assertEquals(name, evaluator.value(0, 0))
+        assertEquals(name, evaluator.value(0, 1))
+    }
+
     @Test fun deletingAColumnShiftsLaterReferences() {
         assertEquals("=A1*2", sheet(listOf("x", "4", "=\$B1*2")).deleteColumn(0).raw(0, 1).replace("\$", ""))
     }
