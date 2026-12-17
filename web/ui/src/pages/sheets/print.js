@@ -1,5 +1,5 @@
 // Printing (and so saving as PDF). The grid only draws what is on screen, so the whole sheet is written out as a table.
-import { computedGrid, isHex, picked, sidesOf } from "./model.js";
+import { computedGrid, isHex, picked, sidesOf, fontStack } from "./model.js";
 import { displayText } from "./formula.js";
 import { inRect, ruleStyler } from "./rules.js";
 
@@ -24,6 +24,8 @@ export function printSheet(data, ev, title, { landscape = false, gridlines = tru
       const own = picked(f);
       if (rule?.style) td.style.background = rule.style; else if (!rule?.cls && own.fill) td.style.background = own.fill;
       if (own.ink) td.style.color = own.ink;
+      if (f.ff) td.style.fontFamily = fontStack(f.ff);
+      if (f.fs) td.style.fontSize = `${f.fs}pt`;
       for (const side of sidesOf(f)) td.style[{ t: "borderTop", r: "borderRight", b: "borderBottom", l: "borderLeft" }[side]] = `${f.bw === 2 ? "2.5pt" : "1pt"} solid ${f.bc ?? "#111"}`;
       if (f.a) td.style.textAlign = { l: "left", c: "center", r: "right" }[f.a];
     });

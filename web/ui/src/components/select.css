@@ -12,8 +12,8 @@
 :root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 40px; margin: 6px 10px; padding: 4px 10px; border: 0; border-radius: 22px; background: var(--wash); box-shadow: none; backdrop-filter: none; }
 :root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(.doc-format-group, .sx-group) { display: flex; align-items: center; gap: 1px; margin: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none; }
 :root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(.doc-format-group, .sx-group) + :is(.doc-format-group, .sx-group) { border-left: 1px solid var(--border-strong); }
-:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):not(.nox-select) { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; width: auto; height: 30px; min-height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ink); font-size: 14px; }
-:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):not(.nox-select):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):not(.nox-select, .sx-menu-panel *) { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; width: auto; height: 30px; min-height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ink); font-size: 14px; }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):not(.nox-select, .sx-menu-panel *):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 :root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 :root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):disabled { opacity: .4; }
 :root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) summary { list-style: none; cursor: pointer; }
@@ -35,3 +35,12 @@
 :root body :is(.docs-app, .sx-app) .sx-palette.sx-palette .paint-grid button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 :root body :is(.docs-app, .sx-app) .sx-palette.sx-palette :is(.sx-none, .paint-custom) { display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 32px; min-height: 32px; margin-top: 8px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font-size: 13px; }
 :root body :is(.docs-app, .sx-app) .sx-palette.sx-palette :is(.sx-none, .paint-custom):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+
+/* Sheets */
+:root body .sx-app .sx-toolbar button.nox-select.sx-font { width: 108px; }
+:root body .sx-app .sx-toolbar .sx-sep { flex: none; width: 1px; height: 20px; margin: 0 5px; background: var(--border-strong); }
+/* The tools take their own full-width row under the title, as in Google Sheets. */
+:root body[data-view="note"] .docs-app.sx-app .doc-header { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+:root body[data-view="note"] .docs-app.sx-app .doc-identity { flex: 1 1 0; min-width: 0; }
+:root body[data-view="note"] .docs-app.sx-app .doc-header-actions { margin-left: auto; }
+:root body .sx-app .sx-toolbar { order: 3; flex: 1 1 100% !important; width: calc(100% - 20px); }
