@@ -30,7 +30,13 @@ RewriteRule ^ app.html [L]
   # only this site and the parent company preview may show the app in a frame
   Header always set Content-Security-Policy "frame-ancestors 'self' https://thenoxprojects.com; upgrade-insecure-requests"
   Header always set Strict-Transport-Security "max-age=31536000"
-  <FilesMatch "\.(js|css|woff2|woff)$">
+  # only files whose name changes with their content may be kept for a year
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  SetEnvIf Request_URI "^/(assets|fonts)/" nox_hashed
+  Header set Cache-Control "public, max-age=31536000, immutable" env=nox_hashed
+  <FilesMatch "\.(woff2|woff)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   <FilesMatch "^(sw\.js|index\.html|app\.html|firebase-config\.json|drive-config\.json|site\.webmanifest)$">
