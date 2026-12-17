@@ -1,7 +1,7 @@
 // Reading and writing Excel (.xlsx) files: a zip of XML. Values, formulas, tabs, merged cells, column widths, frozen
 // panes and the common cell styles travel both ways. Charts, filters and colour rules do not.
 import { colName, colIndex, createEvaluator, displayText, isError, isFormula, renameSheetRefs, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "./formula.js";
-import { emptyData, usedBounds, fromNote, DEFAULT_COL_WIDTH } from "./model.js";
+import { emptyData, usedBounds, fromNote, DEFAULT_COL_WIDTH, sidesOf } from "./model.js";
 import { toWorkbook, uniqueName, MAX_TABS } from "./workbook.js";
 
 const MAX_UNPACKED = 60_000_000;
@@ -79,13 +79,22 @@ function readStyles(xml = "") {
   const section = (name) => elements(xml, name)[0]?.inner ?? "";
   const codes = Object.fromEntries(elements(section("numFmts"), "numFmt").map((n) => [n.a.numFmtId, n.a.formatCode]));
   const fonts = elements(section("fonts"), "font").map((f) => ({ ...(/<b\b(?![^>]*val="(0|false)")/.test(f.inner) ? { b: 1 } : {}), ...(/<i\b/.test(f.inner) ? { i: 1 } : {}), ...(/<u\b/.test(f.inner) ? { u: 1 } : {}), ...(/<strike\b/.test(f.inner) ? { s: 1 } : {}) }));
+  const borders = elements(section("borders"), "border").map((border) => {
+    let sides = "", thick = false, colour = null;
+    for (const [s, name] of [["t", "top"], ["r", "right"], ["b", "bottom"], ["l", "left"]]) {
+      const edge = elements(border.inner, name)[0]; if (!edge?.a.style || edge.a.style === "none") continue;
+      sides += s; thick ||= ["medium", "thick", "double"].includes(edge.a.style);
+      const rgb = elements(edge.inner, "color")[0]?.a.rgb; if (rgb && !/000000$/.test(rgb)) colour = `#${rgb.slice(-6).toLowerCase()}`;
+    }
+    return sides ? { bs: sides, ...(thick ? { bw: 2 } : {}), ...(colour ? { bc: colour } : {}) } : {};
+  });
   return elements(section("cellXfs"), "xf").map((x) => {
     const id = Number(x.a.numFmtId) || 0, n = codes[id] ? formatOf(codes[id]) : BUILTIN[id], align = elements(x.inner, "alignment")[0]?.a;
     const a = { left: "l", center: "c", right: "r" }[align?.horizontal];
     // Decimal places that differ from the usual two travel with the format.
     const places = codes[id] ? /0\.(0+)/.exec(codes[id])?.[1].length ?? 0 : id === 9 ? 0 : 2;
     const d = ["num", "cur", "eur", "gbp", "pct"].includes(n) && places !== 2 ? { d: places } : {};
-    return { ...fonts[Number(x.a.fontId) || 0], ...d, ...(n ? { n } : {}), ...(a ? { a } : {}), ...(align?.wrapText === "1" ? { w: 1 } : {}) };
+    return { ...fonts[Number(x.a.fontId) || 0], ...d, ...(n ? { n } : {}), ...(a ? { a } : {}), ...(align?.wrapText === "1" ? { w: 1 } : {}), ...borders[Number(x.a.borderId) || 0] };
   });
 }
 const position = (ref) => { const m = /^\$?([A-Z]+)\$?(\d+)$/i.exec(ref ?? ""); return m ? [Number(m[2]) - 1, colIndex(m[1])] : null; };
@@ -157,11 +166,17 @@ const VALUES_ONLY = /\b(PIVOT|FILTER|UNIQUE|SORT|SEQUENCE|XLOOKUP|TEXTJOIN)\s*\(
 function styleBook() {
   const fonts = ['<font><sz val="11"/><name val="Calibri"/></font>'], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   const numFmts = [], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], seen = new Map();
+  const borders = ["<border/>"];
+  const borderOf = (f) => {
+    const sides = sidesOf(f); if (!sides) return 0;
+    const edge = (name, s) => (sides.includes(s) ? `<${name} style="${f.bw === 2 ? "medium" : "thin"}">${f.bc ? `<color rgb="FF${f.bc.slice(1).toUpperCase()}"/>` : ""}</${name}>` : `<${name}/>`);
+    return indexIn(borders, `<border>${edge("left", "l")}${edge("right", "r")}${edge("top", "t")}${edge("bottom", "b")}</border>`);
+  };
   const indexIn = (list, xml) => { const i = list.indexOf(xml); return i < 0 ? list.push(xml) - 1 : i; };
   return {
     of(f) {
       if (!f) return 0;
-      const key = JSON.stringify([f.b, f.i, f.u, f.s, f.fg, f.bg, f.n, f.d, f.a, f.w, f.bd]);
+      const key = JSON.stringify([f.b, f.i, f.u, f.s, f.fg, f.bg, f.n, f.d, f.a, f.w, sidesOf(f), f.bw, f.bc]);
       if (seen.has(key)) return seen.get(key);
       const font = indexIn(fonts, `<font>${f.b ? "<b/>" : ""}${f.i ? "<i/>" : ""}${f.u ? "<u/>" : ""}${f.s ? "<strike/>" : ""}<sz val="11"/>${f.fg ? `<color rgb="${argb(INKS, f.fg)}"/>` : ""}<name val="Calibri"/></font>`);
       const fill = f.bg ? indexIn(fills, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(FILLS, f.bg)}"/></patternFill></fill>`) : 0;
@@ -170,13 +185,13 @@ function styleBook() {
       let num = 0;
       if (code) { num = numFmts.indexOf(code); if (num < 0) num = numFmts.push(code) - 1; num += 164; }
       const align = f.a || f.w ? `<alignment${f.a ? ` horizontal="${{ l: "left", c: "center", r: "right" }[f.a]}"` : ""}${f.w ? ' wrapText="1" vertical="top"' : ""}/>` : "";
-      seen.set(key, xfs.push(`<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="${f.bd ? 1 : 0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1">${align}</xf>`) - 1);
+      seen.set(key, xfs.push(`<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="${borderOf(f)}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1">${align}</xf>`) - 1);
       return seen.get(key);
     },
     xml: () => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
       + `<numFmts count="${numFmts.length}">${numFmts.map((c, i) => `<numFmt numFmtId="${164 + i}" formatCode="${escape(c)}"/>`).join("")}</numFmts>`
       + `<fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="${fills.length}">${fills.join("")}</fills>`
-      + `<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>`
+      + `<borders count="${borders.length}">${borders.join("")}</borders>`
       + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs></styleSheet>`,
   };
 }

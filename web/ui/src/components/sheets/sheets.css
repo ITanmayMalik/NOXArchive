@@ -247,3 +247,15 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
 .sx-hex i { flex: none; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-strong); }
 .sx-menu-panel .sx-hex input { flex: 1; width: 0; min-width: 0; min-height: 0; height: 30px; margin: 0; padding: 0 8px; font-size: .875rem; }
 .sx-menu-panel .sx-hex button { flex: none; border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 10px; }
+
+/* Borders menu */
+.sx-borders summary { display: grid; place-items: center; height: 32px; min-width: 32px; padding: 0 6px; box-sizing: border-box; }
+.sx-borders .sx-menu-panel { min-width: 0; width: max-content; left: auto; right: -60px; gap: 6px; }
+.sx-border-kinds { display: grid; grid-template-columns: repeat(5, 34px); gap: 2px; }
+.sx-menu-panel .sx-border-kinds button { display: grid; place-items: center; height: 34px; min-height: 0; padding: 0; }
+.sx-border-style { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.sx-menu-panel .sx-border-style button { text-align: center; min-height: 0; border: 1px solid var(--border); }
+.sx-menu-panel .sx-border-style button[aria-pressed="true"] { background: var(--wash); border-color: var(--ink); }
+.sx-border-colours { display: flex; justify-content: space-between; gap: 4px; }
+.sx-menu-panel .sx-border-colours button { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; }
+.sx-menu-panel .sx-border-colours button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }

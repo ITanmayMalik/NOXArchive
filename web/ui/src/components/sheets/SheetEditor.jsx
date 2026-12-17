@@ -8,6 +8,7 @@ import SheetIcon from "./SheetIcon.jsx";
 import TabStrip from "./TabStrip.jsx";
 import { useLive, LiveMenu, Peers } from "./Live.jsx";
 import ColorPicker from "./ColorPicker.jsx";
+import BordersMenu from "./BordersMenu.jsx";
 import VersionsDialog, { historyPlan } from "../docs/VersionsDialog.jsx";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
 import { applySteps } from "../../pages/sheets/collab/ops.js";
@@ -17,7 +18,7 @@ import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
-import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
+import { rangeOf, rawAt, setFormat, setBorders, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
 import { cellName, colName, displayText, quoteSheet, NUMBER_FORMATS } from "../../pages/sheets/formula.js";
 import { overlaps, MAX_FROZEN_ROWS, MAX_FROZEN_COLS } from "../../pages/sheets/rules.js";
 import { getWorkspace, update } from "../../core/workspace.js";
@@ -307,7 +308,7 @@ export default function SheetEditor({ note, onBack }) {
           {paint("Text", "fg")}
           <span className="sx-sep" />
           {paint("Fill", "bg")}
-          <Tool label="Borders" pressed={!!cur.bd} onClick={() => act((d) => setFormat(d, range, { bd: true }, hidden))}><Glyph d="M2 2h12v12H2zM8 2v12M2 8h12" /></Tool>
+          <BordersMenu onPick={(kind, style) => { act((d) => setBorders(d, range, kind, style, hidden)); api.current?.focus(); }} />
           <Tool label={merged ? "Unmerge cells" : "Merge cells"} pressed={!!merged} disabled={!merged && rows * cols === 1} onClick={() => act((d) => (merged ? unmergeRange(d, range) : mergeRange(d, range)))}><Glyph d="M2 3h12v10H2zM4 8h3m-1-2 1 2-1 2m6-2H9m1-2-1 2 1 2" /></Tool>
           <span className="sx-sep" />
           <Tool label="Align left" pressed={cur.a === "l"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "l" ? null : "l" }, hidden))}><Glyph d="M2 3h12M2 7h8M2 11h12M2 15h8" /></Tool>

@@ -92,6 +92,10 @@ const VALUES = {
   d: (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : undefined),
   dv: (v) => { const o = Array.isArray(v) ? v.map((x) => String(x).slice(0, 200)).filter(Boolean).slice(0, 200) : []; return o.length ? o : undefined; },
   note: (v) => (typeof v === "string" && v.trim() ? v.slice(0, 1000) : undefined),
+  // Borders: which sides of the cell (top, right, bottom, left), whether they are thick, and their colour.
+  bs: (v) => (typeof v === "string" && /^t?r?b?l?$/.test(v) && v ? v : undefined),
+  bw: (v) => (v === 2 ? 2 : undefined),
+  bc: (v) => (isHex(v) ? v : undefined),
 };
 export const COLORS = Object.freeze(["red", "green", "blue", "yellow", "purple", "gray"]);
 // A cell colour is one of the named ones, which follow the theme, or any other as #rrggbb.
@@ -113,6 +117,54 @@ export function hexToHsv(hex) {
 /** The inline colours a cell needs for picked (not named) colours. */
 export const picked = (f) => ({ fill: isHex(f?.bg) ? f.bg : undefined, ink: isHex(f?.fg) ? f.fg : isHex(f?.bg) && !f.fg ? inkOn(f.bg) : undefined });
 const CHOICES = { a: ALIGNS, n: FORMATS, fg: colour, bg: colour };
+
+export const BORDER_KINDS = Object.freeze(["all", "inner", "horizontal", "vertical", "outer", "left", "top", "right", "bottom", "none"]);
+const SIDES = ["t", "r", "b", "l"];
+/** The bordered sides of a cell. Cells saved before sides could be chosen (bd) have all four. */
+export const sidesOf = (f) => f?.bs ?? (f?.bd ? "trbl" : "");
+/** A cell's borders drawn inside its box, or undefined. The colour defaults to the text colour of the theme. */
+export function borderShadow(f) {
+  const sides = sidesOf(f); if (!sides) return undefined;
+  const w = f.bw === 2 ? 2 : 1, ink = f.bc ?? "var(--ink)";
+  return [...sides].map((s) => `inset ${{ t: `0 ${w}px`, r: `-${w}px 0`, b: `0 -${w}px`, l: `${w}px 0` }[s]} 0 ${ink}`).join(", ");
+}
+
+/**
+ * The borders menu: adds the chosen edges of the range, or removes every border touching it. A line between two cells
+ * is stored once (as the top or left of the lower or right cell) so it is never drawn twice.
+ */
+export function setBorders(data, range, kind, { thick = false, colour = null } = {}, hidden = []) {
+  if (!BORDER_KINDS.includes(kind)) return data;
+  const skip = new Set(hidden), fmt = { ...data.fmt };
+  const { r1, c1 } = range, r2 = Math.min(range.r2, MAX_ROWS - 1), c2 = Math.min(range.c2, MAX_COLS - 1);
+  const change = (r, c, add, remove) => {
+    if (r < 0 || c < 0 || r >= MAX_ROWS || c >= MAX_COLS || skip.has(r)) return;
+    const k = keyOf(r, c), old = fmt[k];
+    if (!add && !sidesOf(old)) return;
+    const next = { ...old }, sides = SIDES.filter((s) => add.includes(s) || (sidesOf(old).includes(s) && !remove.includes(s))).join("");
+    delete next.bd;
+    if (sides) next.bs = sides; else delete next.bs;
+    if (add) { if (thick) next.bw = 2; else delete next.bw; if (isHex(colour)) next.bc = colour; else delete next.bc; }
+    else if (!sides) { delete next.bw; delete next.bc; }
+    if (Object.keys(next).length) fmt[k] = next; else delete fmt[k];
+  };
+  if (kind === "none") {
+    for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) change(r, c, "", "trbl");
+    for (let c = c1; c <= c2; c++) { change(r1 - 1, c, "", "b"); change(r2 + 1, c, "", "t"); }
+    for (let r = r1; r <= r2; r++) { change(r, c1 - 1, "", "r"); change(r, c2 + 1, "", "l"); }
+    return { ...data, fmt };
+  }
+  const outer = kind === "all" || kind === "outer", across = ["all", "inner", "horizontal"].includes(kind), down = ["all", "inner", "vertical"].includes(kind);
+  for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+    let add = "";
+    if ((r === r1 && (outer || kind === "top")) || (r > r1 && across)) add += "t";
+    if (c === c2 && (outer || kind === "right")) add += "r";
+    if (r === r2 && (outer || kind === "bottom")) add += "b";
+    if ((c === c1 && (outer || kind === "left")) || (c > c1 && down)) add += "l";
+    if (add) change(r, c, add, "");
+  }
+  return { ...data, fmt };
+}
 
 /** Applies a format change to a range. Flags (b, i, u, s, bd) toggle: off when every cell already has it. The rest set or clear (null). */
 export function setFormat(data, range, patch, hidden = []) {
