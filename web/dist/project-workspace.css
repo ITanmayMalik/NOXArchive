@@ -172,3 +172,5 @@ body[data-view="project"] .add-card svg { width: 16px; height: 16px; }
   body[data-view="project"] .jira-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); scroll-snap-type: x proximity; }
   body[data-view="project"] .jira-lane { scroll-snap-align: start; }
 }
+
+.project-title-row .project-settings-button { margin-left: auto; min-height: 44px; }
