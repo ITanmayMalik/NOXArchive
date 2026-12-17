@@ -1,0 +1,53 @@
+/* Drive-style Docs home: folders, then files as cards or rows. */
+.drive .drive-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 6px; }
+.drive .drive-tabs, .drive .drive-layout { display: inline-flex; gap: 4px; }
+:root body .drive :is(.drive-tabs, .drive-layout) button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+:root body .drive :is(.drive-tabs, .drive-layout) button.active { color: var(--ink); }
+.drive .drive-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.drive .drive-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; color: var(--muted); }
+.drive .drive-step { display: inline-flex; align-items: center; gap: 8px; }
+:root body .drive .drive-trail button { min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+:root body .drive .drive-trail .drive-folder-edit { color: var(--muted); font-size: 13px; }
+:root body .drive .drive-trail .drive-folder-edit:first-of-type { margin-left: auto; }
+.drive .drive-heading { margin: 20px 0 10px; font-size: 13px; font-weight: 650; color: var(--muted); }
+.drive .drive-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+:root body .drive .drive-folder { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+:root body .drive .drive-folder:hover { background: var(--wash); }
+.drive .drive-folder svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
+.drive .drive-folder span, .drive .drive-folder strong, .drive .drive-folder small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drive .drive-folder strong { font-size: 14px; }
+.drive .drive-folder small { font-size: 12px; color: var(--muted); }
+.drive .drive-file { position: relative; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.drive .drive-file:hover { background: var(--wash); }
+:root body .drive .drive-open { border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
+.drive .drive-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.drive .drive-name svg { width: 18px; height: 18px; flex: none; }
+.drive .drive-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.drive .drive-meta { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drive .drive-where { display: block; font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drive .drive-where a { color: var(--accent); }
+
+.drive .drive-files.is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+:root body .drive .is-grid .drive-open { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 10px 4px; }
+.drive .is-grid .drive-preview { display: flex; justify-content: center; align-items: flex-start; height: 130px; overflow: hidden; padding: 12px; border-radius: 10px; background: var(--wash); font-size: 10px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.drive .is-grid .drive-preview > span { width: 100%; }
+.drive .is-grid .drive-preview > svg { width: 44px; height: 44px; align-self: center; }
+.drive .is-grid .drive-where { padding: 0 48px 12px 10px; }
+.drive .is-grid .note-manage-button { position: absolute; right: 6px; bottom: 4px; }
+
+.drive .drive-files.is-list { display: flex; flex-direction: column; gap: 6px; }
+.drive .is-list .drive-file { display: grid; grid-template-columns: minmax(0, 1fr) 160px 44px; align-items: center; gap: 12px; padding: 2px 8px 2px 6px; }
+:root body .drive .is-list .drive-open { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: center; gap: 12px; padding: 12px 8px; }
+.drive .is-list .drive-preview { display: none; }
+
+@media (max-width: 700px) {
+  .drive .drive-files.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .drive .drive-folders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drive .is-list .drive-file { grid-template-columns: minmax(0, 1fr) 44px; }
+  .drive .is-list .drive-where { display: none; }
+  :root body .drive .is-list .drive-open { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+/* The title stays whole; the buttons drop to their own line when there is no room beside it. */
+:root body .drive .page-heading .heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+:root body .drive .page-heading h1 { white-space: nowrap; }
+:root body .drive .page-heading .document-library-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

@@ -153,7 +153,7 @@ export default function SheetEditor({ note, onBack }) {
     const verdict = checkUpload(accountPlan(), usageBytes(getWorkspace()) - documentBytes(current), size);
     if (!verdict.ok) { setStatus({ kind: "error", text: `Not saved: ${verdict.reason}` }); return; }
     try {
-      update((w) => { const n = w.notes.find((x) => x.id === note.id); if (isDue(n)) keepVersion(w, n); n.kind = "sheet"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = Date.now(); });
+      update((w) => { const n = w.notes.find((x) => x.id === note.id); if (isDue(n)) keepVersion(w, n); n.kind = "sheet"; n.editedBy = w.profile?.displayName || "You"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = Date.now(); });
       dirty.current = false; setStatus({ kind: "saved", text: `Saved · ${formatBytes(size)}` });
     } catch (error) { setStatus({ kind: "error", text: `Not saved: ${error.message || "storage error"}` }); }
   };

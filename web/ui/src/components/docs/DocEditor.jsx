@@ -107,7 +107,7 @@ function RichView({ note, onBack }) {
       update((d) => {
         const n = d.notes.find((x) => x.id === note.id);
         if (n.html !== html || n.body !== body) { edited = true; if (isDue(n)) keepVersion(d, n.id, { ...n }); } // the state before this burst of editing
-        n.html = html; n.body = body; n.updatedAt = Date.now();
+        n.html = html; n.body = body; n.updatedAt = Date.now(); n.editedBy = d.profile?.displayName || "You";
       }); return true;
     };
     let comments = null;
