@@ -262,7 +262,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   modal.addEventListener("close", cleanup, { signal, once: true });
   activeSettings = cleanup;
   paint();
-  if (active === "profile") modal.querySelector("#account-display-name")?.focus();
+  modal.querySelector(`[data-account-tab="${active}"]`)?.focus({ preventScroll: true });
   return cleanup;
 }
 
