@@ -82,11 +82,6 @@ export function accountWorkspaceHost(host) {
     /** Applies only the checkpoint whose local frame is still current. @param {object} expected Captured local document. @param {object} frame Server-committed snapshot. @returns {boolean} Locally persisted acknowledgement. */
     applyRemote(expected, frame) {
       if (
-        document.querySelector("#modal[open] form") &&
-        !document.querySelector("#modal .cloud-auth")
-      )
-        return false;
-      if (
         host.flush() === false ||
         !sameData(toNative(host.getState()), expected)
       )

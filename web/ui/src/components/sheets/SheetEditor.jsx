@@ -33,7 +33,7 @@ import { useEditorView, NavToggle } from "../docs/focus.jsx";
 import { accountPlan } from "../../../../dist/features/cloud/account-session.js";
 import { checkUpload, documentBytes, usageBytes, formatBytes } from "../../pages/docs/storage-limits.js";
 
-export const SHEET_TITLE_MAX = 120, AUTOSAVE_MS = 700;
+export const SHEET_TITLE_MAX = 120, AUTOSAVE_MS = 300;
 const HOME = Object.freeze({ ar: 0, ac: 0, fr: 0, fc: 0 });
 const SAVED = ["rows", "fmt", "widths", "frozen", "nCols", "charts", "filter", "rules", "merges", "names", "hidRows", "hidCols", "frozenRows", "frozenCols"];
 
@@ -108,6 +108,7 @@ export default function SheetEditor({ note, onBack }) {
   const [finding, setFinding] = useState(false), [dialog, setDialog] = useState(null), [draft, setDraft] = useState(null);
   const fx = useRef(null), pointRef = useRef(null);
   const app = useRef(null), api = useRef(null), timer = useRef(0), dirty = useRef(false), titleRef = useRef(title);
+  const lastSavedAt = useRef(note.updatedAt || 0), syncingRemote = useRef(false);
 
   // Pure CSS flex fills the viewport cleanly; just ensure the window starts at the top.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
@@ -158,18 +159,45 @@ export default function SheetEditor({ note, onBack }) {
     const verdict = checkUpload(accountPlan(), usageBytes(getWorkspace()) - documentBytes(current), size);
     if (!verdict.ok) { setStatus({ kind: "error", text: `Not saved: ${verdict.reason}` }); return; }
     try {
-      update((w) => { const n = w.notes.find((x) => x.id === note.id); if (isDue(n)) keepVersion(w, n); n.kind = "sheet"; n.editedBy = w.profile?.displayName || "You"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = Date.now(); });
+      const now = Date.now();
+      lastSavedAt.current = now;
+      update((w) => { const n = w.notes.find((x) => x.id === note.id); if (isDue(n)) keepVersion(w, n); n.kind = "sheet"; n.editedBy = w.profile?.displayName || "You"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = now; });
       dirty.current = false; setStatus({ kind: "saved", text: `Saved · ${formatBytes(size)}` });
     } catch (error) { setStatus({ kind: "error", text: `Not saved: ${error.message || "storage error"}` }); }
   };
   const saveRef = useRef(save); saveRef.current = save;
   const schedule = () => { dirty.current = true; setStatus({ kind: "saving", text: "Saving…" }); clearTimeout(timer.current); timer.current = setTimeout(() => saveRef.current(), AUTOSAVE_MS); };
   useEffect(() => {
-    const unsubs = tabs.map(({ store: s }) => { let prev = s.get(); return s.subscribe(() => { const d = s.get(); if (SAVED.some((k) => d[k] !== prev[k])) { schedule(); live.changed(); } prev = d; }); });
+    const unsubs = tabs.map(({ store: s }) => { let prev = s.get(); return s.subscribe(() => { const d = s.get(); if (!syncingRemote.current && SAVED.some((k) => d[k] !== prev[k])) { schedule(); live.changed(); } prev = d; }); });
     const flush = () => saveRef.current();
     window.addEventListener("pagehide", flush); window.addEventListener("beforeunload", flush);
     return () => { unsubs.forEach((u) => u()); window.removeEventListener("pagehide", flush); window.removeEventListener("beforeunload", flush); };
   }, [tabs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (note.live || dirty.current) return;
+    const at = note.updatedAt || 0;
+    if (at === lastSavedAt.current) return;
+    lastSavedAt.current = at;
+    if ((note.title ?? "") !== titleRef.current) { setTitle(note.title ?? ""); titleRef.current = note.title ?? ""; }
+    syncingRemote.current = true;
+    try {
+      const next = fromWorkbook(note);
+      const list = next.map((t) => {
+        const have = tabsRef.current.find((x) => x.id === t.id);
+        if (!have) { const s = createSheetStore(t.data); bind(s); return { id: t.id, name: t.name, store: s }; }
+        have.store.reset(t.data);
+        return have.name === t.name ? have : { ...have, name: t.name };
+      });
+      if (list.length !== tabsRef.current.length || list.some((t, i) => t !== tabsRef.current[i])) {
+        tabsRef.current = list;
+        setTabs(list);
+        if (!list.some((t) => t.id === activeId)) setActiveId(list[0].id);
+      }
+    } finally {
+      syncingRemote.current = false;
+    }
+  }, [note.id, note.updatedAt, note.title, note.live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => saveRef.current(), []);
 
