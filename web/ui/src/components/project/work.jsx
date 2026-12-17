@@ -12,6 +12,7 @@ import { projectStatuses, statusOf, isCustomised } from "../../../../dist/featur
 import { openBlockers } from "../../../../dist/features/task-dependencies.js";
 import { Icon, Avatar } from "./legacy.jsx";
 import { dragProps, draggedTask, dropBefore } from "./dnd.js";
+import "./work.css";
 
 const GLYPHS = {
   bug: ["bug", <><path d="M9 7.5h6V14a3 3 0 0 1-6 0Z" /><path d="M10 5l1 2.5M14 5l-1 2.5M5 10.5h4M15 10.5h4M5 16.5h4M15 16.5h4M12 11v6" /></>],
@@ -133,18 +134,18 @@ export function IssueTable({ tasks, workspace, selected, onSelect, sort, onSort,
 }
 
 /** Legacy board(): four status lanes. Cards drag between lanes; Alt+arrows move the focused card. */
-export function Board({ tasks, project, workspace, selected, onSelect, onEdit, onMove, onCreate, onLimit, readOnlySprint = false }) {
+export function Board({ tasks, project, workspace, selected, onSelect, onEdit, onMove, onCreate, readOnlySprint = false }) {
   const [over, setOver] = useState(null);
   return (
     <div className="board jira-board" aria-label="Work board">
       {projectStatuses(project).map(({ id: status, name, color }, index) => {
-        const matching = tasks.filter((t) => statusOf(project, t).id === status), limit = project.wipLimits?.[status] || 0;
+        const matching = tasks.filter((t) => statusOf(project, t).id === status);
         return (
-          <section key={status} className={`board-column jira-lane${over === status ? " drop-target" : ""}${limit && matching.length > limit ? " over-limit" : ""}`} data-drop-status={status} aria-labelledby={`lane-${index}`}
+          <section key={status} className={`board-column jira-lane${over === status ? " drop-target" : ""}`} data-drop-status={status} aria-labelledby={`lane-${index}`}
             onDragOver={(e) => { if (readOnlySprint || !draggedTask()) return; e.preventDefault(); setOver(status); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
             onDrop={(e) => { e.preventDefault(); setOver(null); const id = draggedTask(); if (id && !readOnlySprint) onMove(id, status, dropBefore(e)); }}>
-            <header className="board-heading"><h2 id={`lane-${index}`}>{isCustomised(project) ? <span className="status-dot" data-color={color} aria-hidden="true" /> : null}{name}</h2><span className="jira-lane-count">{matching.length}{limit ? ` / ${limit}` : ""}</span>{onLimit ? <input className="td-lane-limit" type="number" min="0" max="999" placeholder="Limit" aria-label={`Card limit for ${name}`} key={limit} defaultValue={limit || ""} onBlur={(e) => { if ((Number(e.target.value) || 0) !== limit) onLimit(status, Number(e.target.value) || 0); }} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} /> : null}</header>
+            <header className="board-heading"><h2 id={`lane-${index}`}>{isCustomised(project) ? <span className="status-dot" data-color={color} aria-hidden="true" /> : null}{name}</h2><span className="jira-lane-count">{matching.length}</span></header>
             <div className="jira-lane-cards">
               {matching.map((task) => <Card key={task.id} {...{ task, workspace, selected, onSelect, onEdit, onMove, locked: readOnlySprint || isClosedSprintTask(workspace, task) }} />)}
               {!matching.length && <p className="jira-lane-empty">No work items</p>}

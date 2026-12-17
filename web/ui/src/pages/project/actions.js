@@ -21,11 +21,6 @@ export const me = (workspace) => workspace.profile?.displayName || "You";
 export const commentOn = (taskId, text) => run((draft) => addComment(draft, taskId, me(draft), text));
 export const addTime = (taskId, text) => run((draft) => logTime(draft, taskId, me(draft), text));
 export const watch = (taskId) => run((draft) => toggleWatch(draft, taskId, me(draft)));
-export const setWipLimit = (projectId, statusId, limit) => run((draft) => {
-  const owner = project(draft, projectId), limits = { ...owner.wipLimits };
-  if (limit > 0) limits[statusId] = Math.min(999, Math.round(limit)); else delete limits[statusId];
-  owner.wipLimits = limits;
-});
 export const setRules = (projectId, rules) => run((draft) => { project(draft, projectId).rules = rules.slice(0, 30); });
 export const saveTemplate = (projectId, template) => run((draft) => {
   const owner = project(draft, projectId), name = String(template.name || "").trim().slice(0, 60);
