@@ -77,7 +77,7 @@ function RichView({ note, onBack }) {
   const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
-  useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 3000); return () => clearTimeout(timer); }, [message]);
+  useEffect(() => { if (!/already saved/i.test(message)) return; const timer = setTimeout(() => setMessage(""), 3000); return () => clearTimeout(timer); }, [message]);
   const areaRef = useRef(null), imageInput = useRef(null);
   // Phones keep one continuous column; a Letter page would be too small to read there.
   const paged = !compact, [layout, setLayout] = useState(""), scale = useZoom(zoom, areaRef, paged);
