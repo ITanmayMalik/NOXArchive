@@ -422,13 +422,18 @@ private fun plainText(value: Any?): String = when (value) {
     else -> value.toString()
 }
 
-/** @return The text a cell shows for a computed value and optional number format ("num", "cur" or "pct"). */
+/** @return The text a cell shows for a computed value and optional number format, one of [NUMBER_KINDS]. */
 internal fun displayValue(value: Any?, format: String? = null): String = when (value) {
     null -> ""
     is SheetError -> value.code
     is Boolean -> if (value) "TRUE" else "FALSE"
     is Double -> when (format) {
         "cur" -> NumberFormat.getCurrencyInstance(Locale.US).format(value)
+        "eur", "gbp" -> NumberFormat.getCurrencyInstance(Locale.US).apply { currency = java.util.Currency.getInstance(if (format == "eur") "EUR" else "GBP") }.format(value)
+        "int" -> NumberFormat.getIntegerInstance(Locale.US).format(value)
+        "sci" -> String.format(Locale.US, "%.2E", value)
+        "date", "mdy", "long" -> java.time.LocalDate.of(1899, 12, 30).plusDays(value.toLong().coerceIn(-700_000, 2_900_000))
+            .format(java.time.format.DateTimeFormatter.ofPattern(if (format == "date") "yyyy-MM-dd" else if (format == "mdy") "M/d/yyyy" else "MMM d, yyyy", Locale.US))
         "pct" -> NumberFormat.getPercentInstance(Locale.US).apply { maximumFractionDigits = 2 }.format(value)
         "num" -> NumberFormat.getNumberInstance(Locale.US).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(value)
         else -> if (value == 0.0) "0" else BigDecimal(value).round(MathContext(12)).stripTrailingZeros()

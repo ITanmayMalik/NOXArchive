@@ -38,18 +38,26 @@ private val numberWidth = 48.dp
 /** A spreadsheet grid with a formula bar. Tap a cell, type a value or a formula such as =SUM(A1:A5), then press Done. */
 @Composable
 internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, saving: Boolean) {
-    val sheet = note.sheet ?: return
+    val book = note.sheet ?: return
+    var picked by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
+    // A tab removed on another device falls back to the first one.
+    val tab = picked?.takeIf { id -> book.others.any { it.id == id } }
+    val sheet = tab?.let { id -> book.others.first { it.id == id }.sheet } ?: book
     val evaluator = remember(sheet) { Evaluator(sheet.rows) }
-    var row by rememberSaveable(note.id) { mutableIntStateOf(0) }
-    var column by rememberSaveable(note.id) { mutableIntStateOf(0) }
-    var input by remember(note.id, row, column, sheet.raw(row, column)) { mutableStateOf(sheet.raw(row, column)) }
+    val hidden = remember(sheet) { sheet.hiddenByView(evaluator) }
+    val shownColumns = (0 until sheet.columnCount).filter { it !in sheet.hiddenColumns }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var charting by rememberSaveable { mutableStateOf(false) }
+    var row by rememberSaveable(note.id, tab) { mutableIntStateOf(0) }
+    var column by rememberSaveable(note.id, tab) { mutableIntStateOf(0) }
+    var input by remember(note.id, tab, row, column, sheet.raw(row, column)) { mutableStateOf(sheet.raw(row, column)) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val commit = {
         val r = row
         val c = column
         val text = input
-        if (!saving && text != sheet.raw(r, c)) model.save({ setCell(projectId, note.id, r, c, text) })
+        if (!saving && text != sheet.raw(r, c)) model.save({ setCell(projectId, note.id, r, c, text, tab) })
     }
     val select = { r: Int, c: Int ->
         commit()
@@ -58,7 +66,7 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val edit = { change: (Sheet) -> Sheet -> if (!saving) model.save({ editSheet(projectId, note.id, change) }) }
+    val edit = { change: (Sheet) -> Sheet -> if (!saving) model.save({ editSheet(projectId, note.id, tab, change) }) }
     val style = { change: (CellFormat) -> CellFormat ->
         val r = row
         val c = column
@@ -68,7 +76,7 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
         Row {
             Heading("${r + 1}", Modifier.size(numberWidth, cellHeight), r == row)
             Row(Modifier.horizontalScroll(scroll)) {
-                repeat(sheet.columnCount) { c ->
+                shownColumns.forEach { c ->
                     val value = evaluator.value(r, c)
                     val format = sheet.format(r, c)
                     val selected = r == row && c == column
@@ -109,6 +117,8 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
                 MenuAction("Sort column A to Z") { val c = column; edit { it.sortByColumn(c, false) } },
                 MenuAction("Sort column Z to A") { val c = column; edit { it.sortByColumn(c, true) } },
                 MenuAction(if (sheet.frozen) "Unfreeze header row" else "Freeze header row") { edit { it.copy(frozen = !it.frozen) } },
+                MenuAction("Filter this column") { commit(); filtering = true },
+                MenuAction("Charts") { commit(); charting = true },
                 MenuAction("Copy cell") {
                     context.getSystemService(ClipboardManager::class.java)
                         .setPrimaryClip(ClipData.newPlainText("Cell", sheet.raw(row, column)))
@@ -148,16 +158,24 @@ internal fun SheetPage(projectId: String, note: Note, model: WorkspaceModel, sav
         Row {
             Box(Modifier.size(numberWidth, cellHeight))
             Row(Modifier.horizontalScroll(scroll)) {
-                repeat(sheet.columnCount) { c ->
+                shownColumns.forEach { c ->
                     Heading(columnName(c), Modifier.size(sheet.widths[c]?.dp ?: cellWidth, cellHeight), c == column)
                 }
             }
         }
-        if (sheet.frozen) renderRow(0)
-        LazyColumn(Modifier.fillMaxSize()) {
-            val first = if (sheet.frozen) 1 else 0
-            items(sheet.rowCount - first) { index -> renderRow(index + first) }
+        val pinned = if (sheet.frozen) sheet.frozenRows.coerceIn(1, 5) else 0
+        val below = remember(sheet, hidden) { (pinned until sheet.rowCount).filter { it !in hidden } }
+        (0 until pinned).filter { it !in hidden }.forEach { renderRow(it) }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            items(below.size) { index -> renderRow(below[index]) }
         }
+        SheetTabs(book, tab) { next -> commit(); picked = next }
+    }
+    if (filtering) {
+        FilterDialog(sheet, evaluator, column, { next -> edit { it.copy(filter = next) } }) { filtering = false }
+    }
+    if (charting) {
+        ChartsDialog(sheet, evaluator, column, saving, { next -> edit { it.copy(charts = next) } }) { charting = false }
     }
     if (renaming) {
         var name by remember { mutableStateOf(note.title) }

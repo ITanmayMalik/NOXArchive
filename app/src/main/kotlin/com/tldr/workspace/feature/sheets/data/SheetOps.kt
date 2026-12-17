@@ -9,9 +9,14 @@ import java.util.Locale
 
 internal data class CellFormat(
     val bold: Boolean = false, val italic: Boolean = false, val align: String? = null, val number: String? = null,
+    /** The website's other settings for the cell (colours, dropdown, comment and so on) as JSON, so they move with it. */
+    val extra: String? = null,
 ) {
-    val isEmpty: Boolean get() = !bold && !italic && align == null && number == null
+    val isEmpty: Boolean get() = !bold && !italic && align == null && number == null && extra == null
 }
+
+/** Rows (or columns) inserted (`count` > 0) or removed (`count` < 0) at `at`, for the settings only the website draws. */
+internal data class Shift(val rows: Boolean, val at: Int, val count: Int)
 
 // Strings and references into another tab (Name!A1, web only) match without a group, so they are left as they are.
 private val refScan = Regex(
@@ -62,7 +67,8 @@ internal fun Sheet.insertRow(at: Int): Sheet {
     if (rowCount >= MAX_SHEET_ROWS || at < 0) return this
     val grown = rows.toMutableList().also { if (at < it.size) it.add(at, emptyList()) }
     val move = { r: Int, c: Int -> (if (r >= at) r + 1 else r) to c }
-    return copy(rows = grown.rewriteAll { r, c, _ -> move(r, c) }, rowCount = rowCount + 1, formats = remapFormats(move))
+    return copy(rows = grown.rewriteAll { r, c, _ -> move(r, c) }, rowCount = rowCount + 1, formats = remapFormats(move),
+        shifts = shifts + Shift(true, at, 1), frozenRows = if (at < frozenRows) frozenRows + 1 else frozenRows)
 }
 
 internal fun Sheet.deleteRow(at: Int): Sheet {
@@ -80,6 +86,9 @@ internal fun Sheet.deleteRow(at: Int): Sheet {
             }
         },
         rowCount = rowCount - 1,
+        shifts = shifts + Shift(true, at, -1),
+        frozenRows = if (at < frozenRows) frozenRows - 1 else frozenRows,
+        frozen = if (at < frozenRows) frozenRows > 1 else frozen,
         formats = remapFormats { r, c -> if (r == at) null else (if (r > at) r - 1 else r) to c },
     )
 }
@@ -89,7 +98,7 @@ internal fun Sheet.insertColumn(at: Int): Sheet {
     val grown = rows.map { row -> if (at < row.size) row.toMutableList().also { it.add(at, "") } else row }
     val move = { r: Int, c: Int -> r to if (c >= at) c + 1 else c }
     return copy(rows = grown.rewriteAll { r, c, _ -> move(r, c) }, columnCount = columnCount + 1,
-        formats = remapFormats(move), widths = remapWidths { if (it >= at) it + 1 else it })
+        formats = remapFormats(move), widths = remapWidths { if (it >= at) it + 1 else it }, shifts = shifts + Shift(false, at, 1))
 }
 
 internal fun Sheet.deleteColumn(at: Int): Sheet {
@@ -107,6 +116,7 @@ internal fun Sheet.deleteColumn(at: Int): Sheet {
             }
         },
         columnCount = columnCount - 1,
+        shifts = shifts + Shift(false, at, -1),
         formats = remapFormats { r, c -> if (c == at) null else r to if (c > at) c - 1 else c },
         widths = remapWidths { if (it == at) null else if (it > at) it - 1 else it },
     )
@@ -126,7 +136,8 @@ private fun Sheet.lastUsedRow(): Int = rows.indexOfLast { row -> row.any(String:
  * A moved formula keeps pointing at cells in its own row.
  */
 internal fun Sheet.sortByColumn(column: Int, descending: Boolean): Sheet {
-    val start = if (frozen) 1 else 0
+    val start = if (frozen) frozenRows.coerceAtLeast(1) else 0
+    if (mergedRows.any { it >= start }) return this
     val last = lastUsedRow()
     if (last < start + 1) return this
     val evaluator = Evaluator(rows)

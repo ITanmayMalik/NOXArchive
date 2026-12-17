@@ -8,10 +8,40 @@ import com.tldr.workspace.feature.sheets.data.insertRow
 import com.tldr.workspace.feature.sheets.data.parseDelimited
 import com.tldr.workspace.feature.sheets.data.sortByColumn
 import com.tldr.workspace.feature.sheets.data.toCsv
+import com.tldr.workspace.feature.sheets.data.hiddenByView
+import com.tldr.workspace.feature.sheets.data.shiftSettings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SheetOpsTest {
+    @Test fun websiteSettingsMoveWithTheirRows() {
+        val meta = org.json.JSONObject("""{"rules":[{"id":"a","r1":1,"c1":0,"r2":3,"c2":0}],"merges":[{"r1":2,"c1":0,"r2":2,"c2":1}],
+            "names":[{"name":"N","r1":0,"c1":1,"r2":0,"c2":1}],"hidRows":[2,5],"frozenCols":2,"charts":[{"id":"c","type":"pie","range":{"r1":1,"c1":0,"r2":3,"c2":1}}],
+            "filter":{"r1":0,"c1":0,"r2":3,"c2":2,"hide":{"2":["x"]}}}""")
+        meta.shiftSettings(com.tldr.workspace.feature.sheets.data.Shift(true, 1, 1))
+        assertEquals(2, meta.getJSONArray("rules").getJSONObject(0).getInt("r1"))
+        assertEquals(3, meta.getJSONArray("merges").getJSONObject(0).getInt("r1"))
+        assertEquals(0, meta.getJSONArray("names").getJSONObject(0).getInt("r1"))
+        assertEquals("[3,6]", meta.getJSONArray("hidRows").toString())
+        assertEquals(4, meta.getJSONArray("charts").getJSONObject(0).getJSONObject("range").getInt("r2"))
+        meta.shiftSettings(com.tldr.workspace.feature.sheets.data.Shift(false, 0, -1))
+        assertEquals(1, meta.getInt("frozenCols"))
+        assertEquals(0, meta.getJSONArray("rules").length())
+        assertEquals("[\"x\"]", meta.getJSONObject("filter").getJSONObject("hide").getJSONArray("1").toString())
+    }
+
+    @Test fun keepsTabsFiltersAndUnfamiliarCellSettings() {
+        val web = org.json.JSONObject("""{"kind":"sheet","rows":[["h"],["x"],["y"]],"sheet":{"name":"Sales","fmt":{"1,0":{"n":"eur","dv":["x","y"],"note":"hi"}},
+            "filter":{"r1":0,"c1":0,"r2":2,"c2":0,"hide":{"0":["x"]}},"tabs":[{"id":"t1","name":"More","rows":[["7"]],"sheet":{}}]}}""")
+        val book = requireNotNull(com.tldr.workspace.feature.sheets.data.readSheet(web))
+        assertEquals("Sales", book.name)
+        assertEquals("7", book.others.single().sheet.raw(0, 0))
+        assertEquals("eur", book.format(1, 0)?.number)
+        assertEquals(setOf(1), book.hiddenByView(com.tldr.workspace.feature.sheets.data.Evaluator(book.rows)))
+        val moved = book.insertRow(0)
+        assertEquals(true, moved.format(2, 0)?.extra?.contains("note"))
+    }
+
     private fun sheet(vararg rows: List<String>, formats: Map<String, CellFormat> = emptyMap()) =
         Sheet(rows.toList(), formats, 100, 26)
 
