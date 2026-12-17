@@ -80,3 +80,26 @@
 @media (max-width: 600px) { .compare-vendors { grid-template-columns: 1fr; } .compare-vendor { grid-template-columns: 1fr 1fr; } }
 @media (pointer: coarse), (max-width: 760px) { .archive-compare select, .archive-compare input[type=number], .compare-cycle button, .compare-reset, .compare-vendor label, .compare-jumps a, .cost-breakdown summary, .compare-key summary, .compare-sources summary { min-height: 44px; } }
 @media (max-width: 380px) { .savings-setup, .savings-result { padding: 16px; } .savings-totals > div { flex-wrap: wrap; } }
+
+/* Softer edges and straight columns. */
+.archive-compare { --line: color-mix(in srgb, var(--border) 55%, transparent); }
+.savings-panel, .compare-table-scroll { border-color: var(--line); border-radius: 24px; box-shadow: 0 8px 28px rgb(0 0 0 / 6%); }
+.savings-result, .cost-breakdown, .compare-sources, .savings-totals > div { border-color: var(--line); }
+.compare-cycle { border-radius: 999px; }
+.compare-cycle button { border-radius: 999px; }
+.compare-vendors { grid-template-columns: 1fr; row-gap: 8px; }
+.compare-vendors legend { margin-bottom: 10px; }
+.compare-vendor { grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 0; border: 0; }
+.compare-vendor label { min-height: 44px; gap: 10px; line-height: 1; }
+:root body .compare-vendor input[type=checkbox] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
+.savings-inputs { grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+.savings-inputs .compare-field, .savings-inputs label { display: contents; font-size: 13px; }
+:root body .archive-compare :is(.compare-vendor, .savings-inputs) :is(button.nox-select, input[type=number]) { width: 100%; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--wash); justify-content: space-between; }
+.archive-compare th, .archive-compare td { padding: 12px 10px; border-bottom-color: var(--line); }
+.archive-compare thead th, .archive-compare thead th:first-child, .competitor-features thead th:nth-child(2) { background: var(--accent-soft); color: var(--ink); text-align: center; vertical-align: bottom; }
+.competitor-features thead th:first-child { text-align: left; }
+.competitor-features thead small { color: var(--muted); }
+.competitor-features tbody tr:last-child > * { border-bottom-color: var(--line); }
+.compare-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 30px; text-align: center; }
+.competitor-features .compare-cell small { display: block; margin: 0; line-height: 1.35; }
+.competitor-features .compare-group th { background: transparent; padding-top: 22px; color: var(--ink); }

@@ -22,54 +22,55 @@ export function featureCell(feature, vendor, tier = 'free') {
     const plan = PLANS[tier];
     if (!plan || tier === 'guest') throw new Error('Unknown Archive plan.');
     const flag = { 'Team or project chat':'chats', 'Direct messages':'directMessages', 'Group chats':'standaloneGroups', 'Encrypted secrets vault':'vault' }[feature];
-    if (flag) result = plan[flag] ? yes('Included in this plan') : no('Not included in ' + plan.name);
-    if (['Automation rules','Message threads','Voice and video calls','Screen sharing','Voice or video clips','iOS app','Built-in AI features'].includes(feature)) result = soon('Not available yet');
+    if (flag) result = plan[flag] ? yes() : no('Requires a paid plan');
+    if (['Automation rules','Message threads','Voice and video calls','Screen sharing','Voice or video clips','iOS app','Built-in AI features'].includes(feature)) result = soon();
   }
   if (vendor === 'slack') {
-    if (['Kanban board','Subtasks or checklists','Custom fields','Custom workflow statuses'].includes(feature)) result = paid(tier) ? yes('Slack Lists') : no('Lists require Pro or above');
+    if (['Kanban board','Subtasks or checklists','Custom fields','Custom workflow statuses'].includes(feature)) result = paid(tier) ? yes('Slack Lists') : no('Requires Pro');
     if (feature === 'Built-in documents') result = paid(tier) ? yes('Standalone canvases') : limited('Channel and DM canvases');
     if (feature === 'Automation rules') result = paid(tier) ? yes(tier === 'premium' ? 'Workflow Builder + branching' : 'Workflow Builder') : no('Requires a paid plan');
     if (['Voice and video calls','Screen sharing'].includes(feature)) result = paid(tier) ? yes('Group huddles') : limited('One-to-one huddles');
     if (feature === 'Voice or video clips') result = yes('Audio and video clips');
     if (feature === 'Integration marketplace') result = paid(tier) ? yes('Unlimited app integrations') : limited('Up to 10 integrations');
-    if (feature === 'SAML single sign-on') result = tier === 'premium' ? yes('SAML SSO') : cell('a','Requires a connected Salesforce org');
-    if (feature === 'Audit logs') result = no('Audit Logs API requires Enterprise');
+    if (feature === 'SAML single sign-on') result = tier === 'premium' ? yes('SAML SSO') : cell('a','Requires Salesforce org');
+    if (feature === 'Audit logs') result = no('Requires Enterprise');
     if (feature === 'Built-in AI features') result = tier === 'free' ? no('Not included') : yes(tier === 'premium' ? 'Advanced AI features' : 'Conversation summaries + huddle notes');
   }
   if (vendor === 'jira') {
     if (feature === 'Timeline or Gantt view') result = tier === 'premium' ? yes('Cross-project planning') : limited('Single-project timeline');
-    if (feature === 'Automation rules') result = limited(tier === 'premium' ? 'Higher monthly run allowance' : 'Monthly run allowance');
-    if (feature === 'Audit logs') result = paid(tier) ? yes() : no('Requires Standard or above');
-    if (feature === 'SAML single sign-on') result = cell('a','Separate Atlassian Guard subscription');
-    if (feature === 'Built-in AI features') result = paid(tier) ? limited('Plan credit allowance applies') : no('Requires a paid plan');
-    if (feature === 'GitHub commits or pull requests') result = limited('Connect a developer account');
+    if (feature === 'Automation rules') result = limited(tier === 'premium' ? 'Higher run limit' : 'Monthly run limit');
+    if (feature === 'Audit logs') result = paid(tier) ? yes() : no('Requires Standard');
+    if (feature === 'SAML single sign-on') result = cell('a','Requires Atlassian Guard');
+    if (feature === 'Built-in AI features') result = paid(tier) ? limited('Credit limit') : no('Requires a paid plan');
+    if (feature === 'GitHub commits or pull requests') result = limited('Requires developer account');
   }
   if (vendor === 'trello') {
     if (['Calendar view','Timeline or Gantt view'].includes(feature)) result = tier === 'premium' ? yes() : no('Requires Premium');
-    if (['Custom fields','Subtasks or checklists'].includes(feature)) result = paid(tier) ? yes(feature === 'Subtasks or checklists' ? 'Advanced checklists' : undefined) : feature === 'Subtasks or checklists' ? limited('Basic checklists') : no('Requires Standard or above');
-    if (feature === 'Automation rules') result = limited(tier === 'premium' ? 'Unlimited command runs' : tier === 'standard' ? '1,000 command runs / month' : '250 command runs / month');
+    if (['Custom fields','Subtasks or checklists'].includes(feature)) result = paid(tier) ? yes(feature === 'Subtasks or checklists' ? 'Advanced checklists' : undefined) : feature === 'Subtasks or checklists' ? limited('Basic checklists') : no('Requires Standard');
+    if (feature === 'Automation rules') result = limited(tier === 'premium' ? 'Unlimited commands' : tier === 'standard' ? '1,000 commands / month' : '250 commands / month');
     if (feature === 'Task dependencies') result = unclear('Linked cards / Power-Ups');
-    if (feature === 'SAML single sign-on') result = cell('a','Atlassian Guard / Enterprise');
-    if (feature === 'Audit logs') result = unclear('Not included in the compared tiers');
-    if (feature === 'GitHub commits or pull requests') result = limited('Power-Up + developer account');
-    if (feature === 'Built-in AI features') result = paid(tier) ? yes() : no('Requires Standard or above');
+    if (feature === 'SAML single sign-on') result = cell('a','Requires Guard or Enterprise');
+    if (feature === 'Audit logs') result = no('Requires Enterprise');
+    if (feature === 'GitHub commits or pull requests') result = limited('Requires Power-Up + developer account');
+    if (feature === 'Built-in AI features') result = paid(tier) ? yes() : no('Requires Standard');
   }
   if (vendor === 'notion') {
     if (feature === 'Page version history') result = limited(tier === 'free' ? '7 days' : tier === 'standard' ? '30 days' : '90 days');
-    if (feature === 'Automation rules') result = paid(tier) ? yes('Database automations') : no('Custom automations require Plus');
-    if (feature === 'SAML single sign-on') result = tier === 'premium' ? yes() : no('Requires Business or Enterprise');
+    if (feature === 'Automation rules') result = paid(tier) ? yes('Database automations') : no('Requires Plus');
+    if (feature === 'SAML single sign-on') result = tier === 'premium' ? yes() : no('Requires Business');
     if (feature === 'Audit logs') result = no('Requires Enterprise');
-    if (feature === 'Built-in AI features') result = tier === 'premium' ? limited('Included credits; limits apply') : limited('Trial only');
-    if (feature === 'GitHub commits or pull requests') result = tier === 'premium' ? limited('Synced database + connection') : no('Synced databases require Business');
+    if (feature === 'Built-in AI features') result = tier === 'premium' ? limited('Credit limit') : limited('Trial only');
+    if (feature === 'GitHub commits or pull requests') result = tier === 'premium' ? limited('Requires synced database') : no('Requires Business');
   }
   return result;
 }
 
-export function selectedFeatureGroups(archivePlan, tiers, showUnavailable = false) {
+/** Every feature is listed, whether or not the chosen plans have it. */
+export function selectedFeatureGroups(archivePlan, tiers) {
   return groups.map(group => ({ ...group, rows: group.rows.filter(row => row.feature !== 'Free plan').map(row => ({
     feature: row.feature,
     cells: ['archive','slack','jira','trello','notion'].map(id => featureCell(row.feature,id,id === 'archive' ? archivePlan : tiers[id])),
-  })).filter(row => showUnavailable || row.cells.some(value => ['y','l'].includes(value.status))) })).filter(group => group.rows.length);
+  })) })).filter(group => group.rows.length);
 }
 
 export const FEATURE_SOURCES = [
