@@ -1,5 +1,6 @@
 // Reading and writing Excel (.xlsx) files: a zip of XML. Values, formulas, tabs, merged cells, column widths, frozen
 // panes and the common cell styles travel both ways. Charts, filters and colour rules do not.
+import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
 import { colName, colIndex, createEvaluator, displayText, isError, isFormula, renameSheetRefs, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "./formula.js";
 import { emptyData, usedBounds, fromNote, DEFAULT_COL_WIDTH, sidesOf } from "./model.js";
 import { toWorkbook, uniqueName, MAX_TABS } from "./workbook.js";
@@ -75,10 +76,17 @@ function formatOf(code) {
   return c.includes("#,##0") || c.includes("0.00") ? (c.includes(".") ? "num" : "int") : null;
 }
 /** The cell settings for each entry of the workbook's style table. */
+/** Size and family of an imported font, when the sheet offers them. */
+function fontOf(xml) {
+  const size = Math.round(Number(/<sz val="([\d.]+)"/.exec(xml)?.[1])), name = /<(?:name|rFont) val="([^"]+)"/.exec(xml)?.[1];
+  const font = DOC_FONTS.find((f) => f.label === name && f.id !== "sans");
+  return { ...(size >= 5 && size <= 75 && size !== 11 ? { fs: size } : {}), ...(font ? { ff: font.id } : {}) };
+}
+
 function readStyles(xml = "") {
   const section = (name) => elements(xml, name)[0]?.inner ?? "";
   const codes = Object.fromEntries(elements(section("numFmts"), "numFmt").map((n) => [n.a.numFmtId, n.a.formatCode]));
-  const fonts = elements(section("fonts"), "font").map((f) => ({ ...(/<b\b(?![^>]*val="(0|false)")/.test(f.inner) ? { b: 1 } : {}), ...(/<i\b/.test(f.inner) ? { i: 1 } : {}), ...(/<u\b/.test(f.inner) ? { u: 1 } : {}), ...(/<strike\b/.test(f.inner) ? { s: 1 } : {}) }));
+  const fonts = elements(section("fonts"), "font").map((f) => ({ ...(/<b\b(?![^>]*val="(0|false)")/.test(f.inner) ? { b: 1 } : {}), ...(/<i\b/.test(f.inner) ? { i: 1 } : {}), ...(/<u\b/.test(f.inner) ? { u: 1 } : {}), ...(/<strike\b/.test(f.inner) ? { s: 1 } : {}), ...fontOf(f.inner) }));
   const borders = elements(section("borders"), "border").map((border) => {
     let sides = "", thick = false, colour = null;
     for (const [s, name] of [["t", "top"], ["r", "right"], ["b", "bottom"], ["l", "left"]]) {
@@ -176,9 +184,9 @@ function styleBook() {
   return {
     of(f) {
       if (!f) return 0;
-      const key = JSON.stringify([f.b, f.i, f.u, f.s, f.fg, f.bg, f.n, f.d, f.a, f.w, sidesOf(f), f.bw, f.bc]);
+      const key = JSON.stringify([f.b, f.i, f.u, f.s, f.fg, f.bg, f.n, f.d, f.a, f.w, sidesOf(f), f.bw, f.bc, f.ff, f.fs]);
       if (seen.has(key)) return seen.get(key);
-      const font = indexIn(fonts, `<font>${f.b ? "<b/>" : ""}${f.i ? "<i/>" : ""}${f.u ? "<u/>" : ""}${f.s ? "<strike/>" : ""}<sz val="11"/>${f.fg ? `<color rgb="${argb(INKS, f.fg)}"/>` : ""}<name val="Calibri"/></font>`);
+      const font = indexIn(fonts, `<font>${f.b ? "<b/>" : ""}${f.i ? "<i/>" : ""}${f.u ? "<u/>" : ""}${f.s ? "<strike/>" : ""}<sz val="${f.fs || 11}"/>${f.fg ? `<color rgb="${argb(INKS, f.fg)}"/>` : ""}<name val="${DOC_FONTS.find((x) => x.id === f.ff)?.label ?? "Calibri"}"/></font>`);
       const fill = f.bg ? indexIn(fills, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(FILLS, f.bg)}"/></patternFill></fill>`) : 0;
       let code = f.n ? CODES[f.n] : null;
       if (f.d !== undefined && !["date", "mdy", "long"].includes(f.n)) code = (code ?? "0").replace(/\.0+/, "").replace(/0(?=%|E|$)/, f.d ? `0.${"0".repeat(f.d)}` : "0");

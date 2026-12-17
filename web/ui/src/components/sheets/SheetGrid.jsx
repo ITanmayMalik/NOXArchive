@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { colName, cellName, displayText, isError, MAX_ROWS, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "../../pages/sheets/formula.js";
-import { picked, DEFAULT_COLS, setCells, clearRange, setFormat, fillRange, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH, borderShadow } from "../../pages/sheets/model.js";
+import { picked, DEFAULT_COLS, setCells, clearRange, setFormat, fillRange, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH, borderShadow, fontStack } from "../../pages/sheets/model.js";
 import { ruleStyler, wrappedHeights, overlaps, inRect } from "../../pages/sheets/rules.js";
 import FormulaInput from "./FormulaInput.jsx";
 import FilterMenu from "./FilterMenu.jsx";
@@ -15,12 +15,21 @@ const slotAt = (starts, v) => { let lo = 0, hi = starts.length - 2; while (lo < 
 const span = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 const isTrue = (v) => String(v).toUpperCase() === "TRUE";
 
+/** Rows holding large text grow to fit it. */
+function bigTextHeights(heights, fmt) {
+  const out = new Map(heights);
+  for (const [key, f] of Object.entries(fmt)) if (f.fs) { const row = Number(key.split(",")[0]), need = Math.ceil((f.fs * 4 * 1.35) / 3); if (need > (out.get(row) ?? ROW_H)) out.set(row, need); }
+  return out;
+}
+
 /** One painted cell. Primitive props only, so React.memo skips every cell whose text and style did not change. */
-const Cell = memo(function Cell({ top, left, width, height, text, a, cls, fill, ink, note, check, edges }) {
+const Cell = memo(function Cell({ top, left, width, height, text, a, cls, fill, ink, note, check, edges, family, size }) {
   const style = { top, left, width };
   if (height !== ROW_H) { style.height = height; style.lineHeight = cls.includes(" is-w") ? "17px" : `${height - 1}px`; }
   if (fill) style.background = fill;
   if (ink) style.color = ink;
+  if (family) style.fontFamily = family;
+  if (size) style.fontSize = `${(size * 4) / 3}px`;
   return <div className={cls} data-a={a} style={edges ? { ...style, boxShadow: edges } : style} title={note || (text.length > 14 ? text : undefined)}>
     {check === undefined ? text : <span className={`sx-box${check ? " is-on" : ""}`} role="checkbox" aria-checked={check} data-check>{check ? "✓" : ""}</span>}</div>;
 });
@@ -72,7 +81,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
   const colX = useMemo(() => { const x = new Float64Array(nCols + 1); for (let c = 0; c < nCols; c++) x[c + 1] = x[c] + colWidth(data, c); return x; }, [nCols, data.widths, data.hidCols]); // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = useMemo(() => hiddenRows(data, store.evaluator()), [data.rows, data.filter, data.fmt, data.hidRows]); // eslint-disable-line react-hooks/exhaustive-deps
   const order = useMemo(() => rowOrder(nRows, hidden), [nRows, hidden]);
-  const tall = useMemo(() => wrappedHeights(data, store.evaluator(), (c) => colWidth(data, c), (v, f) => displayText(v, f.n, f.d)), [data.rows, data.fmt, data.widths]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tall = useMemo(() => bigTextHeights(wrappedHeights(data, store.evaluator(), (c) => colWidth(data, c), (v, f) => displayText(v, f.n, f.d)), data.fmt), [data.rows, data.fmt, data.widths]); // eslint-disable-line react-hooks/exhaustive-deps
   const rowY = useMemo(() => { const y = new Float64Array(order.count + 1); for (let i = 0; i < order.count; i++) y[i + 1] = y[i] + (tall.size ? tall.get(order.at(i)) ?? ROW_H : ROW_H); return y; }, [order, tall]);
   const base = order.index(fRows), frozenW = colX[fCols], frozenH = rowY[base];
   const totalW = colX[nCols], totalH = rowY[order.count];
@@ -221,7 +230,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
     const d = store.get(), r = rangeOf(latest.current.sel);
     const wholeColumns = r.r1 === 0 && r.r2 >= latest.current.nRows - 1 && col >= r.c1 && col <= r.c2;
     const context = document.createElement("canvas").getContext("2d"), font = getComputedStyle(root.current);
-    const measure = (text, f) => { context.font = `${f?.i ? "italic " : ""}${f?.b ? "700" : font.fontWeight} ${font.fontSize} ${font.fontFamily}`; return context.measureText(text).width; };
+    const measure = (text, f) => { context.font = `${f?.i ? "italic " : ""}${f?.b ? "700" : font.fontWeight} ${f?.fs ? `${(f.fs * 4) / 3}px` : font.fontSize} ${fontStack(f?.ff) ?? font.fontFamily}`; return context.measureText(text).width; };
     const evaluator = store.evaluator(), textOf = (row, c, f) => (d.rows[row]?.[c] || evaluator.spilled(row, c) ? displayText(evaluator.value(row, c), f?.n, f?.d) : "");
     const widths = { ...d.widths };
     for (let c = wholeColumns ? r.c1 : col; c <= (wholeColumns ? r.c2 : col); c++) { const w = fitWidth(d, c, textOf, measure); if (w) widths[c] = w; }
@@ -322,7 +331,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
     if (!raw && !f && !spilled && !rule) return null;
     const text = displayText(v, f?.n, f?.d), invalid = f?.dv && raw && !raw.startsWith("=") && !f.dv.includes(raw);
     const cls = `sx-cell${typeof v === "number" ? " is-num" : ""}${isError(v) ? " is-err" : ""}${f?.b ? " is-b" : ""}${f?.i ? " is-i" : ""}${f?.u ? " is-u" : ""}${f?.s ? " is-s" : ""}${f?.w ? " is-w" : ""}${f?.note ? " has-note" : ""}${invalid ? " is-invalid" : ""}${f?.fg ? ` fg-${f.fg}` : ""}${rule?.cls ? ` ${rule.cls}` : f?.bg ? ` bg-${f.bg}` : ""}${place.merged ? " is-merged" : ""}`;
-    return <Cell key={`${r},${c}`} top={place.top} left={place.left} width={place.width} height={place.height} text={text} a={f?.a} cls={cls} fill={rule?.style ?? (rule?.cls ? undefined : picked(f).fill)} ink={picked(f).ink} note={f?.note} check={f?.ck ? isTrue(v) : undefined} edges={borderShadow(f)} />;
+    return <Cell key={`${r},${c}`} top={place.top} left={place.left} width={place.width} height={place.height} text={text} a={f?.a} cls={cls} fill={rule?.style ?? (rule?.cls ? undefined : picked(f).fill)} ink={picked(f).ink} note={f?.note} check={f?.ck ? isTrue(v) : undefined} edges={borderShadow(f)} family={fontStack(f?.ff)} size={f?.fs} />;
   };
   /** The cells of one pane: visible row positions `is` and columns `cs`. */
   const paint = (is, cs) => {

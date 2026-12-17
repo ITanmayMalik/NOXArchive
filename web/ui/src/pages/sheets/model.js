@@ -1,5 +1,6 @@
 // Immutable sheet data model. Every operation returns a new data object and shares untouched rows with the old one,
 // so undo history is just a stack of pointers and React can compare rows by identity.
+import { DOC_FONTS, DOC_FONT_IDS } from "../../../../dist/features/document-fonts.js";
 import { MAX_ROWS, SHEET_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, renameSheetRefs, shiftRefs, cellName, toDate, NUMBER_FORMATS } from "./formula.js";
 import { cleanCharts, shiftCharts } from "./charts.js";
 import { cleanFilter, shiftFilter, shownText } from "./filter.js";
@@ -89,6 +90,9 @@ export const clearRange = (data, { r1, c1, r2, c2 }, hidden = []) => {
 const FLAGS = ["b", "i", "u", "s", "bd", "w", "ck"];
 /** Cell settings that carry a value: decimals, a dropdown's options and a comment. Each returns undefined to drop it. */
 const VALUES = {
+  // Font and point size, from the same list documents use.
+  ff: (v) => (DOC_FONT_IDS.includes(v) && v !== "sans" ? v : undefined),
+  fs: (v) => (Number.isInteger(v) && v >= 5 && v <= 75 ? v : undefined),
   d: (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : undefined),
   dv: (v) => { const o = Array.isArray(v) ? v.map((x) => String(x).slice(0, 200)).filter(Boolean).slice(0, 200) : []; return o.length ? o : undefined; },
   note: (v) => (typeof v === "string" && v.trim() ? v.slice(0, 1000) : undefined),
@@ -421,3 +425,6 @@ export function summarize(data, ev, { r1, c1, r2, c2 }, hidden = []) {
   return { sum, count, average: count ? sum / count : 0 };
 }
 export const formatDisplay = (value, f) => displayText(value, f?.n);
+
+/** The CSS family for a cell's font id, or undefined for the sheet's own. */
+export const fontStack = (id) => (id ? DOC_FONTS.find((f) => f.id === id)?.stack : undefined);
