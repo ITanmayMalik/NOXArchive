@@ -4,11 +4,6 @@
 :root body .drive :is(.drive-tabs, .drive-layout) button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 :root body .drive :is(.drive-tabs, .drive-layout) button.active { color: var(--ink); }
 .drive .drive-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.drive .drive-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; color: var(--muted); }
-.drive .drive-step { display: inline-flex; align-items: center; gap: 8px; }
-:root body .drive .drive-trail button { min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-:root body .drive .drive-trail .drive-folder-edit { color: var(--muted); font-size: 13px; }
-:root body .drive .drive-trail .drive-folder-edit:first-of-type { margin-left: auto; }
 .drive .drive-heading { margin: 20px 0 10px; font-size: 13px; font-weight: 650; color: var(--muted); }
 .drive .drive-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 :root body .drive .drive-folder { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
@@ -51,3 +46,13 @@
 :root body .drive .page-heading .heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 :root body .drive .page-heading h1 { white-space: nowrap; }
 :root body .drive .page-heading .document-library-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.drive .drive-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 12px 0 4px; font-size: 14px; line-height: 1; color: var(--muted); }
+.drive .drive-step { display: inline-flex; align-items: center; gap: 4px; }
+.drive .drive-place { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; }
+:root body .drive .drive-trail > button, :root body .drive .drive-step button { display: inline-flex; align-items: center; min-height: 36px; margin: 0; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+:root body .drive .drive-trail > button:first-child { margin-left: -10px; }
+
+.drive .drive-folder-card { position: relative; min-width: 0; }
+:root body .drive .drive-folder-card .drive-folder { width: 100%; padding-right: 52px; }
+.drive .drive-folder-card .drive-folder-more { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }

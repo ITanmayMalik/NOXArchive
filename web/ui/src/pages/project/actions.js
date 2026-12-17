@@ -165,7 +165,7 @@ export const removePeople = (projectId, names) => run((draft) => { removeMembers
 export const removeEveryone = (projectId) => run((draft) => { removeAllMembers(project(draft, projectId)); });
 export const invitePeople = (projectId, raw) => run((draft) => {
   const p = project(draft, projectId), plan = currentPlan();
-  if (!plan.invitations) throw Error("Your plan does not include invitations. Premium or Business is required.");
+  if (!plan.invitations) throw Error("Your plan does not include invitations. A paid plan is required.");
   const emails = projectInviteEmails(raw);
   if (!emails.length) throw Error("Enter an email address to invite.");
   const taken = new Set((p.pendingInvites || []).map((i) => String(i.email).toLowerCase())), fresh = emails.filter((e) => !taken.has(e));

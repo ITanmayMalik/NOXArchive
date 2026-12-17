@@ -21,14 +21,20 @@ export function enterDemo() {
   return true;
 }
 
-/** Restores the visitor's own workspace, or an empty one, and leaves demo mode. */
-export function exitDemo() {
+/** Puts the visitor's own workspace back without moving or reloading the page. */
+export function leaveDemo() {
   try {
     const backup = localStorage.getItem(BACKUP);
     if (backup) localStorage.setItem(WORKSPACE, backup); else localStorage.removeItem(WORKSPACE);
     localStorage.removeItem(BACKUP);
     localStorage.removeItem(FLAG);
   } catch { return false; }
+  return true;
+}
+
+/** Restores the visitor's own workspace, or an empty one, and leaves demo mode. */
+export function exitDemo() {
+  if (!leaveDemo()) return false;
   address.go("/home");
   location.reload();
   return true;

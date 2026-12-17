@@ -177,7 +177,7 @@ export default function CreateProjectDialog({ onClose, onCreated }) {
 
         {!plan.invitations ? (
           <p className="project-create-help">
-            Your plan does not include invitations. Premium or Business is required to invite teammates.
+            Your plan does not include invitations. A paid plan is required to invite teammates.
           </p>
         ) : (
           <section aria-labelledby="project-create-people">

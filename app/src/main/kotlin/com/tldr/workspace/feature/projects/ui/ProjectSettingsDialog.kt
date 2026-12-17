@@ -88,7 +88,7 @@ internal fun ProjectSettingsDialog(project: Project, model: WorkspaceModel, uid:
     val tier by produceState("free", uid) {
         value = try { Backends.plans().plan(uid) } catch (error: Exception) { if (error is CancellationException) throw error; "free" }
     }
-    val canInvite = tier == "premium" || tier == "business"
+    val canInvite = tier == "premium" || tier == "business" || tier == "solo"
     AlertDialog(
         onDismissRequest = { if (!saving) close() },
         title = { Text("Project settings") },
@@ -125,7 +125,7 @@ internal fun ProjectSettingsDialog(project: Project, model: WorkspaceModel, uid:
                             problem = runCatching { inviteEmails(input) }.exceptionOrNull()?.message
                             if (problem == null) model.save({ addPendingInvites(project.id, input, planLimits(tier).members) }) { email = "" }
                         }) { Text("Add invitation") }
-                    } else Text("Invitations need Premium or Business.", style = MaterialTheme.typography.bodySmall)
+                    } else Text("Invitations need a paid plan.", style = MaterialTheme.typography.bodySmall)
                     problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             }

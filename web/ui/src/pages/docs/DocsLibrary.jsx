@@ -74,7 +74,7 @@ export default function DocsLibrary({ open }) {
   const icon = (n) => (n.kind === "sheet" ? <SheetIcon className="sx-library-icon" /> : <FileIcon />);
   const more = (n) => <button className="icon-button note-manage-button" type="button" aria-label={`Actions for ${libraryTitle(n).slice(0, 90)}`} title="Document actions" onClick={() => setDialog({ type: "options", id: n.id })}><Icon name="more" /></button>;
   const file = (n) => (
-    <article key={n.id} className="drive-file" draggable onDragStart={(e) => e.dataTransfer.setData("text/nox-doc", n.id)}>
+    <article key={n.id} className="drive-file" onContextMenu={(e) => { e.preventDefault(); setDialog({ type: "options", id: n.id }); }} draggable onDragStart={(e) => e.dataTransfer.setData("text/nox-doc", n.id)}>
       <button type="button" className="drive-open" data-action="open-note" onClick={() => open(n.id, n.kind)}>
         <span className="drive-preview" aria-hidden="true">{n.kind === "sheet" ? icon(n) : <span>{String(n.body || "").slice(0, 320) || "Empty document"}</span>}</span>
         <span className="drive-name">{icon(n)}<strong>{libraryTitle(n)}</strong></span>
@@ -108,29 +108,31 @@ export default function DocsLibrary({ open }) {
         </div>
       </div>
       {here && inside && <nav className="drive-trail" aria-label="Folder">
-        <button type="button" onClick={() => setParams({})}>All files</button><span aria-hidden="true">/</span><span>{projectName(home)}</span>
+        <button type="button" onClick={() => setParams({})}>All files</button>{home && <><span aria-hidden="true">/</span><span className="drive-place">{projectName(home)}</span></>}
         {trail.map((name, i) => <span key={i} className="drive-step"><span aria-hidden="true">/</span><button type="button" aria-current={i === trail.length - 1 ? "page" : undefined} onClick={() => goFolder(home, trail.slice(0, i + 1).join("/"))}>{name}</button></span>)}
-        <button type="button" className="drive-folder-edit" onClick={() => setFolderDialog({ type: "rename" })}>Rename</button>
-        <button type="button" className="drive-folder-edit" onClick={() => setFolderDialog({ type: "remove" })}>Remove folder</button>
       </nav>}
       <SharedSheets onOpen={(id) => open(id, "sheet")} />
       {shown.length > 0 && <section aria-label="Folders"><h2 className="drive-heading">Folders</h2><div className="drive-folders">
-        {shown.map((f) => <button key={f.key} type="button" className="drive-folder" onClick={() => goFolder(f.project, f.path)} onDragOver={(e) => { if (e.dataTransfer.types.includes("text/nox-doc")) e.preventDefault(); }} onDrop={(e) => dropOnFolder(e, f)}>
-          <Icon name="projects" /><span><strong>{f.name}</strong><small>{projectName(f.project)} · {f.count} {f.count === 1 ? "file" : "files"}</small></span></button>)}
+        {shown.map((f) => <div key={f.key} className="drive-folder-card" onContextMenu={(e) => { e.preventDefault(); setFolderDialog({ type: "options", folder: f }); }}>
+          <button type="button" className="drive-folder" onClick={() => goFolder(f.project, f.path)} onDragOver={(e) => { if (e.dataTransfer.types.includes("text/nox-doc")) e.preventDefault(); }} onDrop={(e) => dropOnFolder(e, f)}>
+            <Icon name="projects" /><span><strong>{f.name}</strong><small>{f.project ? `${projectName(f.project)} · ` : ""}{f.count} {f.count === 1 ? "file" : "files"}</small></span></button>
+          <button type="button" className="icon-button drive-folder-more" aria-label={`Folder options for ${f.name}`} title="Folder options" onClick={() => setFolderDialog({ type: "options", folder: f })}><Icon name="more" /></button>
+        </div>)}
       </div></section>}
       {docs.length > 0 && groups.map(([name, list]) => <section key={name} aria-label={name}><h2 className="drive-heading">{name}</h2><div className={`drive-files is-${layout}`}>{list.map(file)}</div></section>)}
       {nothing && <div className="empty-state"><h2>{query ? "Nothing found" : view === "shared" ? "Nothing shared with you yet" : view === "recent" ? "Nothing opened yet" : here ? "This folder is empty" : "No documents yet"}</h2>
         <p>{here ? "Create a document here, or drag one onto the folder." : view === "all" && !query ? "Create a document or a folder to get started." : "Files appear here as you use them."}</p></div>}
       {dialog?.type === "import" && <ImportDialog plan={plan} initialFiles={drop} onClose={() => setDialog(null)} onOpen={(id) => { setDialog(null); open(id, state.notes.find((n) => n.id === id)?.kind); }} />}
       {dialog && dialog.type !== "import" && <NoteDialog dialog={dialog} setDialog={setDialog} />}
-      {folderDialog && <FolderDialog type={folderDialog.type} here={here} home={home} scope={scope} projects={state.projects.filter((p) => !p.cloudChatOnly)} onClose={() => setFolderDialog(null)} goFolder={goFolder} />}
+      {folderDialog && <FolderDialog type={folderDialog.type} folder={folderDialog.folder} onPick={(type) => setFolderDialog({ ...folderDialog, type })} here={here} home={home} scope={scope} projects={state.projects.filter((p) => !p.cloudChatOnly)} onClose={() => setFolderDialog(null)} goFolder={goFolder} />}
     </div>
   );
 }
 
-/** Make, rename or remove a folder. Removing keeps the files: they move up a level. */
-function FolderDialog({ type, here, home, scope, projects, onClose, goFolder }) {
-  const parent = here.includes("/") ? here.slice(0, here.lastIndexOf("/")) : "", name = here.slice(parent ? parent.length + 1 : 0);
+/** Make, rename or remove a folder. Renaming and removing are reached from the folder's own menu. Removing keeps the files: they move up a level. */
+function FolderDialog({ type, folder, onPick, here, home, scope, projects, onClose }) {
+  const target = folder?.path || "", owner = folder?.project || "", name = folder?.name || "";
+  const parent = target.includes("/") ? target.slice(0, target.lastIndexOf("/")) : "";
   const submit = (e) => {
     e.preventDefault();
     const fields = e.currentTarget.elements, next = cleanFolderName(fields.name.value);
@@ -138,17 +140,20 @@ function FolderDialog({ type, here, home, scope, projects, onClose, goFolder }) 
     if (type === "new") {
       const project = here ? home : fields.project.value, path = here ? `${here}/${next}` : next;
       update((d) => addFolder(d, project, path));
-      goFolder(project, path);
     } else {
       const path = parent ? `${parent}/${next}` : next;
-      update((d) => moveFolder(d, home, here, path));
-      goFolder(home, path);
+      update((d) => moveFolder(d, owner, target, path));
     }
     onClose();
   };
+  if (type === "options") return (
+    <Modal title="Folder options" onClose={onClose}><section className="note-management"><p className="note-management-title">{name}</p><div className="note-management-options">
+      <button type="button" onClick={() => onPick("rename")}><Icon name="note" /> Rename</button>
+      <button type="button" className="danger" onClick={() => onPick("remove")}><Icon name="close" /> Remove folder</button></div></section></Modal>
+  );
   if (type === "remove") return (
     <Modal title="Remove folder" onClose={onClose}><section className="note-management"><p>Remove <strong>{name}</strong>?</p><p className="muted">Nothing inside is deleted. It moves up one level.</p>
-      <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Keep folder</button><HoldButton onConfirm={() => { update((d) => moveFolder(d, home, here, parent)); goFolder(home, parent); onClose(); }}>Hold to remove</HoldButton></div></section></Modal>
+      <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Keep folder</button><HoldButton onConfirm={() => { update((d) => moveFolder(d, owner, target, parent)); onClose(); }}>Hold to remove</HoldButton></div></section></Modal>
   );
   return (
     <Modal title={type === "new" ? "New folder" : "Rename folder"} onClose={onClose}><form className="note-management" onSubmit={submit}>

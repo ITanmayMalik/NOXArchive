@@ -28,7 +28,7 @@ export function NoteDialog({ dialog, setDialog, onDeleted }) {
     <Modal title={mode === "options" ? "Document actions" : mode === "rename" ? "Rename document" : mode === "move" ? "Move to project" : mode === "folder" ? "Move to folder" : "Delete document"} onClose={close}>
       {mode === "options" && <section className="note-management"><p className="note-management-title">{label}</p><div className="note-management-options">
         <button type="button" onClick={() => setDialog({ ...dialog, type: "rename" })}><Icon name="note" /> Rename</button>
-        <button type="button" onClick={() => setDialog({ ...dialog, type: "move" })}><Icon name="projects" /> Move to project</button>
+        <button type="button" onClick={() => setDialog({ ...dialog, type: "move" })}><Icon name="work" /> Move to project</button>
         <button type="button" onClick={() => setDialog({ ...dialog, type: "folder" })}><Icon name="projects" /> Move to folder</button>
         <button type="button" className="danger" onClick={() => setDialog({ ...dialog, type: "delete" })}><Icon name="close" /> Delete document</button></div></section>}
       {mode === "rename" && <form className="note-management" onSubmit={rename}><label>Title<input name="title" required autoFocus maxLength={TITLE_MAX} defaultValue={note.title || label} /></label><p className="muted">Up to {TITLE_MAX} characters.</p>

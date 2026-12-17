@@ -1,0 +1,8 @@
+/* Soft corners across the whole board. */
+:root body .jira-board, :root body .jira-board :is(.board-column, .jira-column) { border-radius: 22px; }
+:root body .jira-board .board-heading { border-radius: 16px; }
+:root body .jira-board :is(.jira-card-wrapper, .jira-issue-card, .issue-card) { border-radius: 16px; }
+:root body .jira-board :is(.add-card, .jira-lane-cards, input, select) { border-radius: 14px; }
+:root body[data-view] .jira-board .jira-lane { border-radius: 22px; }
+:root body[data-view] .jira-board .jira-issue-card { border-radius: 16px; }
+:root body[data-view] .jira-board .add-card { border-radius: 14px; }

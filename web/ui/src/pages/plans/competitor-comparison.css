@@ -103,3 +103,6 @@
 .compare-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 30px; text-align: center; }
 .competitor-features .compare-cell small { display: block; margin: 0; line-height: 1.35; }
 .competitor-features .compare-group th { background: transparent; padding-top: 22px; color: var(--ink); }
+/* The column names sit on the deep brand green in both themes. */
+:root body .archive-compare .competitor-features thead th { background: #1f3d2b; color: #fff; }
+:root body .archive-compare .competitor-features thead th small { color: #cfe3cf; }
