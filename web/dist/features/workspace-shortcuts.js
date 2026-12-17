@@ -6,7 +6,7 @@ import {projectIcon} from "./project-create-data.js";
 export const NAVIGATION_STORAGE_KEY = "bulletin.navigation.v1";
 export const RECENT_SHORTCUT_LIMIT = 20;
 /** The NOX document and sheet icons, the same drawing as ui/src/components/docs/FileIcon.jsx. */
-const fileIcon = (kind) => `<svg class="nox-file-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.75h7.6l5.15 5.15v10.85a2.5 2.5 0 0 1-2.5 2.5H6.5a2.5 2.5 0 0 1-2.5-2.5V5.25a2.5 2.5 0 0 1 2.5-2.5Z" fill="currentColor" fill-opacity=".14"/><path d="M13.9 3v3.6a1.5 1.5 0 0 0 1.5 1.5H19"/>${kind === "sheet" ? '<path d="M7.5 11.5h8.75v2.6H7.5Z" fill="currentColor" stroke="none"/><path d="M7.5 11.5h8.75v6.75H7.5ZM7.5 14.1h8.75M7.5 16.2h8.75M11 11.5v6.75" stroke-width="1.2"/>' : '<path d="M7.75 11.5h8M7.75 14.5h8M7.75 17.5h4.75"/>'}</svg>`;
+const fileIcon = (kind) => `<svg class="nox-file-icon ${kind === "sheet" ? "is-sheet" : "is-doc"}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="page" d="M6 1.5h8.25L20.5 7.75V20a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 20V4A2.5 2.5 0 0 1 6 1.5Z"/><path class="fold" d="M14.25 1.5 20.5 7.75H16a1.75 1.75 0 0 1-1.75-1.75Z"/>${kind === "sheet" ? '<path class="mark" fill-rule="evenodd" d="M7 10.5h10a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-.75.75H7a.75.75 0 0 1-.75-.75v-7.5A.75.75 0 0 1 7 10.5Zm.75 1.5v1.9h3.5V12Zm5 0v1.9h3.5V12Zm-5 3.4V18h3.5v-2.6Zm5 0V18h3.5v-2.6Z"/>' : '<path class="mark" d="M7 11h10v1.6H7Zm0 3.2h10v1.6H7Zm0 3.2h6.5V19H7Z"/>'}</svg>`;
 const kinds = new Set(["project", "note", "chat"]);
 const defaultNavigation = { collapsed: false, projectsExpanded: true };
 
