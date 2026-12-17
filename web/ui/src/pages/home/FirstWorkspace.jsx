@@ -31,7 +31,6 @@ export default function FirstWorkspace() {
           <button type="button" className="button primary" data-action="new-project" onClick={() => navigate("/projects")}><HomeIcon name="plus" /> Create project</button>
           <Link className="button secondary" to="/docs">Open documents</Link>
         </div>
-        <p className="nox-demo-hint">The demo fills this device with sample projects, sprints, notes and chats, and unlocks every plan limit for testing.</p>
       </section>
     </>
   );
