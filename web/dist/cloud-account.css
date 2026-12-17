@@ -143,3 +143,19 @@
     box-shadow: none;
   }
 }
+
+/* The last step of signing up: one field, checked as you type. */
+.cloud-username { text-align: center; }
+.cloud-steps { display: flex; justify-content: center; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 0.75rem; color: var(--muted); }
+.cloud-steps li { flex: 1; padding-top: 8px; border-top: 3px solid var(--border); border-radius: 3px; }
+.cloud-steps li.done, .cloud-steps li[aria-current] { border-top-color: var(--accent); }
+.cloud-steps li[aria-current] { color: var(--ink); font-weight: 700; }
+.cloud-username .cloud-handle { position: relative; display: block; }
+.cloud-username .cloud-at { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.1rem; pointer-events: none; }
+.cloud-username .cloud-handle input { min-height: 52px; padding-left: 38px; font-size: 1.1rem; }
+.cloud-username .cloud-username-state { min-height: 1.4em; margin: -6px 0 0; font-size: 0.85rem; color: var(--muted); }
+.cloud-username .cloud-username-state[data-tone="good"] { color: var(--accent); font-weight: 700; }
+.cloud-username .cloud-username-state[data-tone="bad"] { color: var(--danger, #b3261e); font-weight: 700; }
+.cloud-username #cloud-auth-error:empty { display: none; }
+.cloud-username .cloud-signout { display: block; margin: 14px auto 0; }
+.cloud-username .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
