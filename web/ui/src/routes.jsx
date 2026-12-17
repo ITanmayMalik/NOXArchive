@@ -15,3 +15,12 @@ export const routes = [
   { path: "signup", el: lazy(fresh(() => import("./pages/Auth.jsx"))) },
   { path: "calendar", el: lazy(fresh(() => import("./pages/Calendar.jsx"))) },
 ];
+
+/** Fetches the main pages while the browser is idle, so moving between them does not wait on the network. */
+export function preloadPages(win = window) {
+  if (win.navigator.connection?.saveData) return;
+  const idle = win.requestIdleCallback ?? ((fn) => win.setTimeout(fn, 1));
+  win.setTimeout(() => idle(() => {
+    for (const load of [() => import("./pages/Docs.jsx"), () => import("./pages/Projects.jsx"), () => import("./pages/Project.jsx"), () => import("./pages/Chats.jsx"), () => import("./pages/Insights.jsx"), () => import("./pages/Plans.jsx")]) load().catch(() => {});
+  }), 1500);
+}

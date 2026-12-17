@@ -210,3 +210,5 @@ body[data-view="note"] .nox-upsell { display: none; }
 .doc-empty-hint .nox-file-icon { width: 40px; height: 40px; }
 .button.primary .nox-file-icon { width: 18px; height: 18px; --file: currentColor; }
 .button.primary .nox-file-icon .mark { fill: var(--accent); }
+/* The ribbon keeps its own colours when the moving highlight sits on Annual. */
+:root body .nox-pricing .plan-cycle button span.plan-save-ribbon.plan-save-ribbon { color: #2b2208 !important; background: #e6c36a !important; }
