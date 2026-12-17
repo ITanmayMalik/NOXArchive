@@ -34,7 +34,8 @@ function Library({ open }) {
   const state = useWorkspace(), plan = accountPlan();
   const [query, setQuery] = useState(""), [dialog, setDialog] = useState(null), [drop, setDrop] = useState([]);
   const [qp, setQp] = useSearchParams();
-  useEffect(() => { if (qp.get("import")) { setDialog({ type: "import" }); const n = new URLSearchParams(qp); n.delete("import"); setQp(n, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Watches the address, so the header button also works when this page is already open.
+  useEffect(() => { if (qp.get("import")) { setDialog({ type: "import" }); const n = new URLSearchParams(qp); n.delete("import"); setQp(n, { replace: true }); } }, [qp, setQp]);
   const docs = useMemo(() => listDocuments(state, query), [state, query]);
   const usage = useMemo(() => usageBytes(state), [state]);
   const { totalBytes } = limitsFor(plan);
