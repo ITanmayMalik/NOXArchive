@@ -13,6 +13,7 @@ import Welcome from "./components/welcome/Welcome.jsx";
 import Upsell from "./components/welcome/Upsell.jsx";
 import Toasts from "./components/shell/Toasts.jsx";
 import ShellActions from "./components/shell/ShellActions.jsx";
+import PageBoundary from "./components/shell/PageBoundary.jsx";
 /** Old /note/:id links open the document editor inside Docs. */
 function NoteRedirect() { const { id } = useParams(); return <Navigate to={`/docs?note=${encodeURIComponent(id)}`} replace />; }
 function Shell() {
@@ -34,9 +35,11 @@ function Shell() {
   return (
     <LegacyShell crumb={crumb} theme={theme} toggleTheme={toggle} active={active}>
       <Upsell key={page} page={page} />
-      <Suspense fallback={null}>
+      <PageBoundary at={pathname}>
+      <Suspense fallback={<p className="page-loading" role="status">Loading…</p>}>
         <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="home" element={<Navigate to="/" replace />} /><Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>
       </Suspense>
+      </PageBoundary>
       <Toasts /><ShellActions /><Welcome />
     </LegacyShell>
   );

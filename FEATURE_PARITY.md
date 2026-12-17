@@ -55,7 +55,7 @@ These are implementation gaps, not platform exemptions:
 - Web sheets import and export Excel (.xlsx) files and print or save as PDF. Android has neither.
 - Android sheets show and edit tabs, filter a column, and draw, add and remove charts (in the source; needs a new APK release). Formulas that point at another tab still work only on the web.
 - Web sheets also have dropdowns, checkboxes, conditional colours, frozen panes, hidden rows and columns, wrapped and merged cells, comments, named ranges, remove duplicates, split to columns, FILTER/UNIQUE/SORT/PIVOT/TEXT, more number formats and date filling. Android keeps these settings and moves them with their rows and columns, but does not draw colour rules, dropdowns, checkboxes, merged or wrapped cells or comments, and shows an error for the new functions.
-- Web sheets have charts, formula suggestions, about 60 functions, fill, find and replace, and extra cell styles. Android keeps charts and styles when it saves but does not show them, computes only the basic functions, and does not move charts or web-only styles when rows or columns change.
+- Web sheets have charts, formula suggestions, about 150 functions, fill, find and replace, and extra cell styles. Android keeps charts and styles when it saves but does not show them, computes only the basic functions, and does not move charts or web-only styles when rows or columns change.
 
 ## Verification
 

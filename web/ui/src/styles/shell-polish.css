@@ -76,7 +76,19 @@ body .header-center .center-tabs button[aria-selected="false"]:hover { backgroun
 body .header-center .center-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body .header-center .center-tabs button[aria-selected="true"] span { color: inherit; }
 body .header-center .center-actions { flex-wrap: wrap; gap: 8px; }
-body .header-center .center-actions button { min-height: 40px; }
+/* All, Unread, Mark all read and Clear all: one size, and the two actions look like buttons. */
+body .header-center .center-actions { display: grid; grid-template-columns: 1fr 1fr; }
+body .header-center .center-actions > div { grid-column: 1 / -1; }
+body .header-center .center-actions > div button { flex: 1; }
+body .header-center .center-actions button { width: 100%; height: 36px; min-height: 36px; padding: 0 14px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+body .header-center .center-actions > div { padding: 2px; border: 1px solid var(--border); }
+body .header-center .center-actions > div button { min-width: 76px; height: 32px; min-height: 32px; }
+body .header-center .center-actions .center-read-all { min-width: 112px; border: 1px solid var(--border-strong, var(--muted)); background: var(--surface); color: var(--text, inherit); }
+body .header-center .center-actions .center-read-all:disabled { opacity: .5; }
+@media (max-width: 640px) { body .header-center .center-actions button { height: 44px; min-height: 44px; } body .header-center .center-actions > div button { height: 40px; min-height: 40px; } }
+.page-loading { margin: 48px auto; text-align: center; color: var(--muted); font-size: 14px; }
+.page-failed { margin: 48px auto; max-width: 420px; padding: 24px; text-align: center; }
+.page-failed p { color: var(--muted); margin: 8px 0 16px; }
 .notification-demo-tools { display: grid; gap: 8px; }
 .notification-demo-tools button { justify-self: start; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: 600; }
 /* "Owned" tag sits in the card corner so it does not change card height. */

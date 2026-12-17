@@ -1,3 +1,4 @@
+import { fresh } from "../core/fresh-chunk.js";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import "../styles/project.css";
@@ -18,7 +19,7 @@ import { Breadcrumbs, Icon, ProjectMark } from "../components/project/legacy.jsx
 import { TaskDialog, SprintDialog, CompleteSprintDialog, LinkDialog, EpicDialog, TypesDialog, FieldsDialog, StatusesDialog } from "../components/project/dialogs.jsx";
 import SettingsDialog from "../components/project/SettingsDialog.jsx";
 
-const Development = lazy(() => import("./project/Development.jsx"));
+const Development = lazy(fresh(() => import("./project/Development.jsx")));
 const VIEWS = [["summary", "Summary"], ["backlog", "Backlog"], ["sprint", "Sprint"], ["board", "Board"], ["timeline", "Timeline"], ["calendar", "Calendar"], ["docs", "Docs"], ["vault", "Vault"], ["development", "Development"], ["reports", "Reports"]];
 const PANELS = { summary: Summary, backlog: Backlog, sprint: Sprint, board: Board, timeline: Timeline, calendar: Calendar, docs: Docs, vault: Vault, reports: Reports };
 
