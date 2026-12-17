@@ -19,7 +19,7 @@ export default function CalendarToolbar({ headingId, label, month, onPrev, onNex
           {svgElement(icon("share"))} Export
         </button>
         <button type="button" className="button primary" data-calendar-transfer="subscribe" onClick={onSync}>
-          {svgElement(icon("link"))} Calendar sync
+          {svgElement(icon("link"))} Add to calendar
         </button>
       </div>
       <div className="calendar-controls">
