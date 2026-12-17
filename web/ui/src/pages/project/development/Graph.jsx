@@ -46,7 +46,7 @@ export default function Graph({ data, projectId }) {
               {direct ? <circle className="gh-ring" cx={p.x} cy={p.y} r={R + 3} /> : null}<circle className="gh-dot" cx={p.x} cy={p.y} r={R} /><text className="gh-initials" x={p.x} y={p.y + 2.4} textAnchor="middle">{initials(c.author.name)}</text></g></g>; })}
         </svg></div>
         <div className="gh-lane-names" aria-hidden="true">{g.lanes.map((n, i) => <span key={n} className={`gh-lane-pill${i === 0 ? " gh-lane-main" : ""}`} data-gh-lane-y={PAD_TOP + i * ROW} style={{ top: `${PAD_TOP + i * ROW - 9}px` }}>{n}</span>)}</div></div>
-      <CommitDetail commit={commit} main={main} />
+      <CommitDetail commit={commit} main={main} projectId={projectId} />
     </div>
   );
 }
