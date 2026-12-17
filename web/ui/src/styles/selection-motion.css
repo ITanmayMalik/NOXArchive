@@ -36,3 +36,5 @@
 /* The highlight is the item's own box, so every tab needs room around its word. Gaps shrink to keep the row's length. */
 :root body .project-workspace .project-workspace-tabs, :root body .home-tabs { gap: 4px; }
 :root body .project-workspace .project-workspace-tabs a, :root body .home-tabs a { padding-inline: 14px; }
+/* No rule under a row of tabs; the selected pill is enough. */
+:root body :is(.project-workspace .project-workspace-tabs, .home-tabs, .chat-tabs).nox-slider { border-bottom: 0; }
