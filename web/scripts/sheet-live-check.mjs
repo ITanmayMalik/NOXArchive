@@ -5,6 +5,7 @@ import { initializeTestEnvironment, assertFails } from "@firebase/rules-unit-tes
 import * as sdk from "firebase/firestore";
 import { shareSheet, listShared, joinSheet, unshareSheet } from "../ui/src/pages/sheets/collab/live.js";
 import { emptyData, setCells, insertRows } from "../ui/src/pages/sheets/model.js";
+import { contentMark } from "../ui/src/pages/sheets/collab/ops.js";
 import { toWorkbook } from "../ui/src/pages/sheets/workbook.js";
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8787").split(":");
@@ -26,9 +27,9 @@ try {
   const id = await shareSheet(alice, space, "Budget", [{ id: "first", name: "Sheet1", data: fill([["Who", "Sold"], ["Ann", "3"], ["Bo", "5"]]) }]);
   assert.deepEqual(await listShared(bob, space), [{ id, title: "Budget", ownerUid: "alice" }]);
   await assertFails(listShared(carol, space));
-  const join = async (who) => {
+  const join = async (who, extra = {}) => {
     const person = { book: null, title: "", people: [], errors: [], ended: false };
-    person.live = await joinSheet(who, space, id, { name: who.uid, onBook: (book) => { person.book = book; }, onPeople: (p) => { person.people = p; }, onTitle: (t) => { person.title = t; }, onError: (e) => person.errors.push(e), onEnded: () => { person.ended = true; } });
+    person.live = await joinSheet(who, space, id, { name: who.uid, ...extra, onStale: () => { person.stale = true; }, onBook: (book) => { person.book = book; }, onPeople: (p) => { person.people = p; }, onTitle: (t) => { person.title = t; }, onError: (e) => person.errors.push(e), onEnded: () => { person.ended = true; } });
     person.edit = (fn) => { person.book = on(person.book, fn); person.live.send(person.book); };
     return person;
   };
@@ -54,6 +55,38 @@ try {
   assert.deepEqual(toWorkbook(late.book), toWorkbook(a.book));
   b.live.rename("Household budget");
   await until(() => a.title === "Household budget", "the new name to arrive");
+  // Make the history old, then have someone open the sheet: it is folded into a new copy and nobody's view changes.
+  await new Promise((r) => setTimeout(r, 1500));
+  const under = (db, name) => sdk.collection(db, "contextChatSpaces", space, "sheets", id, name);
+  // Server times only move forward, so each round is dated after the one before.
+  const age = (round) => env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await sdk.updateDoc(sdk.doc(db, "contextChatSpaces", space, "sheets", id), { createdAt: sdk.Timestamp.fromMillis(Date.now() - 7200000) });
+    const ops = await sdk.getDocs(sdk.query(under(db, "ops"), sdk.orderBy("at")));
+    for (let i = 0; i < ops.docs.length; i++) await sdk.updateDoc(ops.docs[i].ref, { at: sdk.Timestamp.fromMillis(Date.now() - 3600000 + round * 600000 + i * 1000) });
+  });
+  const count = async (name) => { let n = 0; await env.withSecurityRulesDisabled(async (context) => { n = (await sdk.getDocs(under(context.firestore(), name))).size; }); return n; };
+  // Blank rows kept below the data are not content.
+  const same = (p, q) => assert.equal(contentMark(toWorkbook(p.book)), contentMark(toWorkbook(q.book)));
+  const bases = [];
+  for (let round = 1; round <= 3; round++) {
+    if (round > 1) { a.edit((d) => setCells(d, [{ r: 5, c: 5, v: `round ${round}` }])); a.edit((d) => insertRows(d, 1)); b.edit((d) => setCells(d, [{ r: 6, c: 6, v: `bob ${round}` }])); }
+    await new Promise((r) => setTimeout(r, 1500));
+    same(a, b);
+    assert.ok(await count("ops") > 0);
+    await age(round);
+    const folder = await join(client("bobby"), { foldAfter: 1 });
+    await folder.live.folded;
+    assert.equal(await count("ops"), 0, "folded changes are deleted");
+    bases.push(await count("base"));
+    const fresh = await join(client("alice"));
+    same(fresh, a);
+    folder.live.stop(); fresh.live.stop();
+  }
+  assert.ok(bases[2] <= bases[1], `old copies are cleared: ${bases}`);
+  b.edit((d) => setCells(d, [{ r: 8, c: 8, v: "after folding" }]));
+  await until(() => cell(a, 8, 8) === "after folding", "an edit after folding");
+  assert.ok(!a.stale && !b.stale, "connected people carry on without joining again");
   await unshareSheet(alice, space, id);
   await until(() => b.ended, "Bobby to be told sharing stopped");
   assert.deepEqual(await listShared(alice, space), []);

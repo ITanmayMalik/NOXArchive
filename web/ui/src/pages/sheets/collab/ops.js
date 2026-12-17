@@ -6,7 +6,7 @@ import { fromWorkbook, toWorkbook, uniqueName, MAX_TABS } from "../workbook.js";
 
 /** Settings stored beside the cells; each is replaced as a whole, so two people changing different ones both keep theirs. */
 const SETTINGS = ["widths", "frozen", "nCols", "charts", "filter", "rules", "merges", "names", "hidRows", "hidCols", "frozenRows", "frozenCols"];
-export const PART = 60000, OP_MAX = 60000;
+export const PART = 60000, OP_MAX = 60000, TRAIL = 2000;
 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -111,16 +111,18 @@ export function rebase(steps, shapes) {
 /**
  * The server's ordered changes, replayed. Each entry is {id, seen, client, steps}: `seen` is the last change its
  * author had when writing it, so later inserts and deletes by others can be allowed for. Everyone gets the same result.
+ * `trail` describes changes already folded into `initial`, so later ones can still be re-aimed past them.
  */
-export function createLog(initial) {
+export function createLog(initial, trail = []) {
   let book = initial;
-  const entries = [], index = new Map();
+  const entries = trail.map(([id, client, shapes = []]) => ({ id, client, shapes })), index = new Map(entries.map((e, i) => [e.id, i]));
   /** Inserts and deletes by other people that the author of a change had not seen when writing it. */
-  const unseen = (seen, client, end) => entries.slice(seen ? (index.get(seen) ?? end - 1) + 1 : 0).filter((e) => e.client !== client).flatMap((e) => e.shapes);
+  const unseen = (seen, client, end) => entries.slice(index.has(seen) ? index.get(seen) + 1 : 0, end).filter((e) => e.client !== client).flatMap((e) => e.shapes);
   return {
     book: () => book,
     last: () => entries.at(-1)?.id ?? "",
     has: (id) => index.has(id),
+    trail: () => entries.slice(-TRAIL).map((e) => (e.shapes.length ? [e.id, e.client, e.shapes] : [e.id, e.client])),
     /** The book with a person's own not-yet-confirmed changes on top. */
     view: (pending) => pending.reduce((b, p) => applySteps(b, rebase(p.steps, unseen(p.seen, p.client, entries.length))), book),
     /** @returns {object[]} the steps as they were actually applied. */
@@ -136,12 +138,16 @@ export function createLog(initial) {
 }
 
 // ---------- the starting copy ----------
-export function packBook(book) {
-  const text = JSON.stringify(toWorkbook(book)), parts = [];
+export function packBook(book, trail) {
+  const text = JSON.stringify({ ...toWorkbook(book), trail }), parts = [];
   for (let i = 0; i < text.length; i += PART) parts.push(text.slice(i, i + PART));
   return parts;
 }
-export const unpackBook = (parts) => fromWorkbook(JSON.parse(parts.join("")));
+export function unpackShared(parts) {
+  const saved = JSON.parse(parts.join(""));
+  return { book: fromWorkbook(saved), trail: saved.trail ?? [] };
+}
+export const unpackBook = (parts) => unpackShared(parts).book;
 
 /** A short mark of a sheet's content, to notice edits made where live changes don't reach. */
 export function contentMark(note) {

@@ -590,6 +590,21 @@ service cloud.firestore {
         allow update: if chatMember(spaceId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title'])
           && sizedText(request.resource.data.title, 120);
         allow delete: if chatMember(spaceId) && (owns(resource.data.ownerUid) || chatOwner(spaceId));
+        // Old changes folded into a new starting copy, written in the same batch.
+        allow update: if chatMember(spaceId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gen', 'parts', 'was', 'upto', 'lastOp'])
+          && request.resource.data.gen == resource.data.get('gen', 0) + 1
+          && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 40
+          && request.resource.data.was == resource.data.parts && revision(request.resource.data.lastOp)
+          && request.resource.data.upto is timestamp
+          && request.resource.data.upto > resource.data.get('upto', resource.data.createdAt)
+          && request.resource.data.upto < request.time - duration.value(5, 'm')
+          && existsAfter(/databases/$(database)/documents/contextChatSpaces/$(spaceId)/sheets/$(sheetId)/base/$(string(request.resource.data.gen) + '-0'));
+
+        /** Which starting copy a part belongs to; the one made when sharing is 0. */
+        function copyOf(part) {
+          return part.matches('[0-9]+-[0-9]+') ? int(part.split('-')[0]) : 0;
+        }
 
         match /base/{part} {
           allow get: if chatMember(spaceId);
@@ -599,7 +614,14 @@ service cloud.firestore {
             && getAfter(sheetPath(sheetId)).data.ownerUid == request.auth.uid
             && part.matches('[0-9]{1,2}') && request.resource.data.keys().hasOnly(['data'])
             && request.resource.data.data is string && request.resource.data.data.size() <= 200000;
-          allow delete: if sheetKeeper(sheetId);
+          // A later copy, only together with the record that moves on to it.
+          allow create: if chatMember(spaceId) && exists(sheetPath(sheetId))
+            && getAfter(sheetPath(sheetId)).data.get('gen', 0) == get(sheetPath(sheetId)).data.get('gen', 0) + 1
+            && part.matches(string(getAfter(sheetPath(sheetId)).data.gen) + '-[0-9]{1,2}')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 200000;
+          allow delete: if sheetKeeper(sheetId)
+            || (chatMember(spaceId) && copyOf(part) < get(sheetPath(sheetId)).data.get('gen', 0) - 1);
         }
 
         match /ops/{opId} {
@@ -609,7 +631,9 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['by', 'at', 'data'])
             && owns(request.resource.data.by) && request.resource.data.at == request.time
             && request.resource.data.data is string && request.resource.data.data.size() <= 200000;
-          allow delete: if sheetKeeper(sheetId);
+          // Members may also delete a change once it is part of the starting copy.
+          allow delete: if sheetKeeper(sheetId)
+            || (chatMember(spaceId) && 'upto' in get(sheetPath(sheetId)).data && resource.data.at <= get(sheetPath(sheetId)).data.upto);
         }
 
         match /presence/{uid} {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { diffBooks, applySteps, createLog, packBook, unpackBook, contentMark, PART } from "./ops.js";
+import { diffBooks, applySteps, createLog, packBook, unpackBook, unpackShared, contentMark, PART } from "./ops.js";
 import { emptyData, setCells, setFormat, insertRows, deleteRows, insertCols, deleteCols, sortByColumn, followShifts, followRename, toNote } from "../model.js";
 import { toWorkbook } from "../workbook.js";
 
@@ -55,6 +55,21 @@ describe("two people at once", () => {
     for (const who of [ann, bob]) { who.receive(gone); who.receive(type); who.receive(type); }
     expect(stored(ann.log.book())).toEqual(stored(bob.log.book()));
     expect(ann.log.book()[0].data.rows[1][1]).toBe("5");
+  });
+});
+
+describe("folding old changes into the starting copy", () => {
+  it("re-aims a late change the same way for someone who joined afterwards", () => {
+    const s = start();
+    const type = { id: "t", client: "bob", seen: "", steps: diffBooks(s, on(s, "first", (d) => setCells(d, [{ r: 2, c: 1, v: "50" }]))) };
+    const insert = { id: "i", client: "ann", seen: "", steps: diffBooks(s, on(s, "first", (d) => insertRows(d, 1))) };
+    const whole = createLog(start()), early = createLog(start());
+    whole.push(insert); early.push(insert);
+    const saved = unpackShared(packBook(early.book(), early.trail())), late = createLog(saved.book, saved.trail);
+    whole.push(type); late.push(type);
+    expect(late.has("i")).toBe(true);
+    expect(contentMark(stored(late.book()))).toBe(contentMark(stored(whole.book())));
+    expect(late.book()[0].data.rows[3][1]).toBe("50");
   });
 });
 
