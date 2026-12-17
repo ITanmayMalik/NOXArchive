@@ -130,11 +130,16 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
 
   const ensureVisible = useCallback((r, c) => {
     const el = scroller.current, { colX: cx, rowY: ry, base: b, fCols: fc, frozenW: w, frozenH: h, order: o } = latest.current; if (!el) return;
-    const i = o.index(r);
+    const i = r === null ? -1 : o.index(r);
     if (i >= b) { const top = ry[i] - h, bottom = ry[i + 1] - h; if (top < el.scrollTop) el.scrollTop = top; else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight; }
-    if (c >= fc) { const left = cx[c] - w, right = cx[c + 1] - w; if (left < el.scrollLeft) el.scrollLeft = left; else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth; }
+    if (c !== null && c >= fc) { const left = cx[c] - w, right = cx[c + 1] - w; if (left < el.scrollLeft) el.scrollLeft = left; else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth; }
   }, []);
-  const select = useCallback((s) => { setSel(s); ensureVisible(s.fr, s.fc); }, [setSel, ensureVisible]);
+  // Picking a whole column or row leaves the view where it is, rather than jumping to the far end of it.
+  const select = useCallback((s) => {
+    setSel(s);
+    const { nRows: rows, nCols: cols } = latest.current;
+    ensureVisible(s.ar === 0 && s.fr >= rows - 1 ? null : s.fr, s.ac === 0 && s.fc >= cols - 1 ? null : s.fc);
+  }, [setSel, ensureVisible]);
   const startEdit = useCallback((r, c, initial) => { setEdit({ r, c, initial: initial ?? rawAt(latest.current.data, r, c) }); ensureVisible(r, c); }, [ensureVisible]);
   useImperativeHandle(apiRef, () => ({ focus: () => root.current?.focus(), startEdit: () => startEdit(latest.current.sel.ar, latest.current.sel.ac), ensureVisible,
     viewport: () => { const el = scroller.current, l = latest.current; return { left: el.scrollLeft + l.frozenW, top: el.scrollTop + l.frozenH, width: el.clientWidth, height: el.clientHeight, colX: l.colX, rowTop: (r) => l.rowY[l.order.index(r)] }; } }), [startEdit, ensureVisible]);
