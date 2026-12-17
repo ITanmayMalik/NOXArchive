@@ -15,7 +15,9 @@ import kotlin.math.abs
 internal const val MAX_FORMULA = 500
 internal const val MAX_CELL_TEXT = 5000
 internal const val MAX_SHEET_ROWS = 5000
-internal const val MAX_SHEET_COLS = 100
+internal const val MAX_SHEET_COLS = 250
+/** A sheet grows to this many rows; [MAX_SHEET_ROWS] is what is still read from older, taller sheets. */
+internal const val SHEET_ROWS = 2000
 private const val MAX_DEPTH = 64
 
 internal enum class SheetError(val code: String) { Ref("#REF!"), Div0("#DIV/0!"), Name("#NAME?"), Value("#VALUE!") }

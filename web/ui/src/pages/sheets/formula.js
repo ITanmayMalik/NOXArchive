@@ -4,8 +4,11 @@ import { FUNCTION_NAMES, buildFunctions } from "./functions.js";
 
 export const MAX_FORMULA = 500;
 export const MAX_TEXT = 5000;
+// A sheet grows to SHEET_ROWS. MAX_ROWS is what is still read and referenced, so a sheet made under the older, taller
+// limit keeps every row.
+export const SHEET_ROWS = 2000;
 export const MAX_ROWS = 5000;
-export const MAX_COLS = 100;
+export const MAX_COLS = 250;
 const MAX_DEPTH = 64;
 
 /** A spreadsheet error value such as #DIV/0!. Instances are shared singletons. */

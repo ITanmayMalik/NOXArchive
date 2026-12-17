@@ -1,11 +1,11 @@
 // Delimited text (CSV for files, TSV for the clipboard). Lenient on read, strict about formula injection on write.
-import { MAX_ROWS, MAX_COLS, MAX_TEXT } from "./formula.js";
+import { SHEET_ROWS, MAX_COLS, MAX_TEXT } from "./formula.js";
 
 /**
  * Parses RFC 4180 style text. Never throws: an unclosed quote swallows the rest of the field. Output is bounded.
  * @returns {{rows:string[][], overflowRows:number, truncated:boolean}} truncated is true when columns or cell text were clipped.
  */
-export function parseDelimited(text, delim = ",", { maxRows = MAX_ROWS, maxCols = MAX_COLS } = {}) {
+export function parseDelimited(text, delim = ",", { maxRows = SHEET_ROWS, maxCols = MAX_COLS } = {}) {
   const rows = []; let row = [], field = "", quoted = false, overflowRows = 0, truncated = false, started = false;
   const pushField = () => {
     if (field.length > MAX_TEXT) { field = field.slice(0, MAX_TEXT); truncated = true; }

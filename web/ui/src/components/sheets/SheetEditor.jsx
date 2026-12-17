@@ -7,6 +7,7 @@ import { CHART_TYPES, MAX_CHARTS } from "../../pages/sheets/charts.js";
 import SheetIcon from "./SheetIcon.jsx";
 import TabStrip from "./TabStrip.jsx";
 import { useLive, LiveMenu, Peers } from "./Live.jsx";
+import ColorPicker from "./ColorPicker.jsx";
 import VersionsDialog, { historyPlan } from "../docs/VersionsDialog.jsx";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
 import { applySteps } from "../../pages/sheets/collab/ops.js";
@@ -16,7 +17,7 @@ import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
-import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn, COLORS } from "../../pages/sheets/model.js";
+import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
 import { cellName, colName, displayText, quoteSheet, NUMBER_FORMATS } from "../../pages/sheets/formula.js";
 import { overlaps, MAX_FROZEN_ROWS, MAX_FROZEN_COLS } from "../../pages/sheets/rules.js";
 import { getWorkspace, update } from "../../core/workspace.js";
@@ -277,8 +278,7 @@ export default function SheetEditor({ note, onBack }) {
     const r = Math.max(0, Math.min(data.nRows - 1, at.r + dr)), c = Math.max(0, Math.min(data.nCols - 1, at.c + dc));
     moveSel(r, c); api.current?.ensureVisible(r, c); api.current?.focus();
   };
-  const paint = (label, prop) => <select className="sx-select sx-color" aria-label={label} title={label} value={cur[prop] || ""} onChange={(e) => act((d) => setFormat(d, range, { [prop]: e.target.value || null }, hidden))}>
-    <option value="">{label}</option>{COLORS.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}</select>;
+  const paint = (label, prop) => <ColorPicker label={label} value={cur[prop]} onPick={(colour, done) => { act((d) => setFormat(d, range, { [prop]: colour }, hidden)); if (done) api.current?.focus(); }} />;
   const num = (n) => displayText(Number(n.toPrecision(10)));
 
   return (
@@ -375,7 +375,7 @@ export default function SheetEditor({ note, onBack }) {
       {dialog && <SheetDialog kind={dialog} store={store} tab={tab} tabs={tabs} sel={sel} range={range} hidden={hidden} onPivot={pivot} onClose={() => { setDialog(null); api.current?.focus(); }} />}
       <footer className="sx-status">
         <span>{summary ? (summary.count ? `Sum ${num(summary.sum)} · Average ${num(summary.average)} · Count ${summary.count}` : `${rows} × ${cols} cells selected`) : "Type to edit, F2 or double-click for the cell editor"}</span>
-        <span>{data.filter && hidden.length ? `Showing ${(data.filter.r2 - data.filter.r1 - hidden.length).toLocaleString()} of ${(data.filter.r2 - data.filter.r1).toLocaleString()} rows · ` : ""}{data.nRows.toLocaleString()} rows × {data.nCols} columns · max 5,000 rows</span>
+        <span>{data.filter && hidden.length ? `Showing ${(data.filter.r2 - data.filter.r1 - hidden.length).toLocaleString()} of ${(data.filter.r2 - data.filter.r1).toLocaleString()} rows · ` : ""}{data.nRows.toLocaleString()} rows × {data.nCols} columns · max 2,000 × 250</span>
       </footer>
     </section>
   );
