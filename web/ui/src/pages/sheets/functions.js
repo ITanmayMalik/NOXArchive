@@ -1,3 +1,4 @@
+import { MORE_DOCS, buildMore } from "./functions-more.js";
 // The one list of spreadsheet functions: the formula engine runs them and the editor suggests them, so a suggestion
 // can never produce #NAME?. Each entry is [name, arguments, what it does].
 export const FUNCTION_DOCS = Object.freeze([
@@ -44,6 +45,7 @@ export const FUNCTION_DOCS = Object.freeze([
   ["ROWS", "range", "Number of rows"], ["COLUMNS", "range", "Number of columns"],
   ["PMT", "rate, periods, present, [future], [due]", "Loan payment"], ["PV", "rate, periods, payment, [future], [due]", "Present value"],
   ["FV", "rate, periods, payment, [present], [due]", "Future value"], ["NPER", "rate, payment, present, [future], [due]", "Number of payments"], ["NPV", "rate, value1, …", "Net present value"],
+  ...MORE_DOCS,
 ]);
 export const FUNCTION_NAMES = new Set(FUNCTION_DOCS.map((d) => d[0]));
 
@@ -249,6 +251,7 @@ export function buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool
   };
 
   return new Map(Object.entries({
+    ...buildMore({ ERR, isError, isRange, one, num, str, take, nums, flat, table, array, rangeArg, finite, toDate, numeric }),
     CEILING: step(Math.ceil), FLOOR: step(Math.floor),
     TRUNC: (a, ev) => rounding(Math.floor)(a, ev),
     SIGN: math(Math.sign), EXP: math(Math.exp), LN: math(Math.log), LOG10: math(Math.log10),

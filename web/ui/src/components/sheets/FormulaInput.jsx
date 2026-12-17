@@ -53,6 +53,9 @@ export default function FormulaInput({ inputRef, initial, pointRef, onText, onKe
   }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => () => { if (pointRef.current === api.current) pointRef.current = null; }, [pointRef]);
 
+  // The list is long, so the highlighted name stays in view while arrowing through it.
+  useLayoutEffect(() => { document.querySelector('.sx-suggest [aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [menu.index]);
+
   const keys = (e) => {
     if (menu.list.length) {
       const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
