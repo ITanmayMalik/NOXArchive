@@ -42,7 +42,10 @@ export function waveTo(next, origin, commit) {
     };
     requestAnimationFrame(frame);
   }).catch(() => { const final = wantedTheme(); run = null; commit(final); });
-  t.finished.finally(() => { if (run === current || !run) end(); });
+  // Leaving the page or a cut-off transition must still land on the theme that was last asked for.
+  const settle = () => { if (run !== current) return; const final = wantedTheme(); run = null; commit(final); };
+  addEventListener("pagehide", settle);
+  t.finished.finally(() => { removeEventListener("pagehide", settle); const mine = run === current; settle(); if (mine || !run) end(); });
 }
 
 /* While a transition runs the page under it cannot be clicked (the click lands outside the control),

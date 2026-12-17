@@ -29,14 +29,17 @@ catchPressesDuringWave("#legal-theme-toggle", (hit, origin) => press(origin));
 addEventListener("storage", (event) => { if (event.key === KEY) show(event.newValue === "dark" ? "dark" : "light"); });
 show(root.dataset.theme === "dark" ? "dark" : "light");
 
-// Let the highlight slide to the chosen link before the next page loads.
-document.querySelector(".legal-sidebar nav")?.addEventListener("click", (event) => {
+// Let the highlight slide to the chosen link before the next page loads. A second press during the slide
+// takes over: the highlight turns toward it and only that page is opened.
+let leaving = 0;
+document.querySelectorAll(".legal-sidebar nav, .legal-topnav").forEach((nav) => nav.addEventListener("click", (event) => {
   const link = event.target.closest("a");
   if (!link || reduced.matches || event.button || event.ctrlKey || event.metaKey || event.shiftKey || link.hasAttribute("aria-current")) return;
   event.preventDefault();
-  link.parentElement.closest("nav").querySelector("[aria-current]")?.removeAttribute("aria-current");
+  nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
   link.setAttribute("aria-current", "page");
-  setTimeout(() => location.assign(link.href), 250);
-});
+  clearTimeout(leaving);
+  leaving = setTimeout(() => location.assign(link.href), 250);
+}));
 addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
 startSelectionMotion();
