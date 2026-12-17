@@ -25,7 +25,7 @@ export const canSwipeReply = (m, pending = false) => !!m && !m.unsentAt && !m.hi
 /** Windowed slice: returns the index to start rendering from. */
 export function windowStart(total, limit = WINDOW_LIMIT) { return total > WINDOW_LIMIT ? Math.max(0, total - limit) : 0; }
 /** Stable, cheap signature so memoised rows re-render only when their visible content changes. */
-export const messageSig = (m) => JSON.stringify([m.id, m.body, m.sender, m.time, m.editedAt, m.unsentAt, m.localReadAt, m.reactions, m.replyTo, m.forwardedFrom, m.cloud, m.readBy]);
+export const messageSig = (m) => JSON.stringify([m.id, m.body, m.sender, m.time, m.editedAt, m.unsentAt, m.localReadAt, m.reactions, m.replyTo, m.forwardedFrom, m.cloud, m.readBy, m.pending, m.serverSaved, m.starredByYou, m.pinnedByYou, !!m.photo, !!m.image]);
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;
 /** Splits text into text and link parts. Only http(s) URLs become links. */
