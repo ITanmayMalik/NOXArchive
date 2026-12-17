@@ -46,7 +46,6 @@ body progress::-moz-progress-bar { background: var(--accent); }
 body #toast button { color: var(--nox-sage); }
 body .file-drop-overlay { background: color-mix(in srgb,var(--surface) 94%,transparent); color: var(--accent); border-color: var(--accent); }
 body .profile-crop-dialog :is(button,input):focus-visible { outline-color: var(--focus); }
-body .insights-color-0 { --insights-color: var(--accent); }
 @media(forced-colors:active) {
   body { background: Canvas; background-image: none; }
   body .button.primary,body[data-view="work"] .button.primary,body[data-view="project"] .button.primary,
