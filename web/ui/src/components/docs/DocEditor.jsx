@@ -5,6 +5,7 @@ import { createEditorCore } from "../../pages/docs/editor-core.js";
 import Select from "../Select.jsx";
 import SizeStepper from "../SizeStepper.jsx";
 import Pages from "./Pages.jsx";
+import { attachBlocks } from "../../pages/docs/blocks.js";
 import { IMAGE_ACCEPT } from "../../pages/docs/image-compress.js";
 import { pageSetup } from "../../pages/docs/pagination.js";
 import CodeBlocks, { useZoom, ZOOMS, PAGE } from "./CodeBlocks.jsx";
@@ -112,6 +113,13 @@ function RichView({ note, onBack }) {
     let comments = null;
     const c = createEditorCore({ editor, save, onStatus: setMessage, onState: setSt, onSaveState: (s) => setSaveText({ saving: "Saving…", saved: "Saved on this browser", error: "Not saved · Choose Save note to retry" }[s]), onChange: () => comments?.refresh() });
     core.current = c;
+    // A new page is its own document in the same project, linked from here.
+    const newPage = () => {
+      const id = crypto.randomUUID();
+      update((d) => { d.notes.push({ id, clientMutationId: id, project: note.project || "", author: d.profile?.displayName || "You", title: "Untitled page", body: "", createdAt: Date.now(), updatedAt: Date.now() }); });
+      return { url: `${location.origin}/note/${id}`, title: "Untitled page" };
+    };
+    const detachBlocks = attachBlocks({ editor, core: c, pickImage: () => imageInput.current.click(), newPage });
     // A document blown up by the old "Clear formatting" bug is shown repaired; keep it that way.
     if (note.html ? squeezeBlankLines(note.html) !== note.html : /\n{16,}/.test(note.body || "")) c.changed();
     // Comments: legacy binder works on a private copy of the note and writes thread changes back to the workspace.
@@ -125,7 +133,7 @@ function RichView({ note, onBack }) {
     };
     const esc = (e) => { if (e.key === "Escape") closeMenus(root); };
     root.addEventListener("click", click); root.addEventListener("keydown", esc);
-    return () => { root.removeEventListener("click", click); root.removeEventListener("keydown", esc); blocks(); comments.cleanup(); c.destroy(); if (edited) update((draft) => { const n = draft.notes.find((x) => x.id === note.id); if (n) keepVersion(draft, n.id, { ...n }); }); };
+    return () => { root.removeEventListener("click", click); root.removeEventListener("keydown", esc); blocks(); detachBlocks(); comments.cleanup(); c.destroy(); if (edited) update((draft) => { const n = draft.notes.find((x) => x.id === note.id); if (n) keepVersion(draft, n.id, { ...n }); }); };
   }, [note.id]);
 
   const keepCurrent = () => {

@@ -1,0 +1,20 @@
+/* Set from the root so app-wide rules for direct children of the page cannot move them. */
+:root body > :is(.nb-menu, .nb-handle, .nb-drop) { position: fixed !important; z-index: 60; }
+.nb-menu { display: grid; gap: 1px; width: 260px; max-height: 340px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
+.nb-menu[hidden], .nb-handle[hidden], .nb-drop[hidden] { display: none; }
+:root body .nb-menu button { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; min-height: 36px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--ink); font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; }
+:root body .nb-menu button:is(:hover, .is-on) { background: var(--wash); }
+.nb-menu i { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); font-size: 11px; font-style: normal; font-weight: 600; }
+.nb-menu small { color: var(--muted); font-size: 11.5px; }
+:root body .nb-handle { width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--muted); font-size: 13px; letter-spacing: -2px; cursor: grab; touch-action: none; }
+:root body .nb-handle:hover { background: var(--wash); color: var(--ink); }
+.nb-drop { height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+
+:root body #note-body ul.doc-todo { list-style: none; padding-left: 0; }
+:root body #note-body ul.doc-todo > li { position: relative; padding-left: 28px; }
+#note-body ul.doc-todo > li::before { content: ""; position: absolute; left: 3px; top: .28em; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 4px; opacity: .55; cursor: pointer; }
+#note-body ul.doc-todo > li.doc-done { text-decoration: line-through; color: var(--muted); }
+#note-body ul.doc-todo > li.doc-done::before { border-color: var(--accent); background: var(--accent); opacity: 1; }
+#note-body ul.doc-todo > li.doc-done::after { content: ""; position: absolute; left: 8px; top: .38em; width: 4px; height: 8px; border: solid var(--surface); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+:root body #note-body blockquote.doc-callout { margin-inline: 0; padding: 14px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--wash); color: inherit; font-style: normal; }
+:root body #note-body p.doc-divider { height: 1px; margin: 18px 0; overflow: hidden; border: 0; background: currentColor; opacity: .2; user-select: none; }
