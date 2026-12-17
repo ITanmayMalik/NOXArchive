@@ -6,6 +6,7 @@ import { openAccountSettings } from "../../../../dist/features/account-settings.
 import { bindNotificationCenter } from "../../../../dist/features/notification-center.js";
 import { demoActive } from "../../../../dist/features/cloud/account-session.js";
 import { createAccountConnection } from "../../../../dist/features/cloud/account-connection.js";
+import { rememberedSignIn } from "../../../../dist/features/cloud/account-session.js";
 import { accountWorkspaceHost } from "../../../../dist/features/cloud/workspace-host.js";
 import { getWorkspace, subscribe, persist, touch, replaceWorkspace, onSaved, repaint } from "../../core/workspace.js";
 import { chatHostUi } from "../../pages/chats/cloud.js";
@@ -59,7 +60,8 @@ export default function ShellActions() {
     const startAccount = () => { if (started) return; started = true; clearTimeout(later); void connection.start(); };
     const early = ["pointerdown", "keydown"];
     early.forEach((type) => addEventListener(type, startAccount, { once: true, capture: true }));
-    if (/^\/(login|signup)/.test(location.pathname)) startAccount();
+    // Someone who was signed in is restored at once, not after the delay.
+    if (rememberedSignIn() || /^\/(login|signup)/.test(location.pathname)) startAccount();
     else later = setTimeout(startAccount, 2500);
     let synced = null;
     const stopSaved = onSaved(() => {

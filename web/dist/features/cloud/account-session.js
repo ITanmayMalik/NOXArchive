@@ -3,6 +3,15 @@ let phase = "guest";
 let plan = "free";
 let planRead = false;
 
+const HINT = "nox.account.signed-in";
+/** Whether this browser was signed in last time. A display hint only; it grants nothing. */
+export function rememberedSignIn() {
+  try { return localStorage.getItem(HINT) === "1"; } catch { return false; }
+}
+/** Records or clears that hint. */
+export function rememberSignIn(on) {
+  try { if (on) localStorage.setItem(HINT, "1"); else localStorage.removeItem(HINT); } catch { /* private browsing */ }
+}
 /** Returns only the current verified in-memory account, never a storage-provided grant. @returns {object|null} Public account identity. */
 export function signedInAccount() {
   return account;
