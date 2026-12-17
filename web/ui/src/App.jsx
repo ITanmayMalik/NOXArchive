@@ -1,6 +1,6 @@
 import { go } from "./core/addresses.js";
 import { startSelectionMotion } from "./core/selectionMotion.js";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect } from "react";
 import { createWorkspaceShortcuts } from "../../dist/features/workspace-shortcuts.js";
 import { mountAppDownload } from "../../dist/features/app-download.js";
 import { getWorkspace, subscribe, persist } from "./core/workspace.js";
@@ -18,12 +18,15 @@ import PageBoundary from "./components/shell/PageBoundary.jsx";
 /** Old /note/:id links open the document editor inside Docs. */
 function NoteRedirect() { const { id } = useParams(); return <Navigate to={`/docs?note=${encodeURIComponent(id)}`} replace />; }
 function Shell() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => startSelectionMotion(), []);
   useTaskNotices();
   const { theme, toggle } = useTheme();
   const page = pathname.split("/")[1] || "home";
   const active = page === "note" ? "docs" : page === "project" ? "projects" : page;
+  // A new page opens at its top. Jump links and filters on the same page keep their place.
+  const query = new URLSearchParams(search), opened = ["note", "sheet", "folder"].map((k) => query.get(k) || "").join("|");
+  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, [pathname, opened]);
   // Legacy CSS keys off body[data-view]; keep the same values the old app set.
   useEffect(() => { document.body.dataset.view = page; }, [page]);
   // The Starred/Recent block and Get app link are framework-free modules; mount them into their slots.
