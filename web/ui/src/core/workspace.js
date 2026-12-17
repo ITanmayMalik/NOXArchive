@@ -1,6 +1,7 @@
 // Bridges the existing, framework-free workspace logic (dist/store.js, cloud sync, plans) into React.
 import { useSyncExternalStore } from "react";
 import { load, save } from "../../../dist/store.js";
+import { workspaceStorageKey } from "../../../dist/features/cloud/account-session.js";
 import { demoFromUrl } from "../../../dist/features/demo-mode.js";
 demoFromUrl();
 let state = load();
@@ -25,5 +26,12 @@ export const repaint = () => {
   state = { ...state, projects: [...state.projects], directs: [...state.directs], ...(state.groupChats ? { groupChats: [...state.groupChats] } : {}) };
   emit();
 };
+/** Reloads workspace state from localStorage (e.g. when another browser tab saved). */
+export function syncFromStorage() { state = load(); emit(); }
 /** Replaces the whole workspace (used by sign-in sync). */
-export function replaceWorkspace(next) { state = next; save(state); emit(); }
+export function replaceWorkspace(next, { persist: shouldPersist = true } = {}) { state = next; if (shouldPersist) save(state); emit(); }
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === workspaceStorageKey() && event.storageArea === localStorage) syncFromStorage();
+  });
+}

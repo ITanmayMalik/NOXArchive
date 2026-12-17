@@ -8,7 +8,7 @@ import { demoActive } from "../../../../dist/features/cloud/account-session.js";
 import { createAccountConnection } from "../../../../dist/features/cloud/account-connection.js";
 import { rememberedSignIn } from "../../../../dist/features/cloud/account-session.js";
 import { accountWorkspaceHost } from "../../../../dist/features/cloud/workspace-host.js";
-import { getWorkspace, subscribe, persist, touch, replaceWorkspace, onSaved, repaint } from "../../core/workspace.js";
+import { getWorkspace, subscribe, persist, touch, replaceWorkspace, syncFromStorage, onSaved, repaint } from "../../core/workspace.js";
 import { chatHostUi } from "../../pages/chats/cloud.js";
 import { openDialog, toast } from "../../core/legacy-host.js";
 import { TaskDialog } from "../project/dialogs.jsx";
@@ -44,7 +44,7 @@ export default function ShellActions() {
     let photo = getWorkspace().profilePhoto; // the photo the account already has, so a received one is not sent back
     // Sign in / sync: the same Firebase-backed controller the old app used, given React-side callbacks.
     account.current = createAccountConnection(accountWorkspaceHost({
-      getState: getWorkspace, ui: chatHostUi, refreshChat: repaint, refreshInbox: () => centers.current?.refresh?.(), openSettings: settings,
+      getState: getWorkspace, ui: chatHostUi, refreshChat: repaint, refreshInbox: () => centers.current?.refresh?.(), openSettings: settings, syncFromStorage,
       // Sign in and create account are pages; every other account step stays a popup.
       openDialog: (title, body) => {
         if (!body.includes("data-auth-screen")) return openDialog(title, body);
@@ -52,7 +52,7 @@ export default function ShellActions() {
         goto(body.includes('data-auth-mode="signup"') ? "signup" : "login");
       },
       onNotice: toast, onChange: touch, flush: () => true, lock() {}, lockIfChanged() {},
-      replaceState(next, reset) { photo = next.profilePhoto; replaceWorkspace(next); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
+      replaceState(next, reset) { photo = next.profilePhoto; replaceWorkspace(next, { persist: false }); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
     }));
     // The account library is large, so it loads once the page has painted, or at the first touch or key press.
     const connection = account.current;

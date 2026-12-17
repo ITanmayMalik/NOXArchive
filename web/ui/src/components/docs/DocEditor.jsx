@@ -71,7 +71,7 @@ function SheetView({ note, onBack }) {
 
 function RichView({ note, onBack }) {
   const [navOpen, toggleNav] = useEditorView();
-  const rootRef = useRef(null), editorRef = useRef(null), core = useRef(null), utilDialog = useRef(null);
+  const rootRef = useRef(null), editorRef = useRef(null), core = useRef(null), utilDialog = useRef(null), lastSaved = useRef({ html: note.html || "", body: note.body || "" });
   const starred = useWorkspace((s) => !!s.starred?.some((i) => i.kind === "note" && i.id === note.id));
   const commentList = useWorkspace((s) => s.notes.find((n) => n.id === note.id)?.comments), commentCount = commentList || [];
   const [st, setSt] = useState({ pressed: {}, block: "p", font: "sans", size: "12", words: 0, chars: 0, empty: true, headings: [], canUndo: false, canRedo: false });
@@ -116,6 +116,7 @@ function RichView({ note, onBack }) {
     const save = ({ html, body }) => {
       const prev = getWorkspace().notes.find((n) => n.id === note.id); if (!prev) return false;
       assertNoteCapacity(prev, { ...prev, html, body });
+      lastSaved.current = { html, body };
       update((d) => {
         const n = d.notes.find((x) => x.id === note.id);
         if (n.html !== html || n.body !== body) { edited = true; if (isDue(n)) keepVersion(d, n.id, { ...n }); } // the state before this burst of editing
@@ -147,6 +148,15 @@ function RichView({ note, onBack }) {
     root.addEventListener("click", click); root.addEventListener("keydown", esc);
     return () => { root.removeEventListener("click", click); root.removeEventListener("keydown", esc); blocks(); detachBlocks(); comments.cleanup(); c.destroy(); if (edited) update((draft) => { const n = draft.notes.find((x) => x.id === note.id); if (n) keepVersion(draft, n.id, { ...n }); }); };
   }, [note.id]);
+
+  useEffect(() => {
+    const nextHtml = note.html || "", nextBody = note.body || "";
+    if (nextHtml === lastSaved.current.html && nextBody === lastSaved.current.body) return;
+    lastSaved.current = { html: nextHtml, body: nextBody };
+    let safe = "";
+    try { safe = nextHtml ? sanitizeDocumentHtml(nextHtml) : plainDocumentHtml(nextBody); } catch { safe = plainDocumentHtml(nextBody); }
+    core.current?.applyExternal?.(safe);
+  }, [note.id, note.html, note.body]);
 
   const keepCurrent = () => {
     core.current.saveNow();

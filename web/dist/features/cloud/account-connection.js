@@ -41,7 +41,8 @@ export function createAccountConnection(host) {
     currentUid = null,
     chat = null,
     social = null,
-    lastName = "";
+    lastName = "",
+    tabFallback = null;
   const twoFactor = createTwoFactor({
     client: () => client,
     dialog: (title, html) => host.openDialog(title, html),
@@ -145,6 +146,8 @@ export function createAccountConnection(host) {
   }
   /** Stops listeners before any account switch can publish into a different owner's cache. */
   function disconnect() {
+    clearTimeout(tabFallback);
+    tabFallback = null;
     engine?.stop();
     engine = null;
     billingOff?.();
@@ -526,8 +529,13 @@ export function createAccountConnection(host) {
       status("error");
     }
   }
+  function wakeup() {
+    retry();
+    if (!document.hidden && currentUid) engine?.schedule(true);
+  }
   window.addEventListener("online", retry);
-  document.addEventListener("visibilitychange", retry);
+  window.addEventListener("focus", wakeup);
+  document.addEventListener("visibilitychange", wakeup);
   document.addEventListener("click", (event) => void click(event));
   document.addEventListener("submit", (event) => void submit(event), true);
   document.addEventListener("input", typedUsername, true);
@@ -552,8 +560,16 @@ export function createAccountConnection(host) {
     true,
   );
   window.addEventListener("storage", (event) => {
-    if (event.key === workspaceStorageKey() && currentUid)
-      engine?.schedule(true);
+    if (event.key !== workspaceStorageKey() || !currentUid) return;
+    host.syncFromStorage?.();
+    engine?.noteRevision?.(host.getState()._cloud?.baseline?.revision);
+    clearTimeout(tabFallback);
+    tabFallback = setTimeout(() => {
+      if (!currentUid || !engine) return;
+      const state = host.getState();
+      if (!sameData(toNative(state), state._cloud?.baseline?.document))
+        engine.schedule(true);
+    }, 2000);
   });
   return {
     start,

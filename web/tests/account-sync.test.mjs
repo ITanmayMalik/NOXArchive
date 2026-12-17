@@ -338,3 +338,35 @@ test("calendar due dates round-trip with the native Android due field",()=>{
  saved.projects[0].tasks[0].due="2028-03-02";
  assert.equal(fromNative(saved,state).tasks[0].due,"2028-03-02");
 });
+
+test("workspace sync clears stale conflict status on clean syncs and skips adopted revisions", async () => {
+  const rev1 = crypto.randomUUID(), rev2 = crypto.randomUUID();
+  const serverDoc = structuredClone(fixture);
+  let reads = 0, pushRev = null, phases = [];
+  const engine = createWorkspaceSync({
+    remote: {
+      read: async () => {
+        reads++;
+        return { revision: rev1, conflicts: 3, document: serverDoc };
+      },
+      listen: (onRev) => {
+        pushRev = onRev;
+        return () => {};
+      },
+    },
+    capture: () => ({ document: structuredClone(serverDoc), baseline: { revision: rev1, document: serverDoc } }),
+    apply: () => true,
+    onStatus: (phase) => phases.push(phase),
+    delay: 0,
+  });
+  engine.start();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(phases.at(-1), "synced");
+  assert.ok(!phases.includes("synced-conflicts"));
+  const beforeAdopted = reads;
+  engine.noteRevision(rev2);
+  pushRev(rev2);
+  await new Promise((r) => setTimeout(r, 20));
+  engine.stop();
+  assert.equal(reads, beforeAdopted);
+});

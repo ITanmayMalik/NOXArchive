@@ -18,6 +18,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.inject.Inject
@@ -43,6 +44,7 @@ private const val CHUNKS_PER_BATCH = 12
 @Singleton
 internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext private val context: Context) : RemoteWorkspace {
     private val database get() = ContextFirestore.database
+    private val pushed = AtomicReference<DocumentSnapshot?>(null)
 
     /**
      * Listens for published revisions and connectivity recovery without periodic database reads.
@@ -53,11 +55,16 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
         val registration = head(uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             when {
                 error != null -> close(error)
-                snapshot != null && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites() ->
+                snapshot != null && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites() -> {
+                    pushed.set(snapshot)
                     trySend(snapshot.getString("revision").orEmpty())
+                }
             }
         }
-        awaitClose { registration.remove() }
+        awaitClose {
+            pushed.set(null)
+            registration.remove()
+        }
     }
 
     /**
@@ -67,7 +74,10 @@ internal class FirestoreWorkspaceSync @Inject constructor(@ApplicationContext pr
      * @return The current workspace, or null when this account has never uploaded data.
      */
     override suspend fun read(uid: String, known: ServerWorkspace?): ServerWorkspace? {
-        val snapshot = head(uid).get(Source.SERVER).await()
+        val cached = pushed.getAndSet(null)
+        val snapshot = cached?.takeIf {
+            it.exists() && it.reference.path == head(uid).path && it.getString("revision") != known?.revision
+        } ?: head(uid).get(Source.SERVER).await()
         if (!snapshot.exists()) return null
         val revision = validUuid(snapshot.getString("revision"))
         val inline = snapshot.getBlob("inline")

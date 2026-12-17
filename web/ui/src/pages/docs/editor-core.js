@@ -89,7 +89,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
       while (history.length > 1 && (history.length > 30 || history.reduce((t, i) => t + i.html.length, 0) > 4_000_000)) history.shift();
       index = history.length - 1;
     }
-    dirty = true; onSaveState("saving"); clearTimeout(timer); timer = setTimeout(() => saveNow(), 350); emitState();
+    dirty = true; onSaveState("saving"); clearTimeout(timer); timer = setTimeout(() => saveNow(), 250); emitState();
   }
 
   function restoreHistory(direction) {
@@ -386,7 +386,21 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
   return {
     command, paragraph, changed, insertLink, saveNow, addImages,
     /** Swaps in other sanitized markup as one undoable edit, and saves it. */
-    replace(html) { saveNow(); editor.innerHTML = sanitizeDocumentHtml(html); range = null; typing.clear(); changed(); return saveNow(); }, selectionRange, selectRange, emitState,
+    replace(html) { saveNow(); editor.innerHTML = sanitizeDocumentHtml(html); range = null; typing.clear(); changed(); return saveNow(); },
+    /** Applies a remote or other-tab update without dirtying local state or triggering an echo save. */
+    applyExternal(html) {
+      if (dirty) return false;
+      let safe;
+      try { safe = sanitizeDocumentHtml(html); } catch { return false; }
+      if (editor.innerHTML === safe) return true;
+      editor.innerHTML = safe;
+      range = null;
+      typing.clear();
+      history = [{ html: editor.innerHTML, text: editor.innerText }];
+      index = 0;
+      emitState();
+      return true;
+    }, selectionRange, selectRange, emitState,
     destroy() {
       if (dirty) saveNow(); clearTimeout(timer);
       editor.removeEventListener("input", changed); editor.removeEventListener("beforeinput", onBeforeInput); editor.removeEventListener("paste", onPaste);

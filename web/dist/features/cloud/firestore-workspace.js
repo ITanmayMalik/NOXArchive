@@ -10,6 +10,7 @@ import {
 export function firestoreWorkspace({ sdk, db }, uid) {
   const head = sdk.doc(db, "contextAccounts", uid, "workspace", "current"),
     blobs = sdk.collection(db, "contextAccounts", uid, "blobs");
+  let pushed = null;
   /** Reads exactly the declared immutable blob parts. @param {string} id Blob ID. @returns {Promise<Uint8Array>} Payload. */
   async function readBlob(id) {
     const ref = sdk.doc(blobs, id),
@@ -80,7 +81,18 @@ export function firestoreWorkspace({ sdk, db }, uid) {
   }
   /** Reads the current server snapshot, avoiding repeated payload downloads. @param {object|null} known Previous checkpoint. @returns {Promise<object|null>} Server frame. */
   async function read(known = null) {
-    const snapshot = await sdk.getDocFromServer(head);
+    const cached = pushed;
+    pushed = null;
+    let snapshot = null;
+    if (cached && cached.exists()) {
+      try {
+        if (validRevision(cached.data()?.revision) !== known?.revision)
+          snapshot = cached;
+      } catch {
+        /* Fall back to an authoritative server read if a pushed snapshot is malformed. */
+      }
+    }
+    if (!snapshot) snapshot = await sdk.getDocFromServer(head);
     if (!snapshot.exists()) return null;
     const value = snapshot.data(),
       revision = validRevision(value.revision);
@@ -130,15 +142,21 @@ export function firestoreWorkspace({ sdk, db }, uid) {
   }
   /** Follows the revision pointer rather than polling the whole workspace. @param {Function} next Revision callback. @param {Function} error Permission/connectivity failure. @returns {Function} Unsubscribe. */
   function listen(next, error) {
-    return sdk.onSnapshot(
+    const off = sdk.onSnapshot(
       head,
       { includeMetadataChanges: true },
       (snapshot) => {
-        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites)
+        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+          pushed = snapshot;
           next(snapshot.data()?.revision || "");
+        }
       },
       error,
     );
+    return () => {
+      pushed = null;
+      off();
+    };
   }
   return {
     read,

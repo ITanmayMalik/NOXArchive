@@ -6,7 +6,7 @@ export function createWorkspaceSync({
   capture,
   apply,
   onStatus = () => {},
-  delay = 500,
+  delay = 100,
 }) {
   let stopped = false,
     running = false,
@@ -53,7 +53,7 @@ export function createWorkspaceSync({
         if (stopped) return;
         lastRevision = accepted.revision;
         retry = 0;
-        onStatus(accepted.conflicts ? "synced-conflicts" : "synced");
+        onStatus(merge.conflicts > 0 ? "synced-conflicts" : "synced");
         complete = true;
         break;
       }
@@ -100,5 +100,9 @@ export function createWorkspaceSync({
     unsubscribe?.();
     globalThis.removeEventListener?.("online", online);
   }
-  return { start, schedule, stop, run };
+  /** Records a revision adopted from another same-browser tab without triggering an extra read. @param {string|undefined} revision Baseline revision. */
+  function noteRevision(revision) {
+    if (revision) lastRevision = revision;
+  }
+  return { start, schedule, stop, run, noteRevision };
 }
