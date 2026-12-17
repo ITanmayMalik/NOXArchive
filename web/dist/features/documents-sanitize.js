@@ -26,8 +26,12 @@ export function documentLink(value) {
  */
 export function plainDocumentHtml(value) {
   const escape = (text) => text.replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
-  return String(value ?? "").split("\n").map((line) => `<p>${escape(line) || "<br>"}</p>`).join("");
+  return String(value ?? "").replace(/\n{16,}/g, "\n\n").split("\n").map((line) => `<p>${escape(line) || "<br>"}</p>`).join("");
 }
+
+// An older "Clear formatting" doubled the blank lines on every press, until a document was too big to open. A run that
+// long is never written by hand, so it is cut to one line, on the text itself, before anything has to parse it.
+export const squeezeBlankLines = (html) => html.replace(/(?:<p(?: class="[^"]*")?>(?:<br ?\/?>)?<\/p>\s*){15,}/g, "<p><br></p>");
 
 /**
  * Tests a presentation class against the document's finite style vocabulary.
@@ -43,7 +47,7 @@ export function documentClass(value) { return classes.test(value); }
  * @returns {string} Safe markup containing only supported text formatting.
  */
 export function sanitizeDocumentHtml(value, owner = document) {
-  const html = String(value ?? "");
+  const html = squeezeBlankLines(String(value ?? ""));
   if (html.length > DOCUMENT_HTML_LIMIT) throw new RangeError("This document has too much formatting to save safely. Simplify the formatting or download the full text.");
   const input = owner.createElement("template");
   input.innerHTML = html;
@@ -65,5 +69,15 @@ export function sanitizeDocumentHtml(value, owner = document) {
     target.append(safe);
   }
   for (const node of input.content.childNodes) append(node, output);
+  // Formatting wrapped round whole paragraphs moves inside each of them; left outside, it multiplies lines on reload.
+  const blockTags = "p,h1,h2,h3,li,ul,ol,blockquote";
+  for (const wrapper of [...output.querySelectorAll("strong,b,em,i,u,s,span,a")].reverse()) {
+    if (!wrapper.querySelector(blockTags)) continue;
+    for (const leaf of wrapper.querySelectorAll("p,h1,h2,h3,li")) {
+      if (leaf.querySelector(blockTags)) continue;
+      const copy = wrapper.cloneNode(false); copy.append(...leaf.childNodes); leaf.append(copy);
+    }
+    wrapper.replaceWith(...wrapper.childNodes);
+  }
   return output.innerHTML || "<p><br></p>";
 }

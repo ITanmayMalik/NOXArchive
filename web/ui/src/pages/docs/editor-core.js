@@ -132,6 +132,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     }
     const container = selected.commonAncestorContainer, parent = container.nodeType === 1 ? container : container.parentElement;
     const selector = { strong: "strong,b", em: "em,i", u: "u" }[tag] || tag;
+    if (selected.cloneContents().querySelector("p,h1,h2,h3,li,ul,ol,blockquote")) return inlineAcross(selected, selector, tag, className);
     const existing = parent.closest(selector);
     const mark = () => [document.createTextNode(""), document.createTextNode("")];
     if (!className && existing && editor.contains(existing)) {
@@ -202,30 +203,60 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     changed();
   }
 
+  /** Splits the text nodes at the ends of a selection and returns the ones inside it. */
+  function selectedTexts(selected) {
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT), texts = [], picked = [];
+    for (let node; (node = walker.nextNode());) if (selected.intersectsNode(node)) texts.push(node);
+    const { startContainer, startOffset, endContainer, endOffset } = selected;
+    for (let node of texts) {
+      const from = node === startContainer ? startOffset : 0, to = node === endContainer ? endOffset : node.length;
+      if (from >= to || node.parentElement.matches("ul,ol")) continue;
+      if (to < node.length) node.splitText(to);
+      if (from) node = node.splitText(from);
+      picked.push(node);
+    }
+    return picked;
+  }
+
+  /** Takes `node` out of `wrapper`, leaving what was before and after it still wrapped. Never crosses a paragraph. */
+  function unwrap(node, wrapper) {
+    for (let child = node; ;) {
+      const parent = child.parentElement, before = parent.cloneNode(false), after = parent.cloneNode(false);
+      while (child.previousSibling) before.prepend(child.previousSibling);
+      while (child.nextSibling) after.append(child.nextSibling);
+      if (before.textContent) parent.before(before);
+      if (after.textContent) parent.after(after);
+      if (parent === wrapper) break;
+      child = parent;
+    }
+    wrapper.replaceWith(...wrapper.childNodes);
+  }
+
+  function reselect(picked) {
+    if (!picked.length) return;
+    const next = document.createRange(); next.setStart(picked[0], 0); next.setEnd(picked.at(-1), picked.at(-1).length); selectRange(next); changed();
+  }
+
   /** Takes bold, colour, font and the like off the selected text only; links and paragraph styles stay. */
   function unformat() {
     typing.clear();
     const selected = selectionRange();
     if (selected.collapsed) return emitState();
-    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT), texts = [];
-    for (let node; (node = walker.nextNode());) if (selected.intersectsNode(node)) texts.push(node);
-    const { startContainer, startOffset, endContainer, endOffset } = selected, picked = [];
-    for (let node of texts) {
-      const from = node === startContainer ? startOffset : 0, to = node === endContainer ? endOffset : node.length;
-      if (from >= to) continue;
-      if (to < node.length) node.splitText(to);
-      if (from) node = node.splitText(from);
-      picked.push(node);
-      while (node.parentElement !== editor && node.parentElement.matches("strong,b,em,i,u,s,span,font")) {
-        const parent = node.parentElement, rest = parent.cloneNode(false);
-        while (node.nextSibling) rest.append(node.nextSibling);
-        parent.after(node);
-        if (rest.textContent) node.after(rest);
-        if (!parent.textContent) parent.remove();
-      }
+    const picked = selectedTexts(selected);
+    for (const node of picked) while (node.parentElement !== editor && node.parentElement.matches("strong,b,em,i,u,s,span,font")) unwrap(node, node.parentElement);
+    reselect(picked);
+  }
+
+  /** A style over several paragraphs goes on the text inside each one, never round the paragraphs themselves. */
+  function inlineAcross(selected, selector, tag, className) {
+    const picked = selectedTexts(selected), within = (node) => { const f = node.parentElement.closest(selector); return f && f !== editor && editor.contains(f) ? f : null; };
+    if (!className && picked.every(within)) { for (const node of picked) for (let f; (f = within(node));) unwrap(node, f); }
+    else for (const node of picked) {
+      if (!className && within(node)) continue;
+      const element = document.createElement(tag); if (className) element.className = className;
+      node.replaceWith(element); element.append(node);
     }
-    if (!picked.length) return;
-    const next = document.createRange(); next.setStart(picked[0], 0); next.setEnd(picked.at(-1), picked.at(-1).length); selectRange(next); changed();
+    reselect(picked);
   }
 
   function insertLink(url, text) {

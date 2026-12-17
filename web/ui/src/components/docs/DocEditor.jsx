@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
 import { Breadcrumbs, NoteDialog } from "./NoteDialog.jsx";
 import { createEditorCore } from "../../pages/docs/editor-core.js";
-import { sanitizeDocumentHtml, plainDocumentHtml } from "../../../../dist/features/documents-sanitize.js";
+import { sanitizeDocumentHtml, plainDocumentHtml, squeezeBlankLines } from "../../../../dist/features/documents-sanitize.js";
 import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
 import { assertNoteCapacity, currentPlan } from "../../../../dist/features/plans.js";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
@@ -91,6 +91,8 @@ function RichView({ note, onBack }) {
     let comments = null;
     const c = createEditorCore({ editor, save, onStatus: setMessage, onState: setSt, onSaveState: (s) => setSaveText({ saving: "Saving…", saved: "Saved on this browser", error: "Not saved · Choose Save note to retry" }[s]), onChange: () => comments?.refresh() });
     core.current = c;
+    // A document blown up by the old "Clear formatting" bug is shown repaired; keep it that way.
+    if (note.html ? squeezeBlankLines(note.html) !== note.html : /\n{16,}/.test(note.body || "")) c.changed();
     // Comments: legacy binder works on a private copy of the note and writes thread changes back to the workspace.
     const local = structuredClone(getWorkspace().notes.find((n) => n.id === note.id));
     comments = bindNoteComments({ root, editor, note: local, flush: () => c.saveNow(), onNotice: setMessage,
