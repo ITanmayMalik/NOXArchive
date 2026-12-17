@@ -48,6 +48,31 @@ try {
   await ok(sdk.updateDoc(at(bob, sheetId), { title: "Renamed" }));
   await no(sdk.updateDoc(at(bob, sheetId), { ownerUid: "bobby" }));
   await no(sdk.deleteDoc(at(bob, sheetId)));
+  // Folding: only changes older than five minutes, only as a whole step, and only then may members delete them.
+  const ago = (minutes) => sdk.Timestamp.fromMillis(Date.now() - minutes * 60000);
+  const [oldOp, newOp] = ["44444444-4444-4444-4444-444444444444", "55555555-5555-5555-5555-555555555555"];
+  await env.withSecurityRulesDisabled(async (context) => {
+    const raw = context.firestore();
+    await sdk.updateDoc(at(raw, sheetId), { createdAt: ago(60) });
+    await sdk.setDoc(at(raw, sheetId, "ops", oldOp), { by: "alice", at: ago(20), data: "[]" });
+    await sdk.setDoc(at(raw, sheetId, "ops", newOp), { by: "alice", at: ago(1), data: "[]" });
+  });
+  const folding = (store, gen, upto, extra = {}, was = 1) => { const batch = sdk.writeBatch(store); batch.set(at(store, sheetId, "base", `${gen}-0`), { data: "{}" }); batch.update(at(store, sheetId), { gen, parts: 1, was, upto, lastOp: oldOp, ...extra }); return batch.commit(); };
+  await no(sdk.deleteDoc(at(bob, sheetId, "ops", oldOp)));
+  await no(sdk.setDoc(at(bob, sheetId, "base", "1-0"), { data: "x" }));
+  await no(folding(carol, 1, ago(15)));
+  await no(folding(bob, 1, ago(1)));
+  await no(folding(bob, 2, ago(15)));
+  await no(folding(bob, 1, ago(15), { ownerUid: "bobby" }));
+  await no(sdk.updateDoc(at(bob, sheetId), { gen: 1, parts: 1, was: 1, upto: ago(15), lastOp: oldOp }));
+  await ok(folding(bob, 1, ago(15)));
+  await ok(sdk.deleteDoc(at(bob, sheetId, "ops", oldOp)));
+  await no(sdk.deleteDoc(at(bob, sheetId, "ops", newOp)));
+  await no(sdk.deleteDoc(at(bob, sheetId, "base", "0")));
+  await no(folding(bob, 2, ago(30)));
+  await ok(folding(bob, 2, ago(10)));
+  await ok(sdk.deleteDoc(at(bob, sheetId, "base", "0")));
+  await no(sdk.deleteDoc(at(bob, sheetId, "base", "1-0")));
   await env.withSecurityRulesDisabled(async (context) => { await sdk.setDoc(sdk.doc(context.firestore(), "contextProjectClosures", space), { ownerUid: "alice" }); });
   await no(op(bob, "bobby"));
   await no(sdk.getDoc(at(bob, sheetId)));

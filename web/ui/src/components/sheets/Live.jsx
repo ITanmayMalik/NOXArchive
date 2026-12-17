@@ -33,6 +33,7 @@ function useSignedIn() {
 export function useLive({ note, book, apply, saved, titled }) {
   const link = note.live, signedIn = useSignedIn();
   const [state, setState] = useState({ kind: link ? "connecting" : "off", text: "" }), [people, setPeople] = useState([]);
+  const [round, setRound] = useState(0);
   const session = useRef(null), applying = useRef(false), queued = useRef(false), calls = useRef({});
   calls.current = { book, apply, saved, titled };
 
@@ -59,6 +60,7 @@ export function useLive({ note, book, apply, saved, titled }) {
         onTitle: (title) => !gone && calls.current.titled(title),
         onPeople: (list) => !gone && setPeople(list),
         onError: (error) => !gone && drop(why(error)),
+        onStale: () => !gone && setRound((n) => n + 1),
         onEnded: () => { if (gone) return; drop("Sharing was stopped"); forget(note.id); },
       });
       if (gone) { joined.stop(); return; }
@@ -68,7 +70,7 @@ export function useLive({ note, book, apply, saved, titled }) {
     const bye = () => joined?.stop();
     window.addEventListener("pagehide", bye);
     return () => { gone = true; window.removeEventListener("pagehide", bye); send(); joined?.stop(); session.current = null; };
-  }, [link?.sheetId, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [link?.sheetId, signedIn, round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     state, people,
