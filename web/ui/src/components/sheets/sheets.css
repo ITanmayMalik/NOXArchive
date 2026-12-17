@@ -234,16 +234,16 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
 .version-sheet td { border: 1px solid var(--line, currentColor); padding: 2px 6px; min-width: 48px; height: 1.5em; }
 .sx-paint summary { display: grid; justify-items: center; line-height: 1.15; }
 .sx-paint summary i { display: block; width: 100%; height: 4px; border-radius: 2px; border: 1px solid var(--border); }
-.sx-app .sx-menu-panel.sx-swatches { min-width: 0; width: max-content; grid-template-columns: repeat(6, 26px); gap: 6px; padding: 10px; }
-.sx-app .sx-menu-panel.sx-swatches > button { width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
-.sx-app .sx-menu-panel.sx-swatches button[aria-pressed="true"] { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
-.sx-app .sx-menu-panel.sx-swatches > button.sx-none { grid-column: 1 / -1; width: auto; text-align: center; }
+.sx-menu-panel.sx-swatches { min-width: 0; width: max-content; grid-template-columns: repeat(6, 26px); gap: 6px; padding: 10px; }
+.sx-menu-panel.sx-swatches > button { width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
+.sx-menu-panel.sx-swatches button[aria-pressed="true"] { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+.sx-menu-panel.sx-swatches > button.sx-none { grid-column: 1 / -1; width: auto; text-align: center; }
 .sx-wheel-box { grid-column: 1 / -1; display: grid; gap: 8px; justify-items: center; }
 .sx-wheel { position: relative; width: 170px; height: 170px; border-radius: 50%; touch-action: none; cursor: crosshair; background: radial-gradient(circle closest-side, #fff, rgb(255 255 255 / 0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
 .sx-wheel span { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000a; pointer-events: none; }
-.sx-app .sx-bright { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 999px; background: linear-gradient(to right, #000, var(--full)); cursor: pointer; }
+.sx-menu-panel .sx-bright { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 999px; background: linear-gradient(to right, #000, var(--full)); cursor: pointer; }
 .sx-bright::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid #000a; }
 .sx-hex { display: flex; align-items: center; gap: 6px; width: 100%; }
 .sx-hex i { flex: none; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-strong); }
-.sx-app .sx-hex input { flex: 1; width: 0; min-width: 0; min-height: 0; height: 30px; margin: 0; padding: 0 8px; font-size: .875rem; }
-.sx-app .sx-menu-panel .sx-hex button { flex: none; border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 10px; }
+.sx-menu-panel .sx-hex input { flex: 1; width: 0; min-width: 0; min-height: 0; height: 30px; margin: 0; padding: 0 8px; font-size: .875rem; }
+.sx-menu-panel .sx-hex button { flex: none; border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 10px; }

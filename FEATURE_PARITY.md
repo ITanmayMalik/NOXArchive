@@ -1,4 +1,5 @@
 - Version history (web documents and sheets): none for guests, the last 3 versions on Free, up to 10 versions for up to 7 weeks on paid plans. Android has no version history screen.
+- Text colour, highlight, strikethrough, indent and line spacing in documents, and the colour wheel in sheets, are web-only. Android shows documents as plain text.
 - Web sheets shared with a project can be edited by several members at once, with their selections shown. Android does not join: it shows a shared sheet read-only (in the source; needs a new APK release). The released app can still edit its local copy, which the website then keeps as a separate copy.
 # Web and Android feature parity
 

@@ -14,6 +14,9 @@ const BLOCKS = "p,h1,h2,h3,blockquote,li";
  * @param {(state:object)=>void} o.onState Receives toolbar state after each change.
  * @param {(saved:"saving"|"saved"|"error")=>void} o.onSaveState
  */
+/** "rgb(1, 2, 3)" as the #rrggbb the colour picker reads. */
+const toHex = (value) => { const n = value.match(/\d+/g); return value.startsWith("#") ? value.toLowerCase() : n ? `#${n.slice(0, 3).map((x) => Number(x).toString(16).padStart(2, "0")).join("")}` : ""; };
+
 export function createEditorCore({ editor, save, onStatus, onState, onSaveState, onChange = () => {} }) {
   let range = null, dirty = false, edited = false, timer, history = [{ html: editor.innerHTML, text: editor.innerText }], index = 0;
   const typing = new Map();
@@ -42,7 +45,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
   function emitState() {
     const selected = selectionRange(), parent = parentOf(selected) || editor, text = editor.innerText.trim();
     const pressed = {};
-    for (const [action, tag] of [["bold", "strong,b"], ["italic", "em,i"], ["underline", "u"]]) {
+    for (const [action, tag] of [["bold", "strong,b"], ["italic", "em,i"], ["underline", "u"], ["strike", "s"]]) {
       const f = parent.closest(tag);
       pressed[action] = !!(selected.collapsed ? typing.has(action) || (f && editor.contains(f)) : selectionFormatted(selected, tag));
     }
@@ -51,10 +54,11 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
       for (const name of el.classList) { if (!font && /^doc-font-[a-z]+$/.test(name)) font = name.slice(9); if (!size && /^doc-size-(10|12|14|18|24|36)$/.test(name)) size = name.slice(9); }
       el = el.parentElement;
     }
+    const coloured = (name) => { for (let e = parent; e && e !== editor && editor.contains(e); e = e.parentElement) if (e.style[name]) return toHex(e.style[name]); return ""; };
     const p = parent.closest("p,h1,h2,h3,blockquote"), block = p && editor.contains(p) ? p.tagName.toLowerCase() : "p";
     const words = text ? text.split(/\s+/u).length : 0;
     onState({
-      pressed, block, font: typing.get("font")?.className.slice(9) || font || "sans", size: typing.get("size")?.className.slice(9) || size || ({ h1: "24", h2: "18", h3: "14" }[block]) || "12",
+      pressed, block, color: coloured("color"), highlight: coloured("backgroundColor"), line: /doc-line-(\d+)/.exec(parent.closest(BLOCKS)?.className || "")?.[1] || "", font: typing.get("font")?.className.slice(9) || font || "sans", size: typing.get("size")?.className.slice(9) || size || ({ h1: "24", h2: "18", h3: "14" }[block]) || "12",
       canUndo: index > 0, canRedo: index < history.length - 1, words, chars: Array.from(text).length, empty: !text,
       headings: [...editor.querySelectorAll("h1,h2,h3")].map((h) => ({ tag: h.tagName.toLowerCase(), text: h.textContent || "Untitled heading" })),
     });
@@ -102,7 +106,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     let node = parent.firstChild;
     while (node) {
       const next = node.nextSibling;
-      if (node.nodeType === 1 && next?.nodeType === 1 && inlineTags.has(node.tagName) && node.tagName === next.tagName && node.className === next.className && node.getAttribute("href") === next.getAttribute("href")) {
+      if (node.nodeType === 1 && next?.nodeType === 1 && inlineTags.has(node.tagName) && node.tagName === next.tagName && node.className === next.className && node.getAttribute("style") === next.getAttribute("style") && node.getAttribute("href") === next.getAttribute("href")) {
         while (next.firstChild) node.append(next.firstChild);
         next.remove(); mergeInlineRuns(node); continue;
       }
@@ -173,6 +177,31 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     range = null; changed(); selectRange(selectionRange());
   }
 
+  function indent(step) {
+    for (const b of blocks()) {
+      const now = Number(/doc-indent-(\d)/.exec(b.className)?.[1] || 0), next = Math.max(0, Math.min(4, now + step));
+      if (now) b.classList.remove(`doc-indent-${now}`);
+      if (next) b.classList.add(`doc-indent-${next}`);
+    }
+    changed(); selectRange(selectionRange());
+  }
+  function spacing(value) {
+    for (const b of blocks()) { b.classList.remove("doc-line-100", "doc-line-115", "doc-line-150", "doc-line-200"); if (value) b.classList.add(`doc-line-${value}`); }
+    changed(); selectRange(selectionRange());
+  }
+  /** Text ("foreColor") or highlight ("hiliteColor") colour; null goes back to the default. The browser splits the spans. */
+  function paint(command, value) {
+    selectRange(selectionRange());
+    editor.removeEventListener("input", changed); // one undo step, taken after the default-colour marker is removed
+    try {
+      document.execCommand("styleWithCSS", false, true);
+      document.execCommand(command, false, value ?? (command === "foreColor" ? "#010203" : "transparent"));
+      for (const e of editor.querySelectorAll("[style]")) if (e.style.color === "rgb(1, 2, 3)") e.style.color = "";
+    } finally { editor.addEventListener("input", changed); }
+    range = window.getSelection().rangeCount ? window.getSelection().getRangeAt(0).cloneRange() : null;
+    changed();
+  }
+
   function insertLink(url, text) {
     const href = documentLink(url);
     if (!href || !text) return false;
@@ -185,6 +214,10 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     else if (action === "bold") inline(action, "strong");
     else if (action === "italic") inline(action, "em");
     else if (action === "underline") inline(action, "u");
+    else if (action === "strike") inline(action, "s");
+    else if (action === "color" || action === "highlight") paint(action === "color" ? "foreColor" : "hiliteColor", value);
+    else if (action === "indent" || action === "outdent") indent(action === "indent" ? 1 : -1);
+    else if (action === "line") spacing(["100", "115", "150", "200"].includes(value) ? value : "");
     else if (action.startsWith("align-")) align(action.slice(6));
     else if (action === "bullets" || action === "numbers") list(action === "bullets" ? "ul" : "ol");
     else if (action === "block" && ["p", "h1", "h2", "h3", "blockquote"].includes(value)) paragraph(value);

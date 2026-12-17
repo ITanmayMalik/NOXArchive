@@ -1,6 +1,9 @@
 const tags = new Set(["P", "H1", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "SPAN", "BR", "UL", "OL", "LI", "BLOCKQUOTE", "A"]);
 const discard = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "IMG", "VIDEO", "AUDIO", "LINK", "META", "FORM", "INPUT", "BUTTON"]);
-const classes = /^doc-(?:font-(?:sans|serif|mono|inter|opensans|roboto|lato|merriweather|lora|playfair|sourcecode|caveat)|size-(?:10|12|14|18|24|36)|align-(?:left|center|right|justify))$/;
+const classes = /^doc-(?:font-(?:sans|serif|mono|inter|opensans|roboto|lato|merriweather|lora|playfair|sourcecode|caveat)|size-(?:10|12|14|18|24|36)|align-(?:left|center|right|justify)|indent-[1-4]|line-(?:100|115|150|200))$/;
+// Text and highlight colours are the only styles kept. rgb(1, 2, 3) is the editor's "default colour" marker.
+const colour = /^(?:#[0-9a-f]{3,6}|rgb\(\d{1,3}, \d{1,3}, \d{1,3}\))$/i;
+export const documentColor = (value) => (colour.test(value || "") && value !== "rgb(1, 2, 3)" ? value : "");
 export const DOCUMENT_HTML_LIMIT = 8_000_000;
 export const DOCUMENT_TEXT_LIMIT = 8_000_000;
 
@@ -53,6 +56,7 @@ export function sanitizeDocumentHtml(value, owner = document) {
     if (!tags.has(tag)) { for (const child of node.childNodes) append(child, target); return; }
     const safe = owner.createElement(tag.toLowerCase());
     for (const name of node.classList) if (documentClass(name)) safe.classList.add(name);
+    for (const name of ["color", "backgroundColor"]) if (documentColor(node.style?.[name])) safe.style[name] = node.style[name];
     if (tag === "A") {
       const href = documentLink(node.getAttribute("href") || "");
       if (href) { safe.setAttribute("href", href); safe.setAttribute("rel", "noopener noreferrer"); }

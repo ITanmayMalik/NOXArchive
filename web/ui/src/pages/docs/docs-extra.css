@@ -27,3 +27,9 @@ body .version-tabs button.button[aria-pressed="true"] { background:var(--ink, Ca
 .version-diff { white-space:pre-wrap; }
 .version-diff ins { background:color-mix(in srgb, #2f9e5b 30%, transparent); text-decoration:underline; }
 .version-diff del { background:color-mix(in srgb, #d0453e 30%, transparent); }
+
+.doc-toolbar .sx-paint summary { min-height: 32px; padding: 2px 8px; }
+.doc-toolbar .doc-zoom-select, .doc-toolbar .doc-line-select { width: auto; min-height: 32px; height: 32px; padding: 0 6px; }
+#note-body .doc-indent-1 { margin-left: 2.5em; } #note-body .doc-indent-2 { margin-left: 5em; } #note-body .doc-indent-3 { margin-left: 7.5em; } #note-body .doc-indent-4 { margin-left: 10em; }
+#note-body .doc-line-100 { line-height: 1.2; } #note-body .doc-line-115 { line-height: 1.4; } #note-body .doc-line-150 { line-height: 1.8; } #note-body .doc-line-200 { line-height: 2.4; }
+:root[data-theme="dark"] #note-body [style*="background-color"] { color: #111; }

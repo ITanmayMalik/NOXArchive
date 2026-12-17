@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { isHex, hsvToHex, hexToHsv } from "../../pages/sheets/model.js";
+import "./sheets.css";
 
 // Swatches for the colour names a sheet already stores; anything else comes from the wheel as #rrggbb.
-const NAMED = { fg: { red: "#c62828", green: "#1b7f3b", blue: "#1565c0", yellow: "#8a6100", purple: "#6a3fb5", gray: "#666a70" }, bg: { red: "#f8cecc", green: "#d5e8d4", blue: "#dae8fc", yellow: "#fff2cc", purple: "#e1d5e7", gray: "#d6d6d6" } };
+export const NAMED = { fg: { red: "#c62828", green: "#1b7f3b", blue: "#1565c0", yellow: "#8a6100", purple: "#6a3fb5", gray: "#666a70" }, bg: { red: "#f8cecc", green: "#d5e8d4", blue: "#dae8fc", yellow: "#fff2cc", purple: "#e1d5e7", gray: "#d6d6d6" } };
 const MORE = ["#000000", "#ffffff", "#ef4444", "#22c55e", "#3b82f6", "#ec4899"];
 
 /** Hue round the wheel, saturation out from its centre, brightness on the slider below, or a typed hex code. */
@@ -45,7 +46,7 @@ function Wheel({ label, start, onPick }) {
 }
 
 /** A toolbar colour picker for text ("Text") or cell fill ("Fill"). `onPick` gets a colour name, #rrggbb or null. */
-export default function ColorPicker({ label, value, onPick }) {
+export default function ColorPicker({ label, value, onPick, none }) {
   const named = NAMED[label === "Text" ? "fg" : "bg"], shown = isHex(value) ? value : named[value];
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
@@ -58,7 +59,7 @@ export default function ColorPicker({ label, value, onPick }) {
         {Object.entries(named).map(([name, colour]) => swatch(colour, name, name))}
         {MORE.map((colour) => swatch(colour, colour, colour))}
         {open && <Wheel label={label} start={shown ?? "#1e88e5"} onPick={onPick} />}
-        <button type="button" className="sx-none" onClick={() => choose(null)}>{label === "Text" ? "Default colour" : "No fill"}</button>
+        <button type="button" className="sx-none" onClick={() => choose(null)}>{none ?? (label === "Text" ? "Default colour" : "No fill")}</button>
       </div>
     </details>
   );
