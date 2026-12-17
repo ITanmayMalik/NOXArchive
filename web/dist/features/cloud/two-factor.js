@@ -48,7 +48,8 @@ export function createTwoFactor(host) {
       enrollment = { uid: current.uid, secret };
       host.dialog("Two-factor authentication", setupView(secret.generateQrCodeUrl(current.email, ISSUER), secret.secretKey));
     } catch (error) {
-      if (error.code !== "auth/requires-recent-login") throw error;
+      // An old or expired sign-in is fixed the same way: by signing in again here.
+      if (!["auth/requires-recent-login", "auth/user-token-expired"].includes(error.code)) throw error;
       confirmIdentity();
     }
   }
