@@ -8,9 +8,9 @@ import { checkUpload } from "./storage-limits.js";
 export { TITLE_MAX } from "./library.js";
 import { TITLE_MAX } from "./library.js";
 export const IMPORT_FILE_MAX = 20;
-export const ACCEPT = ".docx,.txt,.md,.markdown,.csv,.html,.htm";
+export const ACCEPT = ".docx,.xlsx,.txt,.md,.markdown,.csv,.html,.htm";
 const TEXT_LIMIT = 8_000_000;
-const KINDS = { docx: "word", txt: "text", md: "text", markdown: "text", html: "html", htm: "html", csv: "csv" };
+const KINDS = { docx: "word", xlsx: "excel", txt: "text", md: "text", markdown: "text", html: "html", htm: "html", csv: "csv" };
 
 export const extensionOf = (name) => (String(name).includes(".") ? String(name).split(".").at(-1).toLowerCase() : "");
 export const titleFromName = (name) => String(name).replace(/\.[^.]+$/, "").trim().slice(0, TITLE_MAX) || "Imported document";
@@ -22,7 +22,7 @@ export function inspectFiles(files, plan, usage) {
     const name = String(file.name || "Unnamed file");
     if (i >= IMPORT_FILE_MAX) return failures.push({ name, reason: `Only ${IMPORT_FILE_MAX} files can be imported at once.` });
     const kind = KINDS[extensionOf(name)];
-    if (!kind) return failures.push({ name, reason: "Unsupported type. Use Word (.docx), text, Markdown, HTML or CSV." });
+    if (!kind) return failures.push({ name, reason: "Unsupported type. Use Word (.docx), Excel (.xlsx), text, Markdown, HTML or CSV." });
     const verdict = checkUpload(plan, running, file.size);
     if (!verdict.ok) return failures.push({ name, reason: verdict.reason });
     running += file.size; accepted.push({ file, kind });
@@ -41,6 +41,7 @@ function checkedText(body) {
 /** Reads one pre-screened document file. @returns {Promise<{type:"doc",title,body,html?}|{type:"csv",title,text}>} */
 export async function readFile({ file, kind }) {
   const title = titleFromName(file.name), bytes = await bytesOf(file);
+  if (kind === "excel") { const { rows, sheet, dropped } = await (await import("../sheets/xlsx.js")).readXlsx(bytes); return { type: "sheet", title, rows, sheet, dropped }; }
   if (kind === "csv") return { type: "csv", title, name: file.name, text: decodeImportText(bytes) };
   if (kind === "word") return { type: "doc", title, body: checkedText(docxPlainText(decodeImportText(await docxDocumentBytes(bytes)))) };
   const text = decodeImportText(bytes);

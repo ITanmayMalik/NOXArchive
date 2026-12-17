@@ -32,7 +32,8 @@ export default function SheetsImportDialog({ plan, initialFiles = [], onClose, o
       const item = files[i]; setProgress(`Reading ${i + 1} of ${files.length}: ${item.file.name}`);
       try {
         const r = await readFile(item);
-        if (r.type === "doc") notes.push({ title: r.title, body: r.body, ...(r.html ? { html: r.html } : {}) });
+        if (r.type === "sheet") { notes.push({ title: r.title, kind: "sheet", body: "", rows: r.rows, sheet: r.sheet }); if (r.dropped) fails.push({ name: item.file.name, reason: `${r.dropped} cells beyond 5,000 rows or 100 columns were not imported.` }); }
+        else if (r.type === "doc") notes.push({ title: r.title, body: r.body, ...(r.html ? { html: r.html } : {}) });
         else if (csvMode === "sheet") { const { rows, overflow } = sheetFromCsv(r.text); notes.push({ title: r.title, kind: "sheet", body: "", rows }); if (overflow) fails.push({ name: r.name, reason: `${overflow} extra rows were not imported (5,000 row limit).` }); }
         else if (!project) fails.push({ name: r.name, reason: "Tasks need a project. Choose a project to import tasks." });
         else toMap.push({ name: r.name, text: r.text });
@@ -65,7 +66,7 @@ export default function SheetsImportDialog({ plan, initialFiles = [], onClose, o
         <div className="import-drop-zone" tabIndex={0} role="button" aria-label="Choose files or drop them here" onClick={() => input.current.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.current.click(); } }}><Icon name="download" /><strong>Drop files here</strong><span>or choose files from your computer</span></div>
         <input id="import-entry-files" ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
         <div className="import-source-grid"><button type="button" className="button secondary" data-import-source="computer" onClick={() => input.current.click()}><Icon name="note" /><span>Computer</span></button></div>
-        <p className="import-entry-help">Word (.docx), text, Markdown, HTML (Google Docs: download as Word or Web page) or CSV · {formatBytes(fileBytes)} per file{totalBytes ? ` · ${formatBytes(totalBytes)} total` : ""} · Up to 20 files</p>
+        <p className="import-entry-help">Word (.docx), Excel (.xlsx), text, Markdown, HTML (Google Docs: download as Word or Web page) or CSV · {formatBytes(fileBytes)} per file{totalBytes ? ` · ${formatBytes(totalBytes)} total` : ""} · Up to 20 files</p>
         <p id="import-entry-status" role="status"></p>
       </section>}
       {stage === "review" && <><p>Import documents into Personal docs or a project. CSV task imports need a project.</p>

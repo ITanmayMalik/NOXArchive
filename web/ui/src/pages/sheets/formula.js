@@ -17,7 +17,7 @@ const fail = (error) => { throw new ParseError(error); };
 
 export const colName = (c) => { let s = "", n = c + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 export const cellName = (r, c) => `${colName(c)}${r + 1}`;
-const colIndex = (letters) => { let n = 0; for (const ch of letters.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+export const colIndex = (letters) => { let n = 0; for (const ch of letters.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
 const REF_RE = /^\$?([A-Za-z]{1,3})\$?(\d{1,6})$/;
 /** Parses "B7" to {r:6,c:1}; null when not a cell reference or out of bounds. */
 export function parseRef(text) {

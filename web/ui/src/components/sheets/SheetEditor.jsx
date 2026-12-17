@@ -7,6 +7,7 @@ import { CHART_TYPES, MAX_CHARTS } from "../../pages/sheets/charts.js";
 import SheetIcon from "./SheetIcon.jsx";
 import TabStrip from "./TabStrip.jsx";
 import SheetDialog, { addCheckboxes } from "./SheetDialogs.jsx";
+import { printSheet } from "../../pages/sheets/print.js";
 import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets/workbook.js";
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
@@ -24,9 +25,9 @@ const HOME = Object.freeze({ ar: 0, ac: 0, fr: 0, fc: 0 });
 const SAVED = ["rows", "fmt", "widths", "frozen", "nCols", "charts", "filter", "rules", "merges", "names", "hidRows", "hidCols", "frozenRows", "frozenCols"];
 
 const safeFile = (t) => String(t || "sheet").replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50) || "sheet";
-function downloadCsv(title, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
-  a.href = url; a.download = `${safeFile(title)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+function download(title, extension, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type })), a = document.createElement("a");
+  a.href = url; a.download = `${safeFile(title)}.${extension}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const bytesOf = (text) => new TextEncoder().encode(text).byteLength;
 
@@ -217,6 +218,10 @@ export default function SheetEditor({ note, onBack }) {
       : [{ r: range.r1, c: range.c2 + 1, v: `=SUM(${cellName(range.r1, range.c1)}:${cellName(range.r1, range.c2)})` }];
     act((x) => setCells(x, edits));
   };
+  const downloadExcel = async () => {
+    const { writeXlsx } = await import("../../pages/sheets/xlsx.js");
+    download(title || "sheet", "xlsx", writeXlsx(tabs.map((t) => ({ name: t.name, data: t.store.get() }))), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  };
   const addChart = (type) => {
     const d = store.get(); if ((d.charts?.length ?? 0) >= MAX_CHARTS) return;
     const { rMax, cMax } = usedBounds(d), from = rows * cols > 1 ? range : { r1: 0, c1: 0, r2: Math.max(rMax, 0), c2: Math.max(cMax, 0) };
@@ -304,7 +309,13 @@ export default function SheetEditor({ note, onBack }) {
         </div>
         <div className="doc-header-actions">
           <span className={`sx-saved is-${status.kind}`} role="status" aria-live="polite" id="sheet-save-status">{status.text}</span>
-          <button className="doc-save-button" type="button" onClick={() => downloadCsv(title || "sheet", exportCsvText(store.get(), store.evaluator()))}>Export CSV</button></div>
+          <details className="sx-menu sx-export"><summary className="doc-save-button">Export</summary><div className="sx-menu-panel">
+            <button type="button" onClick={run(() => { void downloadExcel(); })}>Excel (.xlsx), all tabs</button>
+            <button type="button" onClick={run(() => download(title || "sheet", "csv", exportCsvText(store.get(), store.evaluator()), "text/csv;charset=utf-8"))}>CSV, this tab</button>
+            <button type="button" onClick={run(() => printSheet(store.get(), store.evaluator(), title))}>Print or save as PDF</button>
+            <button type="button" onClick={run(() => printSheet(store.get(), store.evaluator(), title, { landscape: true }))}>Print sideways</button>
+            <button type="button" onClick={run(() => printSheet(store.get(), store.evaluator(), title, { gridlines: false }))}>Print without gridlines</button>
+          </div></details></div>
       </header>
       <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={draft ? "draft" : tab.id} inputRef={fx} pointRef={pointRef} store={home ? home.store : store} cell={draft ? { r: draft.r, c: draft.c } : { r: sel.ar, c: sel.ac }} raw={draft ? draft.text : raw} initial={draft?.text} onMove={draft ? endDraft : moveFrom} onDone={endDraft} /></div>
       {finding && <FindBar key={tab.id} store={store} sel={sel} onGo={(h) => { moveSel(h.r, h.c); api.current?.ensureVisible(h.r, h.c); }} onClose={() => { setFinding(false); api.current?.focus(); }} />}
