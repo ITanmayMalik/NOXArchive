@@ -22,7 +22,7 @@ const project = (draft, projectId) => {
 export function addField(draft, projectId, { name, type, options = "" }) {
   const target = project(draft, projectId), fields = projectFields(target);
   const clean = String(name || "").trim().replace(/\s+/g, " ");
-  if (!clean || clean.length > 40) throw Error("Field names must contain 1–40 characters.");
+  if (!clean || clean.length > 40) throw Error("Field names must contain 1 to 40 characters.");
   if (!Object.hasOwn(FIELD_TYPES, type)) throw Error("Choose a field type.");
   // names become CSV header cells, so none may start like a spreadsheet formula
   if (/^[=+@\-]/.test(clean)) throw Error("Field names cannot start with =, +, - or @.");
@@ -32,7 +32,7 @@ export function addField(draft, projectId, { name, type, options = "" }) {
   const field = { id: crypto.randomUUID(), name: clean, type };
   if (type === "select") {
     const list = [...new Set(String(options).split(",").map((option) => option.trim()).filter(Boolean))];
-    if (!list.length || list.length > OPTION_LIMIT || list.some((option) => option.length > 40)) throw Error(`Enter 1–${OPTION_LIMIT} options of up to 40 characters, separated by commas.`);
+    if (!list.length || list.length > OPTION_LIMIT || list.some((option) => option.length > 40)) throw Error(`Enter 1 to ${OPTION_LIMIT} options of up to 40 characters, separated by commas.`);
     field.options = list;
   }
   target.customFields = [...fields, field];

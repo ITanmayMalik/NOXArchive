@@ -2,7 +2,7 @@
 export function normalizeUsername(value) {
   const name = String(value).trim().replace(/^@/, "").toLowerCase();
   if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(name))
-    throw Error("Use a username with 3–24 letters, numbers or underscores.");
+    throw Error("Use a username with 3 to 24 letters, numbers or underscores.");
   return name;
 }
 /** Computes the same global DM connection key whichever participant starts it. @param {string} first Firebase UID. @param {string} second Firebase UID. @returns {string} Sorted pair key. */
@@ -30,7 +30,7 @@ export function pendingInvitation(invitation, now = Date.now()) {
 export function groupDraft(title, handles = "") {
   const name = String(title).trim();
   if (!name || name.length > 120)
-    throw Error("Enter a group name of 1–120 characters.");
+    throw Error("Enter a group name of 1 to 120 characters.");
   const usernames = [
     ...new Set(
       String(handles)

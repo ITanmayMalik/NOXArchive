@@ -1,7 +1,7 @@
 import { PLANS, annualCents, price } from "../plans.js";
 
 export const billing = {
-  id: "billing", title: "Subscriptions & Refunds", description: "Prices, renewal, cancellation and your rights—without surprises.",
+  id: "billing", title: "Subscriptions & Refunds", description: "Prices, renewal, cancellation and your rights, without surprises.",
   summary: ["Free only requires an account; no payment card is needed.", "Paid subscriptions are not available to purchase in the current release.", "Annual billing is one yearly charge, not twelve monthly payments."],
   sections: [
     ["availability", "1. Current availability and seller", `<p>NOX Archive is a software branch of The NOX Projects, Calgary, Alberta, Canada. The intended seller is The NOX Projects. Free account signup is available. Paid checkout and subscription activation are not currently enabled. A plan review does not collect a payment, begin a trial, create a debt or activate paid access.</p><p>The provisions below describe the intended subscription policy for when paid checkout is introduced. The final seller identification, full business mailing address, currency, applicable taxes, total payable, renewal terms, cancellation method and policy version must be disclosed before a paid order is accepted. They are not a representation that payment functionality is available today.</p>`],

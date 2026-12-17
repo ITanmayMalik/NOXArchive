@@ -40,7 +40,7 @@ export function vendorQuote(vendor, tierId, people, annual) {
 }
 
 export function comparisonQuote({ planId, people, annual, selected }) {
-  if (!Number.isSafeInteger(people) || people < 1 || people > 99) throw new Error('Choose 1–99 people.');
+  if (!Number.isSafeInteger(people) || people < 1 || people > 99) throw new Error('Choose 1 to 99 people.');
   const plan = PLANS[planId];
   if (!plan || planId === 'guest') throw new Error('Choose an Archive plan.');
   if (planId === 'solo' && people !== 1) throw new Error('Unlimited Solo is for one person.');

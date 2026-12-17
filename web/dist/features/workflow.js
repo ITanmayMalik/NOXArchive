@@ -71,7 +71,7 @@ const own = (target) => {
 };
 const cleanName = (list, name, id) => {
   const clean = String(name || "").trim().replace(/\s+/g, " ");
-  if (!clean || clean.length > 30) throw Error("Status names must contain 1–30 characters.");
+  if (!clean || clean.length > 30) throw Error("Status names must contain 1 to 30 characters.");
   // names become CSV cells, so none may start like a spreadsheet formula
   if (/^[=+@\-]/.test(clean)) throw Error("Status names cannot start with =, +, - or @.");
   if (list.some((s) => s.id !== id && s.name.toLowerCase() === clean.toLowerCase())) throw Error("This project already has a status with that name.");

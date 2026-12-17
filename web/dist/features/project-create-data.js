@@ -26,7 +26,7 @@ export function projectInviteEmails(input) {
 export function projectDraft(draft, state, plan=currentPlan()) {
   assertProjectCapacity(state,plan);
   const name = String(draft.name || "").trim(), description = String(draft.description || "").trim();
-  if (!name || name.length > 80) throw Error("Enter a project name of 1–80 characters.");
+  if (!name || name.length > 80) throw Error("Enter a project name of 1 to 80 characters.");
   if (description.length > 240) throw Error("Keep the description within 240 characters.");
   const available = new Set(projectTeammates(state));
   const selected = [...new Set(draft.members || [])];

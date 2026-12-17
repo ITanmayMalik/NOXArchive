@@ -150,7 +150,7 @@ export const cancelInvite = (projectId, inviteId) => run((draft) => { const p = 
 
 export const saveProjectDetails = (projectId, fields) => run((draft) => {
   const p = project(draft, projectId), name = String(fields.name || "").trim();
-  if (!name || name.length > 80) throw Error("Enter a project name of 1–80 characters.");
+  if (!name || name.length > 80) throw Error("Enter a project name of 1 to 80 characters.");
   Object.assign(p, { name, description: String(fields.description || "").trim().slice(0, 2000), icon: fields.icon, color: fields.color });
 });
 export const deleteProject = (projectId) => run((draft) => {

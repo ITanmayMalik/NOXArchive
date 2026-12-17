@@ -61,7 +61,7 @@ export default function PlanReviewDialog({ plan, annual, onClose }) {
               <div className="business-seat-picker">
                 <div>
                   <label htmlFor="business-seat-count">Team size</label>
-                  <p>Including you · 2–99 people</p>
+                  <p>Including you · 2 to 99 people</p>
                 </div>
                 <div className="business-seat-stepper" role="group" aria-label="Business seat quantity">
                   <button type="button" className="icon-button" aria-label="Remove one seat" disabled={valid && seats === MIN} onClick={() => step(-1)}>−</button>
@@ -109,7 +109,7 @@ export default function PlanReviewDialog({ plan, annual, onClose }) {
           <div className="payment-review-total">
             <div>
               <span>{paid ? (annual ? "Annual total" : "Monthly total") : "Account cost"}</span>
-              <strong>{quote ? price(quote.total) : "—"}</strong>
+              <strong>{quote ? price(quote.total) : "-"}</strong>
             </div>
             <p>
               {!quote

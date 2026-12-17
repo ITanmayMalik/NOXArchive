@@ -30,7 +30,7 @@ export default function SprintBurndown({ sprint, model, tableNumber }) {
       <header>
         <div>
           <h3>{sprint.title}</h3>
-          <p>{sprint.start} – {sprint.end}</p>
+          <p>{sprint.start} to {sprint.end}</p>
         </div>
         <span className="pill">{sprint.status || "planned"}</span>
       </header>

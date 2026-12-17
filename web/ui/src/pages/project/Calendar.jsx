@@ -43,7 +43,7 @@ export default function Calendar() {
           <p className="calendar-legend"><span>Number: work items due</span><span>Dot: sprint scheduled</span></p></div>
         <aside className="calendar-agenda" aria-label="Selected day agenda"><header><span className="calendar-eyebrow">YOUR DAY</span><h3>{new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</h3><button className="button secondary" onClick={() => openTask(null, { due: day })}><Icon name="plus" /> Add work item</button></header>
           {agenda.tasks.map((t) => <button key={t.id} className="calendar-agenda-task" onClick={() => openTask(t)}><strong>{t.title}</strong><span>{t.key || ""} · {t.status} · {t.assignee || "Unassigned"}</span></button>)}
-          {agenda.sprints.map((s) => <article key={s.id} className="calendar-sprint"><strong>{s.title}</strong><span>{s.start} – {s.end}</span><span>{s.status || "planned"}</span><Link to={`${base}/sprint`} onClick={() => setSprintId(s.id)}>Open sprint</Link></article>)}
+          {agenda.sprints.map((s) => <article key={s.id} className="calendar-sprint"><strong>{s.title}</strong><span>{s.start} to {s.end}</span><span>{s.status || "planned"}</span><Link to={`${base}/sprint`} onClick={() => setSprintId(s.id)}>Open sprint</Link></article>)}
           {!agenda.tasks.length && !agenda.sprints.length ? <p className="calendar-empty">Nothing scheduled for this day.</p> : null}
           <p className="calendar-undated">{undated} {undated === 1 ? "task has" : "tasks have"} no due date. Open a work item to schedule it.</p></aside>
       </div>

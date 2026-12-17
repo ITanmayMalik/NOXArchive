@@ -83,7 +83,7 @@ export function bindProjectSettings({ getState, openDialog, save, onChange, onNo
     form.addEventListener("submit", e => {
       e.preventDefault(); e.stopPropagation();
       const name = form.elements.name.value.trim(), description = form.elements.description.value.trim(), error = form.querySelector("#project-settings-error");
-      if (!name || name.length > 80) { error.textContent = "Enter a project name of 1–80 characters."; return; }
+      if (!name || name.length > 80) { error.textContent = "Enter a project name of 1 to 80 characters."; return; }
       const before = { name: project.name, description: project.description, icon: project.icon, color: project.color };
       Object.assign(project, { name, description, icon: draft.icon, color: draft.color });
       let ok = false; try { ok = save() !== false; } catch { ok = false; }

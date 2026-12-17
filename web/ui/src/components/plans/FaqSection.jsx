@@ -40,7 +40,7 @@ export default function FaqSection() {
         <header>
           <p className="pricing-eyebrow">A few things you might be wondering</p>
           <h2 id="plan-faq-title">Questions? We’ve got you.</h2>
-          <p>Plans, people and payments—without the fine-print hunt.</p>
+          <p>Plans, people and payments, without the fine-print hunt.</p>
         </header>
         <label className="faq-search">
           <span className="sr-only">Search FAQs</span>
