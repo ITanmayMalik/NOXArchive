@@ -1,21 +1,22 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { colName, cellName, displayText, isError, MAX_ROWS, MAX_TEXT } from "../../pages/sheets/formula.js";
-import { setCells, clearRange, setFormat, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH } from "../../pages/sheets/model.js";
+import { setCells, clearRange, setFormat, fillRange, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH } from "../../pages/sheets/model.js";
+import FormulaInput from "./FormulaInput.jsx";
 
 export const ROW_H = 24, HEAD_H = 26, GUTTER = 52, OVER_R = 8, OVER_C = 2;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
 /** One painted cell. Primitive props only, so React.memo skips every cell whose text and style did not change. */
-const Cell = memo(function Cell({ top, left, width, text, a, b, i, num, err }) {
-  return <div className={`sx-cell${num ? " is-num" : ""}${err ? " is-err" : ""}${b ? " is-b" : ""}${i ? " is-i" : ""}`} data-a={a} style={{ top, left, width }} title={text.length > 14 ? text : undefined}>{text}</div>;
+const Cell = memo(function Cell({ top, left, width, text, a, cls }) {
+  return <div className={cls} data-a={a} style={{ top, left, width }} title={text.length > 14 ? text : undefined}>{text}</div>;
 });
+const cellClass = (f, v) => `sx-cell${typeof v === "number" ? " is-num" : ""}${isError(v) ? " is-err" : ""}${f?.b ? " is-b" : ""}${f?.i ? " is-i" : ""}${f?.u ? " is-u" : ""}${f?.s ? " is-s" : ""}${f?.bd ? " is-bd" : ""}${f?.fg ? ` fg-${f.fg}` : ""}${f?.bg ? ` bg-${f.bg}` : ""}`;
 
-/** Cell editor: uncontrolled, so typing never re-renders the grid. */
-function Editor({ edit, left, top, width, onDone }) {
+/** Cell editor. */
+function Editor({ edit, left, top, width, onDone, pointRef, onText }) {
   const el = useRef(null), done = useRef(false);
-  useLayoutEffect(() => { const input = el.current; input.value = edit.initial; input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, [edit]);
   const finish = (move) => { if (done.current) return; done.current = true; onDone(el.current.value, move); };
-  return <input ref={el} className="sx-editor" aria-label={`Edit ${cellName(edit.r, edit.c)}`} maxLength={MAX_TEXT} spellCheck={false} autoComplete="off" style={{ left, top, minWidth: width, height: ROW_H }}
+  return <FormulaInput inputRef={el} initial={edit.initial} pointRef={pointRef} onText={onText} className="sx-editor" aria-label={`Edit ${cellName(edit.r, edit.c)}`} maxLength={MAX_TEXT} style={{ left, top, minWidth: width, height: ROW_H }}
     onKeyDown={(e) => {
       e.stopPropagation();
       if (e.key === "Enter") { e.preventDefault(); finish({ dr: e.shiftKey ? -1 : 1, dc: 0 }); }
@@ -26,7 +27,8 @@ function Editor({ edit, left, top, width, onDone }) {
 }
 
 /** Virtualised, keyboard-driven grid. Only visible, non-empty cells exist in the DOM. */
-export default function SheetGrid({ store, sel, setSel, apiRef }) {
+export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, onDraft, onFind, children }) {
+  const [fillTo, setFillTo] = useState(null);
   const data = useSyncExternalStore(store.subscribe, store.get);
   const ev = store.evaluator();
   const { nRows, nCols, frozen, fmt } = data, base = frozen ? 1 : 0;
@@ -43,7 +45,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
     const st = el.scrollTop, sl = el.scrollLeft, h = el.clientHeight || 600, w = el.clientWidth || 1000;
     const next = { r0: Math.max(base, base + Math.floor(st / ROW_H) - OVER_R), r1: Math.min(nRows - 1, base + Math.ceil((st + h) / ROW_H) + OVER_R), c0: Math.max(0, findCol(sl) - OVER_C), c1: Math.min(nCols - 1, findCol(sl + w) + OVER_C) };
     setView((v) => (v.r0 === next.r0 && v.r1 === next.r1 && v.c0 === next.c0 && v.c1 === next.c1 ? v : next));
-    if (next.r1 >= nRows - 3 && nRows < MAX_ROWS) store.quiet({ ...store.get(), nRows: Math.min(MAX_ROWS, nRows + GROW_STEP) });
+    if (st > 0 && next.r1 >= nRows - 3 && nRows < MAX_ROWS) store.quiet({ ...store.get(), nRows: Math.min(MAX_ROWS, nRows + GROW_STEP) });
   }
   const onScroll = () => {
     const el = scroller.current;
@@ -63,10 +65,11 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
   }, []);
   const select = useCallback((s) => { setSel(s); ensureVisible(s.fr, s.fc); }, [setSel, ensureVisible]);
   const startEdit = useCallback((r, c, initial) => { setEdit({ r, c, initial: initial ?? rawAt(latest.current.data, r, c) }); ensureVisible(r, c); }, [ensureVisible]);
-  useImperativeHandle(apiRef, () => ({ focus: () => root.current?.focus(), startEdit: () => startEdit(latest.current.sel.ar, latest.current.sel.ac), ensureVisible }), [startEdit, ensureVisible]);
+  useImperativeHandle(apiRef, () => ({ focus: () => root.current?.focus(), startEdit: () => startEdit(latest.current.sel.ar, latest.current.sel.ac), ensureVisible,
+    viewport: () => { const el = scroller.current; return { left: el.scrollLeft, top: el.scrollTop, width: el.clientWidth, height: el.clientHeight, colX: latest.current.colX, rowTop: (r) => (r - latest.current.base) * ROW_H }; } }), [startEdit, ensureVisible]);
 
   const commitEdit = (value, move) => {
-    const { r, c } = edit; setEdit(null);
+    const { r, c } = edit; setEdit(null); onDraft?.(null);
     if (value !== null) store.set(setCells(store.get(), [{ r, c, v: value }]));
     if (!move.keepSel) { const nr = clamp(r + move.dr, 0, latest.current.nRows - 1), nc = clamp(c + move.dc, 0, latest.current.nCols - 1); select({ ar: nr, ac: nc, fr: nr, fc: nc }); root.current?.focus(); }
   };
@@ -95,6 +98,34 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
       e.preventDefault(); const c = Number(resize.dataset.resize), before = store.get(), startX = e.clientX, startW = colWidth(before, c);
       const move = (ev2) => store.quiet({ ...before, widths: { ...before.widths, [c]: clamp(Math.round(startW + ev2.clientX - startX), MIN_COL_WIDTH, MAX_COL_WIDTH) } });
       const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); store.checkpoint(before); };
+      window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); return;
+    }
+    // While a formula is waiting for an address, clicking or dragging cells writes it instead of moving the selection.
+    const target = pointRef?.current, pointing = e.target.closest(".sx-scroller, .sx-frozen");
+    if (pointing && target?.canPoint()) {
+      e.preventDefault();
+      const rect = pointing.getBoundingClientRect(), frozenRow = pointing.classList.contains("sx-frozen");
+      const start = frozenRow ? { r: 0, c: findCol(clamp(e.clientX - rect.left + scroller.current.scrollLeft, 0, cx[cx.length - 1] - 1)) } : cellAt(e);
+      let shown = cellName(start.r, start.c);
+      target.point(shown);
+      dragSelect(0, (ev2) => {
+        const to = cellAt(ev2), a = cellName(Math.min(start.r, to.r), Math.min(start.c, to.c)), b = cellName(Math.max(start.r, to.r), Math.max(start.c, to.c)), next = a === b ? a : `${a}:${b}`;
+        if (next !== shown) { shown = next; target.point(next, true); }
+      });
+      return;
+    }
+    if (e.target.closest(".sx-fill")) {
+      e.preventDefault();
+      const from = rangeOf(s); let goal = null;
+      const move = (ev2) => {
+        const to = cellAt(ev2), down = to.r - from.r2, right = to.c - from.c2;
+        goal = down <= 0 && right <= 0 ? null : down >= right ? { ...from, r2: to.r } : { ...from, c2: to.c };
+        setFillTo(goal);
+      };
+      const up = () => {
+        window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); setFillTo(null);
+        if (goal) { store.set(fillRange(store.get(), from, goal)); setSel({ ar: goal.r1, ac: goal.c1, fr: goal.r2, fc: goal.c2 }); }
+      };
       window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); return;
     }
     const colHead = e.target.closest("[data-col]"), rowHead = e.target.closest("[data-row]");
@@ -133,6 +164,13 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
       if (key === "y") { e.preventDefault(); store.redo(); return; }
       if (key === "b") { e.preventDefault(); store.set(setFormat(d, rangeOf(s), { b: true })); return; }
       if (key === "i") { e.preventDefault(); store.set(setFormat(d, rangeOf(s), { i: true })); return; }
+      if (key === "u") { e.preventDefault(); store.set(setFormat(d, rangeOf(s), { u: true })); return; }
+      if (key === "f") { e.preventDefault(); onFind?.(); return; }
+      if (key === "d" || key === "r") { // fill down or right from the first row or column of the selection
+        e.preventDefault(); const g = rangeOf(s), down = key === "d";
+        if (down ? g.r2 > g.r1 : g.c2 > g.c1) store.set(fillRange(d, down ? { ...g, r2: g.r1 } : { ...g, c2: g.c1 }, g));
+        return;
+      }
       if (key === "a") { e.preventDefault(); const { rMax, cMax } = usedBounds(d); select({ ar: 0, ac: 0, fr: Math.max(rMax, 0), fc: Math.max(cMax, 0) }); return; }
       if (e.key === "Home") { e.preventDefault(); select({ ar: 0, ac: 0, fr: 0, fc: 0 }); return; }
       if (e.key === "End") { e.preventDefault(); const { rMax, cMax } = usedBounds(d); select({ ar: Math.max(rMax, 0), ac: Math.max(cMax, 0), fr: Math.max(rMax, 0), fc: Math.max(cMax, 0) }); return; }
@@ -180,7 +218,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
       const raw = row?.[c], fm = f(c);
       if (!raw && !fm) continue;
       const v = raw ? ev.value(r, c) : null;
-      out.push(<Cell key={c} top={top} left={colX[c]} width={colX[c + 1] - colX[c]} text={displayText(v, fm?.n)} a={fm?.a} b={fm?.b} i={fm?.i} num={typeof v === "number"} err={isError(v)} />);
+      out.push(<Cell key={c} top={top} left={colX[c]} width={colX[c + 1] - colX[c]} text={displayText(v, fm?.n)} a={fm?.a} cls={cellClass(fm, v)} />);
     }
   };
   // Row elements are keyed by row so React reuses DOM while scrolling; cells inside are memoised.
@@ -201,7 +239,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
   const bodyRange = range.r2 >= base ? { ...range, r1: Math.max(range.r1, base) } : null;
   const active = { r: sel.ar, c: sel.ac }, activeFrozen = frozen && active.r === 0;
   const editorBox = edit && { left: colX[edit.c], top: (edit.r - base) * ROW_H, width: colX[edit.c + 1] - colX[edit.c] };
-  const editorEl = edit && <Editor key={`${edit.r},${edit.c}`} edit={edit} left={editorBox.left} top={frozen && edit.r === 0 ? 0 : editorBox.top} width={editorBox.width} onDone={commitEdit} />;
+  const editorEl = edit && <Editor key={`${edit.r},${edit.c}`} edit={edit} pointRef={pointRef} onText={onDraft} left={editorBox.left} top={frozen && edit.r === 0 ? 0 : editorBox.top} width={editorBox.width} onDone={commitEdit} />;
   const gridStyle = { gridTemplateColumns: `${GUTTER}px minmax(0,1fr)`, gridTemplateRows: frozen ? `${HEAD_H}px ${ROW_H}px minmax(0,1fr)` : `${HEAD_H}px minmax(0,1fr)` };
 
   return (
@@ -222,7 +260,10 @@ export default function SheetGrid({ store, sel, setSel, apiRef }) {
           {vlines}{rowEls}
           {bodyRange && (range.r1 !== range.r2 || range.c1 !== range.c2) && <div className="sx-range" style={box(bodyRange.r1, bodyRange.r2, bodyRange.c1, bodyRange.c2)} />}
           {active.r >= base && <div className="sx-active" style={box(active.r, active.r, active.c, active.c)} />}
+          {fillTo && <div className="sx-fill-preview" style={box(Math.max(fillTo.r1, base), fillTo.r2, fillTo.c1, fillTo.c2)} />}
+          {!edit && range.r2 >= base && <div className="sx-fill" title="Drag to fill" style={{ left: colX[range.c2 + 1] - 5, top: (range.r2 - base + 1) * ROW_H - 5 }} />}
           {edit && !(frozen && edit.r === 0) && editorEl}
+          {children}
         </div>
       </div>
       <div className="sr-only" role="status" aria-live="polite">{cellName(sel.fr, sel.fc)} {displayText(ev.value(sel.fr, sel.fc))}</div>
