@@ -28,3 +28,5 @@
 body[data-view="project"] .jira-table-wrap .jira-issue-table th:nth-last-child(2) { width: 72px; }
 /* Room for a field's focus ring, which the scrolling area would otherwise cut off. */
 #modal.project-fixed-dialog .project-settings-scroll { padding: 4px 8px 6px 6px; margin-inline: -6px -8px; }
+/* Icon choices are square, so no glyph is squeezed. */
+#modal .project-icon-grid button, .project-icon-options .project-icon-grid button { width: 44px; height: 44px; min-height: 44px; padding: 0; }
