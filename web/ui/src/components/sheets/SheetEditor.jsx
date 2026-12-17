@@ -217,6 +217,7 @@ export default function SheetEditor({ note, onBack }) {
     const d = store.get();
     if (d.filter) { store.set({ ...d, filter: null }); api.current?.focus(); return; }
     const { rMax, cMax } = usedBounds(d), picked = rangeOf(sel);
+    if (rMax < 0) { api.current?.focus(); return; } // nothing to filter yet, so no buttons on empty columns
     const from = picked.r1 !== picked.r2 || picked.c1 !== picked.c2 ? picked : { r1: 0, c1: 0, r2: Math.max(rMax, 0), c2: Math.max(cMax, 0) };
     const r2 = Math.min(from.r2, Math.max(rMax, from.r1));
     store.set({ ...d, filter: { r1: from.r1, c1: from.c1, r2, c2: Math.min(from.c2, Math.max(cMax, from.c1)), hide: {} } });

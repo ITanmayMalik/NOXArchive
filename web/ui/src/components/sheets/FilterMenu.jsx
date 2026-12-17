@@ -27,6 +27,7 @@ export default function FilterMenu({ store, col, box, onClose }) {
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); if (e.key === "Enter" && e.target.type !== "button") apply(); e.stopPropagation(); }}>
       <button type="button" onClick={() => sort("asc")}>Sort A to Z</button>
       <button type="button" onClick={() => sort("desc")}>Sort Z to A</button>
+      <button type="button" onClick={() => { store.set({ ...store.get(), filter: null }); onClose(); }}>Remove filter</button>
       <input autoFocus aria-label="Search values" placeholder="Search values" value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="sx-filter-all"><button type="button" onClick={() => set(shown, true)}>Select all</button><button type="button" onClick={() => set(shown, false)}>Clear</button></div>
       <div className="sx-filter-values">
