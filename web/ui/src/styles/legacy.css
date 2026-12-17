@@ -39,6 +39,7 @@
 @import "../../../dist/settings-layout.css";
 @import "../../../dist/features/social/social.css";
 @import "../../../dist/material-surfaces.css";
+@import "../../../dist/popups.css";
 @import "../../../dist/features/notes/note-management.css";
 @import "../../../dist/nox-identity.css";
 @import "../../../dist/pricing-refresh.css";

@@ -1,6 +1,7 @@
 import {esc} from "../../store.js";
 import {workspaceStorageKey} from "../cloud/account-session.js";
 import {createVaultSession} from "./vault-session.js";
+import {lockoutLeft,recordWrongPassword,clearWrongPasswords,clock} from "./vault-lockout.js";
 import {parseDotEnv,formatDotEnv} from "./vault-dotenv.js";
 import {savedVaultEnvelope} from "./vault-storage.js";
 import {publishVaultState} from "./vault-state.js";
@@ -9,7 +10,7 @@ import {addKeyForm,vaultActionForm,editKeyForm,secretInput} from "./vault-view.j
 
 /** Binds encrypted vault operations separately from rendering and workspace business logic. @param {object} options State, encrypted persistence, dialog, rendering and notices. @returns {object} Route, lock and dialog lifecycle hooks. */
 export function createWebVault({getState,save,onChange,openDialog,onNotice}){
-  const controller=new AbortController(),{signal}=controller,urls=new Set();let active="",environment="Development",query="",owner="",revealed=new Set(),holding=null,holdTimer=0,picker=false,ownDialog=false,pendingDrafts=[],pendingTransfer="",working=false,operationId=0;
+  const controller=new AbortController(),{signal}=controller,urls=new Set();let active="",environment="Development",query="",owner="",revealed=new Set(),holding=null,holdTimer=0,waitTimer=0,picker=false,ownDialog=false,pendingDrafts=[],pendingTransfer="",working=false,operationId=0;
   /** Reads only a project's encrypted envelope. @param {string} id Project identity. @returns {string} Ciphertext. */
   function envelope(id){const project=getState().projects.find(project=>project.id===id);if(!project)return "";const saved=savedVaultEnvelope(id);if((project.vault||"")!==saved)project.vault=saved;return saved;}
   /** Saves ciphertext once and restores the original revision on failure. @param {string} id Project identity. @param {string} expected Existing revision. @param {string} encrypted New envelope. @returns {boolean} Successful write. */
@@ -17,12 +18,14 @@ export function createWebVault({getState,save,onChange,openDialog,onNotice}){
   const session=createVaultSession({getEnvelope:envelope,commit});
   /** The open vault stays usable; opening one still needs a recent two-factor code. */
   function permitted(){return vaultPermitted(webVaultAccess(),session.snapshot().unlocked,owner);}
+  /** While wrong passwords have closed the door, count the wait down and keep the button off. */
+  function showLockout(){clearTimeout(waitTimer);const form=document.querySelector('#vault-unlock-form[data-mode="unlock"]');if(!form||!active)return;const left=lockoutLeft(active),button=form.querySelector('button[type="submit"]'),line=form.querySelector("#vault-error"),field=form.querySelector("#vault-password");if(left){form.dataset.locked="true";button.disabled=true;field.disabled=true;line.textContent="Too many wrong passwords. Try again in "+clock(left)+".";waitTimer=setTimeout(showLockout,500);}else if(form.dataset.locked){delete form.dataset.locked;button.disabled=false;field.disabled=false;line.textContent="";}}
   /** Publishes safe metadata before the host rerenders its project screen. */
   function refresh(){publishVaultState(session.snapshot());onChange();filter();}
   /** Removes vault form fields and short-lived reveal text from the modal. */
   function clearModal(){const modal=document.querySelector("#modal");if(!modal?.querySelector('[id^="vault-"]'))return;modal.querySelectorAll("input,textarea").forEach(field=>{field.value="";field.defaultValue="";if(field.tagName==="TEXTAREA")field.textContent="";});if(modal.open)modal.close();modal.replaceChildren();}
   /** Locks immediately without serializing a key, password or plaintext secret. @param {boolean} repaint Whether to rerender the active screen. */
-  function lock(repaint=true){operationId++;release();revealed.clear();owner="";document.querySelectorAll(".vault-value").forEach(node=>{node.textContent="••••••••";});session.lock();publishVaultState(session.snapshot());pendingDrafts.length=0;pendingTransfer="";picker=false;working=false;clearModal();for(const url of urls)URL.revokeObjectURL(url);urls.clear();if(repaint&&active)onChange();}
+  function lock(repaint=true){operationId++;release();clearTimeout(waitTimer);revealed.clear();owner="";document.querySelectorAll(".vault-value").forEach(node=>{node.textContent="••••••••";});session.lock();publishVaultState(session.snapshot());pendingDrafts.length=0;pendingTransfer="";picker=false;working=false;clearModal();for(const url of urls)URL.revokeObjectURL(url);urls.clear();if(repaint&&active)onChange();}
   /** Restricts every action to the visible, permitted project vault. */
   function allowed(){if(!active||!permitted()||document.hidden)throw Error("Open an authorized project vault first.");}
   /** Guards asynchronous results after route changes or background locking. @param {string} id Original active project. */
@@ -32,11 +35,11 @@ export function createWebVault({getState,save,onChange,openDialog,onNotice}){
   /** Shows a form-associated error without exposing secret values in notifications. @param {Element|null} form Submitted form. @param {Error} error Failure. */
   function report(form,error){const target=form?.isConnected?form.querySelector('.vault-dialog-error,#vault-error'):document.querySelector('#vault-error,#vault-status');if(target)target.textContent=error.message;const password=form?.querySelector('input[data-vault-sensitive]');if(password?.isConnected){password.focus();document.dispatchEvent(new CustomEvent("bulletin:invalid-action",{detail:{element:password}}));}}
   /** Runs one UI operation, clears sensitive fields and restores controls on failure. @param {HTMLFormElement} form Source form. @param {Function} operation Async vault operation. @returns {Promise<void>} Settled UI operation. */
-  async function perform(form,operation){if(working)return;const original=active,token=++operationId;working=true;form.setAttribute("aria-busy","true");form.querySelectorAll('button[type="submit"]').forEach(button=>button.disabled=true);try{allowed();await operation(original);}catch(error){if(active===original&&token===operationId){if(!session.snapshot().unlocked&&form.id!=="vault-unlock-form"){clearModal();refresh();onNotice(error.message);}else report(form,error);}}finally{if(token===operationId)working=false;if(form.isConnected){form.removeAttribute("aria-busy");form.querySelectorAll('button[type="submit"]').forEach(button=>button.disabled=false);}form.querySelectorAll('input[data-vault-sensitive]').forEach(field=>field.value="");}}
+  async function perform(form,operation){if(working)return;const original=active,token=++operationId;working=true;form.setAttribute("aria-busy","true");form.querySelectorAll('button[type="submit"]').forEach(button=>button.disabled=true);try{allowed();await operation(original);}catch(error){if(active===original&&token===operationId){if(!session.snapshot().unlocked&&form.id!=="vault-unlock-form"){clearModal();refresh();onNotice(error.message);}else report(form,error);}}finally{if(token===operationId)working=false;if(form.isConnected){form.removeAttribute("aria-busy");form.querySelectorAll('button[type="submit"]').forEach(button=>button.disabled=false);showLockout();}form.querySelectorAll('input[data-vault-sensitive]').forEach(field=>field.value="");}}
   /** Downloads a user-requested encrypted transfer without navigating away from the vault. @param {string} text Ciphertext. */
   function download(text,name="NOX Archive-encrypted-secret.txt"){const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));urls.add(url);const link=document.createElement("a");link.href=url;link.download=name;link.click();setTimeout(()=>{URL.revokeObjectURL(url);urls.delete(url);},1000);}
   /** Filters redacted labels without replacing the focused search field. */
-  function filter(){const search=document.querySelector("#vault-search");if(search&&search.value!==query)search.value=query;let shown=0;document.querySelectorAll('[data-vault-entry]').forEach(row=>{const match=row.dataset.environment===environment&&row.querySelector("h3").textContent.toLocaleLowerCase().includes(query.toLocaleLowerCase());row.hidden=!match;if(match)shown++;});document.querySelectorAll('[data-vault-environment]').forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.vaultEnvironment===environment)));
+  function filter(){showLockout();const search=document.querySelector("#vault-search");if(search&&search.value!==query)search.value=query;let shown=0;document.querySelectorAll('[data-vault-entry]').forEach(row=>{const match=row.dataset.environment===environment&&row.querySelector("h3").textContent.toLocaleLowerCase().includes(query.toLocaleLowerCase());row.hidden=!match;if(match)shown++;});document.querySelectorAll('[data-vault-environment]').forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.vaultEnvironment===environment)));
     document.querySelectorAll('[data-vault-entry]').forEach(row=>{const id=row.dataset.vaultEntry,shown=revealed.has(id)&&session.snapshot().unlocked,node=row.querySelector(".vault-value"),button=row.querySelector('[data-vault-action="reveal"]');if(!node||!button)return;let value="••••••••";if(shown){try{value=session.reveal(id);}catch{revealed.delete(id);}}if(node.textContent!==value)node.textContent=value;node.classList.toggle("shown",shown);button.setAttribute("aria-pressed",String(shown));button.title=shown?"Hide":"Reveal";});
     const none=document.querySelector("#vault-no-matches");if(none)none.hidden=shown>0||!session.snapshot().entries.length;}
   /** Says something on the vault page itself, without a popup. @param {string} message Text. */
@@ -76,7 +79,14 @@ export function createWebVault({getState,save,onChange,openDialog,onNotice}){
     const data=new FormData(form);form.querySelectorAll('input[data-vault-sensitive]').forEach(field=>field.value="");
     perform(form,async original=>{
       if(form.id==="vault-unlock-form"){
-        const password=String(data.get("password"));if(form.dataset.mode==="create"){if(password!==data.get("confirmation"))throw Error("The passwords do not match.");await session.create(original,password);}else await session.unlock(original,password);
+        const password=String(data.get("password"));if(form.dataset.mode==="create"){if(password!==data.get("confirmation"))throw Error("The passwords do not match.");await session.create(original,password);}else{
+          if(lockoutLeft(original))throw Error("Too many wrong passwords.");
+          try{await session.unlock(original,password);clearWrongPasswords(original);}catch(error){
+            if(!/password is incorrect/.test(error.message))throw error;
+            const {wait,left}=recordWrongPassword(original);if(wait){showLockout();throw Error("Too many wrong passwords. Try again in "+clock(wait)+".");}
+            throw Error(`Wrong password. ${left} ${left===1?"try":"tries"} left before a wait.`);
+          }
+        }
         owner=webVaultAccess().uid;stillActive(original);refresh();return;
       }
       if(form.id==="vault-add-form"){await session.add([{name:data.get("name"),value:data.get("value"),environment:data.get("environment")}]);stillActive(original);document.querySelector("#modal").close();refresh();onNotice("Encrypted key saved.");return;}
@@ -102,7 +112,7 @@ export function createWebVault({getState,save,onChange,openDialog,onNotice}){
   /** Closes key menus when clicking elsewhere. @param {PointerEvent} event Pointer activation. */
   function outside(event){document.querySelectorAll('.vault-row-menu[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});}
   /** Locks on a different project or screen before it is rendered. @param {string} page Route kind. @param {string} id Project ID. @param {string} view Project section. */
-  function prepareRoute(page,id,view){const next=page==="project"&&view==="vault"&&(webVaultAccess().allowed||id===active&&permitted())?id:"";if(next!==active){lock(false);active=next;environment="Development";query="";}}
+  function prepareRoute(page,id,view){const next=page==="project"&&view==="vault"&&(webVaultAccess().allowed||id===active&&permitted())?id:"";if(next!==active){lock(false);active=next;environment="Development";query="";}showLockout();}
   /** Drops the session when another feature opens a modal over the vault. */
   function beforeDialog(){if(!ownDialog&&active&&(session.snapshot().unlocked||working))lock();}
   document.addEventListener("click",click,{signal});document.addEventListener("click",cancel,{capture:true,signal});document.addEventListener("submit",submit,{capture:true,signal});document.addEventListener("change",file,{signal});document.addEventListener("cancel",cancel,{capture:true,signal});document.addEventListener("beforetoggle",beforeToggle,{capture:true,signal});

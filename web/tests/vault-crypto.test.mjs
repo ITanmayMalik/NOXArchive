@@ -53,3 +53,12 @@ test("an open vault stays open past the two-factor window, for the same account 
  assert.equal(vaultPermitted(stale,true,"a"),true);assert.equal(vaultPermitted(stale,false,"a"),false);
  assert.equal(vaultPermitted({...stale,uid:"b"},true,"a"),false);assert.equal(vaultPermitted({...stale,entitled:false},true,"a"),false);
 });
+
+test("wrong vault passwords lock for 5, then 10, then 15 minutes, and a right one clears it",async()=>{
+ const {lockoutLeft,recordWrongPassword,clearWrongPasswords,clock}=await import("../dist/features/vault/vault-lockout.js");
+ const data=new Map(),store={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const waits=[];let now=1_000_000;
+ for(let i=1;i<=20;i++){const {wait}=recordWrongPassword("p",now,store);if(wait){waits.push(wait/60_000);assert.equal(lockoutLeft("p",now,store),wait);now+=wait;assert.equal(lockoutLeft("p",now,store),0);}}
+ assert.deepEqual(waits,[5,10,15,15]);assert.equal(recordWrongPassword("q",now,store).left,4);
+ clearWrongPasswords("p",store);assert.equal(recordWrongPassword("p",now,store).left,4);assert.equal(clock(299_000),"4:59");
+});
