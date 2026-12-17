@@ -7,6 +7,8 @@ import { CHART_TYPES, MAX_CHARTS } from "../../pages/sheets/charts.js";
 import SheetIcon from "./SheetIcon.jsx";
 import TabStrip from "./TabStrip.jsx";
 import { useLive, LiveMenu, Peers } from "./Live.jsx";
+import VersionsDialog, { historyPlan } from "../docs/VersionsDialog.jsx";
+import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
 import { applySteps } from "../../pages/sheets/collab/ops.js";
 import SheetDialog, { addCheckboxes } from "./SheetDialogs.jsx";
 import { printSheet } from "../../pages/sheets/print.js";
@@ -113,6 +115,28 @@ export default function SheetEditor({ note, onBack }) {
   };
   const titled = (next) => { if (next === (titleRef.current.trim() || "Untitled sheet")) return; setTitle(next); titleRef.current = next; schedule(); };
   const live = useLive({ note, book, apply: applyShared, saved: () => schedule(), titled });
+  // Version history: the sheet as it was before this burst of editing.
+  const [history, setHistory] = useState(false);
+  const keepVersion = (w, n) => addVersion(w.notes, n.id, { ...n }, { by: w.profile?.displayName || "You", planId: historyPlan() });
+  const keepCurrent = () => {
+    saveRef.current();
+    let kept = null;
+    update((w) => { const n = w.notes.find((x) => x.id === note.id); if (n) kept = keepVersion(w, n); });
+    return !!kept;
+  };
+  /** Puts an old version back. The sheet as it is now is kept first, and each tab can also be undone. */
+  const restoreVersion = (version) => {
+    keepCurrent();
+    const list = fromWorkbook(version).map((t) => {
+      const have = tabsRef.current.find((x) => x.id === t.id);
+      if (!have) { const s = createSheetStore(t.data); bind(s); return { id: t.id, name: t.name, store: s }; }
+      have.store.set(t.data);
+      return have.name === t.name ? have : { ...have, name: t.name };
+    });
+    if (version.title !== titleRef.current) { setTitle(version.title); titleRef.current = version.title; live.rename(version.title); }
+    changeTabs(list);
+    return "";
+  };
   const save = () => {
     clearTimeout(timer.current); if (!dirty.current) return;
     const payload = toWorkbook(tabsRef.current.map((t) => ({ id: t.id, name: t.name, data: t.store.get() }))), size = bytesOf(JSON.stringify(payload));
@@ -121,7 +145,7 @@ export default function SheetEditor({ note, onBack }) {
     const verdict = checkUpload(accountPlan(), usageBytes(getWorkspace()) - documentBytes(current), size);
     if (!verdict.ok) { setStatus({ kind: "error", text: `Not saved: ${verdict.reason}` }); return; }
     try {
-      update((w) => { const n = w.notes.find((x) => x.id === note.id); n.kind = "sheet"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = Date.now(); });
+      update((w) => { const n = w.notes.find((x) => x.id === note.id); if (isDue(n)) keepVersion(w, n); n.kind = "sheet"; n.title = titleRef.current.trim().slice(0, SHEET_TITLE_MAX); n.rows = payload.rows; n.sheet = payload.sheet; if (n.live) n.live = { ...n.live, mark: live.mark(payload, n.live.mark) }; n.body = ""; n.updatedAt = Date.now(); });
       dirty.current = false; setStatus({ kind: "saved", text: `Saved · ${formatBytes(size)}` });
     } catch (error) { setStatus({ kind: "error", text: `Not saved: ${error.message || "storage error"}` }); }
   };
@@ -302,6 +326,7 @@ export default function SheetEditor({ note, onBack }) {
             {cur.ck && <button type="button" onClick={run(() => act((d) => setFormat(d, range, { ck: true }, hidden)))}>Remove checkboxes</button>}
             <button type="button" onClick={run(() => setDialog("note"))}>{cur.note ? "Edit comment…" : "Add comment…"}</button>
             <button type="button" onClick={run(() => setDialog("names"))}>Named ranges…</button>
+            <button type="button" onClick={run(() => setHistory(true))}>Version history…</button>
             <button type="button" onClick={run(() => setDialog("pivot"))}>Pivot table…</button>
             <button type="button" onClick={run(dedupe)}>Remove duplicate rows</button>
             <button type="button" onClick={run(() => act((d) => splitColumn(d, range)))}>Split text into columns</button>
@@ -346,6 +371,7 @@ export default function SheetEditor({ note, onBack }) {
         {(data.charts ?? []).map((chart) => <ChartCard key={chart.id} chart={chart} store={store} onRemoved={() => api.current?.focus()} />)}
       </SheetGrid></div>
       <TabStrip tabs={tabs} active={tab.id} onSelect={pick} keepFocus={() => !!draft || !!pointRef.current?.canPoint()} onAdd={() => addTab()} onRename={rename} onDuplicate={duplicate} onDelete={removeTab} onMove={moveTab} deleted={deleted} onRestore={restore} />
+      {history && <VersionsDialog noteId={note.id} onRestore={restoreVersion} onKeep={keepCurrent} onClose={() => { setHistory(false); api.current?.focus(); }} />}
       {dialog && <SheetDialog kind={dialog} store={store} tab={tab} tabs={tabs} sel={sel} range={range} hidden={hidden} onPivot={pivot} onClose={() => { setDialog(null); api.current?.focus(); }} />}
       <footer className="sx-status">
         <span>{summary ? (summary.count ? `Sum ${num(summary.sum)} · Average ${num(summary.average)} · Count ${summary.count}` : `${rows} × ${cols} cells selected`) : "Type to edit, F2 or double-click for the cell editor"}</span>
