@@ -35,7 +35,11 @@ export function verifyView(email) {
 }
 /** Requests a permanent username for a verified identity that has none. @returns {string} Username form. */
 export function usernameView() {
-  return `<section class="cloud-auth"><h3>Choose your username</h3><p>This is unique across NOX Archive and cannot be changed later.</p><form id="cloud-username-form"><label>Username<input name="username" autocomplete="username" pattern="[a-z0-9][a-z0-9_]{2,23}" minlength="3" maxlength="24" required></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Save username</button></form><button class="button secondary" type="button" data-cloud-action="signout">Sign out</button></section>`;
+  return `<section class="cloud-auth cloud-username"><ol class="cloud-steps" aria-label="Account setup"><li class="done">Account</li><li class="done">Verified</li><li aria-current="step">Username</li></ol>
+    <h3>Pick your username</h3><p>It's how teammates find and invite you. You can't change it later.</p>
+    <form id="cloud-username-form" novalidate><label class="cloud-handle"><span class="sr-only">Username</span><span class="cloud-at" aria-hidden="true">@</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required autofocus placeholder="yourname" aria-describedby="cloud-username-state"></label>
+    <p id="cloud-username-state" class="cloud-username-state" aria-live="polite">3 to 24 letters, numbers or underscores</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Continue</button></form>
+    <button class="auth-link cloud-signout" type="button" data-cloud-action="signout">Sign out</button></section>`;
 }
 /** Renders actual identity and sync status for settings. @returns {string} Public account summary. */
 export function accountConnectionView() {

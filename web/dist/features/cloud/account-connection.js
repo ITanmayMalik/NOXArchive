@@ -16,6 +16,7 @@ import {
   syncLabel,
   guestImportView,
 } from "./auth-view.js";
+import { cleanUsername, usernameProblem } from "./username-rules.js";
 import { authError } from "./auth-errors.js";
 import "../auth/auth-enhance.js";
 import { authScreen as signInView } from "../auth/auth-markup.js";
@@ -169,7 +170,7 @@ export function createAccountConnection(host) {
           return changed(user);
         }
         disconnect();
-        host.openDialog("Choose username", usernameView());
+        host.openDialog("Welcome to NOX Archive", usernameView());
         return;
       }
       const account = {
@@ -379,6 +380,30 @@ export function createAccountConnection(host) {
       busy = false;
     }
   }
+  let availability = 0;
+  /** Keeps the username allowed as it is typed and says whether it is free. */
+  function typedUsername(event) {
+    const input = event.target;
+    if (input?.name !== "username" || !["cloud-username-form", "cloud-auth-form"].includes(input.form?.id)) return;
+    const name = cleanUsername(input.value);
+    if (input.value !== name) input.value = name;
+    const line = input.form.querySelector("#cloud-username-state");
+    if (!line) return;
+    clearTimeout(availability);
+    const say = (text, tone = "") => { line.textContent = text; line.dataset.tone = tone; };
+    const problem = usernameProblem(name);
+    if (problem) return say(problem);
+    say("Checking…");
+    availability = setTimeout(async () => {
+      try {
+        const { sdk, db } = client;
+        const taken = (await sdk.getDocFromServer(sdk.doc(db, "contextUsernames", name))).exists();
+        if (input.value === name) say(taken ? `@${name} is taken` : `@${name} is available`, taken ? "bad" : "good");
+      } catch {
+        if (input.value === name) say(`You'll be @${name}`);
+      }
+    }, 350);
+  }
   /** Submits credentials without saving passwords to application state or logs. @param {SubmitEvent} event Account form. @returns {Promise<void>} Completion. */
   async function submit(event) {
     const form = event.target;
@@ -463,6 +488,7 @@ export function createAccountConnection(host) {
   }
   document.addEventListener("click", (event) => void click(event));
   document.addEventListener("submit", (event) => void submit(event), true);
+  document.addEventListener("input", typedUsername, true);
   document.addEventListener(
     "beforetoggle",
     (event) => {
