@@ -32,7 +32,7 @@ export default function Vault() {
       <p>Encrypted keys, shared securely with your team.</p>
       <div className="vault-gate-requirements">{need.map(([done, label]) => <span key={label}><Icon name={done ? "check" : "lock"} /> {label}{done ? "" : " (needed)"}</span>)}</div>
       <div className="vault-gate-actions">
-        {!account ? <button type="button" className="button primary" data-cloud-action="login" disabled={rememberedSignIn()}>{rememberedSignIn() ? "Signing in..." : "Sign in"}</button>
+        {!account ? <button type="button" className="button primary" data-cloud-action="login">{rememberedSignIn() ? "Signing in..." : "Sign in"}</button>
           : !paid ? <button type="button" className="button primary" data-action="view-plans">View plans</button>
           : <button type="button" className="button primary" data-cloud-action="login">Verify with two-factor</button>}
       </div>
