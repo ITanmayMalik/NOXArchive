@@ -7,8 +7,8 @@ describe('selected subscription features', () => {
     for (const [feature,vendor] of [['Kanban board','slack'],['Custom fields','trello'],['Audit logs','jira'],['Automation rules','notion'],['Team or project chat','archive']]) expect(featureCell(feature,vendor,'free').status).toBe('n');
   });
   it('upgrades only Slack when the other subscriptions stay Free', () => {
-    const before = selectedFeatureGroups('free',free,true);
-    const after = selectedFeatureGroups('free',{...free,slack:'standard'},true);
+    const before = selectedFeatureGroups('free',free);
+    const after = selectedFeatureGroups('free',{...free,slack:'standard'});
     expect(lookup(before,'Kanban board').cells[1].status).toBe('n');
     expect(lookup(after,'Kanban board').cells[1].status).toBe('y');
     for (let i of [0,2,3,4]) expect(after.map(g => g.rows.map(r => r.cells[i]))).toEqual(before.map(g => g.rows.map(r => r.cells[i])));
@@ -36,10 +36,9 @@ describe('selected subscription features', () => {
     expect(featureCell('SAML single sign-on','jira','premium').status).toBe('a');
     expect(featureCell('Built-in AI features','notion','free').label).toBe('Trial only');
   });
-  it('defaults to available features and can show the full checklist', () => {
-    const shown = selectedFeatureGroups('free',free);
-    expect(shown.flatMap(g => g.rows).every(r => r.cells.some(c => ['y','l'].includes(c.status)))).toBe(true);
-    expect(selectedFeatureGroups('free',free,true).flatMap(g => g.rows).length).toBeGreaterThan(shown.flatMap(g => g.rows).length);
-    expect(lookup(shown,'Free plan')).toBeUndefined();
+  it('lists every feature except the plan row', () => {
+    const rows = selectedFeatureGroups('free',free).flatMap(g => g.rows);
+    expect(rows.some(r => r.cells.every(c => !['y','l'].includes(c.status)))).toBe(true);
+    expect(lookup(selectedFeatureGroups('free',free),'Free plan')).toBeUndefined();
   });
 });
