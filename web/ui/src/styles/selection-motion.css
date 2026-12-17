@@ -31,3 +31,6 @@
 :root body .nox-slider[data-selection-motion] .nox-slider-item::after { display: none !important; }
 :root body .nox-slider[data-selection-motion].nox-slider-instant::before { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root body .nox-slider[data-selection-motion]::before { transition: none !important; } }
+/* The highlight is the item's own box, so every tab needs room around its word. Gaps shrink to keep the row's length. */
+:root body .project-workspace .project-workspace-tabs, :root body .home-tabs { gap: 4px; }
+:root body .project-workspace .project-workspace-tabs a, :root body .home-tabs a { padding-inline: 14px; }

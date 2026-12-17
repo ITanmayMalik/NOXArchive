@@ -32,6 +32,9 @@ export function startSelectionMotion() {
     if (!item.width || !item.height) return;
     const box = { x: item.left - rect.left + group.scrollLeft - group.clientLeft, y: item.top - rect.top + group.scrollTop - group.clientTop, w: item.width, h: item.height };
     if (record.target !== target) {
+      // A scrolled tab row must not leave the chosen tab off screen.
+      if (group.scrollWidth > group.clientWidth + 1 && (item.left < rect.left || item.right > rect.right))
+        group.scrollTo({ left: box.x - (group.clientWidth - box.w) / 2, behavior: instant || reduced.matches ? "auto" : "smooth" });
       record.target?.classList.remove('nox-slider-target');
       record.target = target;
     }
