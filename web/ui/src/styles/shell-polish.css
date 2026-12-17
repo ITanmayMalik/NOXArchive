@@ -183,3 +183,9 @@ body[data-view="note"] .docs-app.sx-app .sx-status { padding-block: 2px; }
 .voice-bar button { border: 0; border-radius: 999px; padding: 6px 18px; background: #c53030; color: #fff; font-weight: 600; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .voice-bar-dot { animation: none; } }
 body[data-view="note"] .nox-upsell { display: none; }
+
+/* Light theme: round icon buttons are white on a near-white page, so they get an outline like the other quiet buttons. */
+:root:not([data-theme="dark"]) body :is(.icon-button, .thread-header .item-star, .voice-button):not(.business-seat-stepper .icon-button, [data-auth-screen] .icon-button) { border: 1px solid var(--border-strong); }
+:root body .thread-header .item-star { border-radius: 999px; }
+/* The three dots are drawn as dots of the line width, too faint at the normal weight. */
+:root body .thread-details > svg { stroke-width: 3 !important; color: var(--ink); }
