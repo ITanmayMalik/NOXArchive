@@ -187,7 +187,14 @@ body[data-view="note"] .nox-upsell { display: none; }
 /* Light theme: round icon buttons are white on a near-white page, so they get an outline like the other quiet buttons. */
 :root:not([data-theme="dark"]) body :is(.icon-button, .thread-header .item-star, .voice-button):not(.business-seat-stepper .icon-button, [data-auth-screen] .icon-button) { border: 1px solid var(--border-strong); }
 :root body .thread-header .item-star { border-radius: 999px; }
-.nox-file-icon { color: var(--accent); flex: none; }
+.nox-file-icon { flex: none; --file: #2f6db5; }
+.nox-file-icon.is-sheet { --file: #1f7a46; }
+:root[data-theme="dark"] .nox-file-icon { --file: #8ab8ee; }
+:root[data-theme="dark"] .nox-file-icon.is-sheet { --file: #86d3a4; }
+.nox-file-icon .page { fill: var(--file); }
+.nox-file-icon .fold { fill: #fff; fill-opacity: .42; }
+.nox-file-icon .mark { fill: var(--surface, #fff); }
 :root body .doc-file-mark .nox-file-icon { width: 24px; height: 28px; }
 .doc-empty-hint .nox-file-icon { width: 40px; height: 40px; }
-.button.primary .nox-file-icon { color: inherit; width: 18px; height: 18px; }
+.button.primary .nox-file-icon { width: 18px; height: 18px; --file: currentColor; }
+.button.primary .nox-file-icon .mark { fill: var(--accent); }
