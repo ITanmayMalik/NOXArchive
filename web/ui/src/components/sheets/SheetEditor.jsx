@@ -10,7 +10,7 @@ import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
-import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, sortByColumn, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, COLORS } from "../../pages/sheets/model.js";
+import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, COLORS } from "../../pages/sheets/model.js";
 import { cellName, displayText } from "../../pages/sheets/formula.js";
 import { getWorkspace, update } from "../../core/workspace.js";
 import { useEditorView, NavToggle } from "../docs/focus.jsx";
@@ -124,11 +124,13 @@ export default function SheetEditor({ note, onBack }) {
   const removeTab = (id) => { const at = tabs.findIndex((t) => t.id === id), next = tabs.filter((t) => t.id !== id); setDeleted({ tab: tabs[at], at }); changeTabs(next); open(next[Math.min(at, next.length - 1)].id); };
   const restore = () => { const next = tabs.slice(); next.splice(deleted.at, 0, { ...deleted.tab, name: uniqueName(tabs, deleted.tab.name) }); changeTabs(next); open(deleted.tab.id); setDeleted(null); };
   const keys = (e) => {
-    if (!(e.ctrlKey || e.metaKey) || (e.key !== "PageUp" && e.key !== "PageDown")) return;
-    e.preventDefault(); const at = tabs.findIndex((t) => t.id === tab.id); open(tabs[(at + (e.key === "PageDown" ? 1 : -1) + tabs.length) % tabs.length].id);
+    // Alt, not Ctrl: browsers keep Ctrl+PageUp and Ctrl+PageDown for their own tabs.
+    if (!e.altKey || (e.key !== "PageUp" && e.key !== "PageDown")) return;
+    e.preventDefault(); e.stopPropagation(); const at = tabs.findIndex((t) => t.id === tab.id); open(tabs[(at + (e.key === "PageDown" ? 1 : -1) + tabs.length) % tabs.length].id);
   };
 
   const hidden = useMemo(() => hiddenRows(data, store.evaluator()), [data.rows, data.filter, data.fmt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownRows = () => { const r = rangeOf(sel); return r.r2 - r.r1 + 1 - hidden.filter((h) => h >= r.r1 && h <= r.r2).length; };
   const toggleFilter = () => {
     const d = store.get();
     if (d.filter) { store.set({ ...d, filter: null }); api.current?.focus(); return; }
@@ -175,7 +177,7 @@ export default function SheetEditor({ note, onBack }) {
   const num = (n) => displayText(Number(n.toPrecision(10)));
 
   return (
-    <section ref={app} className="docs-app sx-app" data-note={note.id} onKeyDown={keys}>
+    <section ref={app} className="docs-app sx-app" data-note={note.id} onKeyDownCapture={keys}>
       <header className="doc-header">
         <NavToggle open={navOpen} onToggle={toggleNav} />
         <a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); saveRef.current(); onBack(); }}><SheetIcon /></a>
@@ -210,9 +212,9 @@ export default function SheetEditor({ note, onBack }) {
             <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "desc")))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} Z to A</button>
             <p>{data.frozen ? "Row 1 stays in place." : "Freeze row 1 to keep it out of the sort."}</p>
             <hr />
-            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r1, rows)); })}>Insert {rows} row{rows > 1 ? "s" : ""} above</button>
-            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r2 + 1, rows)); })}>Insert {rows} row{rows > 1 ? "s" : ""} below</button>
-            <button type="button" onClick={run(() => { act((d) => deleteRows(d, range.r1, rows)); moveSel(range.r1, sel.ac); })}>Delete {rows} row{rows > 1 ? "s" : ""}</button>
+            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r1, shownRows())); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} above</button>
+            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r2 + 1, shownRows())); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} below</button>
+            <button type="button" disabled={!shownRows()} onClick={run(() => { act((d) => deleteShownRows(d, range.r1, range.r2, hidden)); moveSel(range.r1, sel.ac); })}>Delete {shownRows()} row{shownRows() > 1 ? "s" : ""}</button>
             <hr />
             <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} left</button>
             <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c2 + 1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} right</button>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyData, setCells, insertRows, deleteRows, insertCols, deleteCols, clearRange, findCells, sortByColumn } from "./model.js";
+import { emptyData, setCells, insertRows, deleteRows, insertCols, deleteCols, clearRange, findCells, sortByColumn, deleteShownRows, pasteText } from "./model.js";
 import { fromWorkbook, toWorkbook, newTab, uniqueName } from "./workbook.js";
 import { hiddenRows, rowOrder, columnValues } from "./filter.js";
 import { createEvaluator } from "./formula.js";
@@ -52,6 +52,12 @@ describe("filters", () => {
     expect(clearRange(data, { r1: 1, c1: 1, r2: 4, c2: 1 }, [1, 3, 4]).rows.map((r) => r[1])).toEqual(["Sold", "3", "", "7", "1"]);
     expect(findCells(data, "apple", [1])).toEqual([{ r: 3, c: 0 }]);
     expect(sortByColumn(data, 1, "desc", { from: 1, to: 3 }).rows.map((r) => r[1])).toEqual(["Sold", "7", "5", "3", "1"]);
+  });
+  it("never deletes or pastes over a row it is hiding", () => {
+    expect(deleteShownRows(data, 1, 3, [1, 3, 4]).rows.map((r) => r[1])).toEqual(["Sold", "3", "7", "1"]);
+    const pasted = pasteText(data, 0, 1, "a\nb\nc", [1]);
+    expect(pasted.data.rows.map((r) => r[1])).toEqual(["a", "3", "b", "c", "1"]);
+    expect(pasted.range.r2).toBe(3);
   });
   it("moves with rows and columns, and goes when its header goes", () => {
     expect(insertRows(data, 0, 2).filter).toMatchObject({ r1: 2, r2: 6 });
