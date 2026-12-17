@@ -60,3 +60,8 @@
 /* Inside a project every file is that project's, so the label under it is left out. */
 .drive.in-project .drive-where { display: none; }
 .drive.in-project .page-heading { margin-top: 0; }
+
+/* A project's folder carries that project's own icon beside the folder. */
+:root body .drive .drive-folder .drive-folder-project { display: grid; place-items: center; flex: none; margin-left: -4px; font-style: normal; }
+:root body .drive .drive-folder .drive-folder-project > * { width: 26px; height: 26px; min-width: 26px; margin: 0; border-radius: 8px; display: grid; place-items: center; }
+:root body .drive .drive-folder .drive-folder-project svg { width: 16px; height: 16px; color: inherit; }

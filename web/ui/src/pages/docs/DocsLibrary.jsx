@@ -13,6 +13,7 @@ import ImportDialog from "../../components/sheets/SheetsImportDialog.jsx";
 import { SharedSheets } from "../../components/sheets/Live.jsx";
 import SheetIcon from "../../components/sheets/SheetIcon.jsx";
 import FileIcon from "../../components/docs/FileIcon.jsx";
+import ProjectMark from "../../components/home/ProjectMark.jsx";
 import { newSheetNote } from "../sheets/create.js";
 import { Breadcrumbs, NoteDialog } from "../../components/docs/NoteDialog.jsx";
 
@@ -115,7 +116,7 @@ export default function DocsLibrary({ open, project: only = null }) {
       {shown.length > 0 && <section aria-label="Folders"><h2 className="drive-heading">Folders</h2><div className="drive-folders">
         {shown.map((f) => <div key={f.key} className="drive-folder-card" onContextMenu={(e) => { e.preventDefault(); setFolderDialog({ type: "options", folder: f }); }}>
           <button type="button" className="drive-folder" onClick={() => goFolder(f.project, f.path)} onDragOver={(e) => { if (e.dataTransfer.types.includes("text/nox-doc")) e.preventDefault(); }} onDrop={(e) => dropOnFolder(e, f)}>
-            <Icon name="projects" /><span><strong>{f.name}</strong><small>{f.project ? `${projectName(f.project)} · ` : ""}{f.count} {f.count === 1 ? "file" : "files"}</small></span></button>
+            <Icon name="projects" />{f.project && !only ? <i className="drive-folder-project"><ProjectMark project={state.projects.find((p) => p.id === f.project)} /></i> : null}<span><strong>{f.name}</strong><small>{f.project ? `${projectName(f.project)} · ` : ""}{f.count} {f.count === 1 ? "file" : "files"}</small></span></button>
           <button type="button" className="icon-button drive-folder-more" aria-label={`Folder options for ${f.name}`} title="Folder options" onClick={() => setFolderDialog({ type: "options", folder: f })}><Icon name="more" /></button>
         </div>)}
       </div></section>}
