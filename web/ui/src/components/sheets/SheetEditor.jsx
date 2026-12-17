@@ -9,6 +9,7 @@ import TabStrip from "./TabStrip.jsx";
 import { useLive, LiveMenu, Peers } from "./Live.jsx";
 import ColorPicker from "./ColorPicker.jsx";
 import BordersMenu from "./BordersMenu.jsx";
+import CellMenu from "./CellMenu.jsx";
 import VersionsDialog, { historyPlan } from "../docs/VersionsDialog.jsx";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
 import { applySteps } from "../../pages/sheets/collab/ops.js";
@@ -18,7 +19,7 @@ import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
-import { rangeOf, rawAt, setFormat, setBorders, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
+import { clearRange, pasteText, rangeToTsv, rangeOf, rawAt, setFormat, setBorders, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
 import { cellName, colName, displayText, quoteSheet, NUMBER_FORMATS } from "../../pages/sheets/formula.js";
 import { overlaps, MAX_FROZEN_ROWS, MAX_FROZEN_COLS } from "../../pages/sheets/rules.js";
 import { getWorkspace, update } from "../../core/workspace.js";
@@ -213,6 +214,8 @@ export default function SheetEditor({ note, onBack }) {
   useEffect(() => { live.here(tab.id, sel.ar, sel.ac); }, [tab.id, sel.ar, sel.ac, live.state.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = useMemo(() => hiddenRows(data, store.evaluator()), [data.rows, data.filter, data.fmt, data.hidRows]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownRows = () => { const r = rangeOf(sel); return r.r2 - r.r1 + 1 - hidden.filter((h) => h >= r.r1 && h <= r.r2).length; };
+  const [context, setContext] = useState(null);
+  const closeContext = useCallback(() => { setContext(null); api.current?.focus(); }, []);
   const toggleFilter = () => {
     const d = store.get();
     if (d.filter) { store.set({ ...d, filter: null }); api.current?.focus(); return; }
@@ -225,6 +228,29 @@ export default function SheetEditor({ note, onBack }) {
   };
 
   const range = rangeOf(sel), rows = range.r2 - range.r1 + 1, cols = range.c2 - range.c1 + 1;
+  /** What a right click offers: clipboard first, then rows and columns. */
+  const contextItems = () => {
+    const shown = shownRows(), many = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+    const copy = () => navigator.clipboard?.writeText(rangeToTsv(store.get(), range, hidden)).catch(() => {});
+    const rowItems = [
+      [`Insert ${many(shown, "row")} above`, () => reshape((d) => insertRows(d, range.r1, shown), [["r", range.r1, shown]])],
+      [`Insert ${many(shown, "row")} below`, () => reshape((d) => insertRows(d, range.r2 + 1, shown), [["r", range.r2 + 1, shown]])],
+      [`Delete ${many(shown, "row")}`, () => { reshape((d) => deleteShownRows(d, range.r1, range.r2, hidden), Array.from({ length: rows }, (_, i) => range.r2 - i).filter((r) => !hidden.includes(r)).map((r) => ["r", r, -1])); moveSel(range.r1, sel.ac); }, !shown],
+    ];
+    const columnItems = [
+      [`Insert ${many(cols, "column")} left`, () => reshape((d) => insertCols(d, range.c1, cols), [["c", range.c1, cols]])],
+      [`Insert ${many(cols, "column")} right`, () => reshape((d) => insertCols(d, range.c2 + 1, cols), [["c", range.c2 + 1, cols]])],
+      [`Delete ${many(cols, "column")}`, () => { reshape((d) => deleteCols(d, range.c1, cols), [["c", range.c1, -cols]]); moveSel(sel.ar, range.c1); }],
+    ];
+    return [
+      ["Cut", () => { copy()?.then(() => act((d) => clearRange(d, range, hidden))); }],
+      ["Copy", () => { copy(); }],
+      ["Paste", () => { navigator.clipboard?.readText().then((text) => { const res = pasteText(store.get(), range.r1, range.c1, text, hidden); if (res) store.set(res.data); }).catch(() => {}); }],
+      ["Clear contents", () => act((d) => clearRange(d, range, hidden))],
+      ...(context.kind !== "column" ? [null, ...rowItems] : []),
+      ...(context.kind !== "row" ? [null, ...columnItems] : []),
+    ];
+  };
   const cur = data.fmt[keyOf(sel.ar, sel.ac)] || {};
   const act = (fn) => { store.set(fn(store.get())); api.current?.focus(); };
   const closeMenu = (e) => { const d = e.currentTarget.closest("details"); if (d) d.open = false; };
@@ -378,7 +404,8 @@ export default function SheetEditor({ note, onBack }) {
       </header>
       <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={draft ? "draft" : tab.id} inputRef={fx} pointRef={pointRef} store={home ? home.store : store} cell={draft ? { r: draft.r, c: draft.c } : { r: sel.ar, c: sel.ac }} raw={draft ? draft.text : raw} initial={draft?.text} onMove={draft ? endDraft : moveFrom} onDone={endDraft} /></div>
       {finding && <FindBar key={tab.id} store={store} sel={sel} onGo={(h) => { moveSel(h.r, h.c); api.current?.ensureVisible(h.r, h.c); }} onClose={() => { setFinding(false); api.current?.focus(); }} />}
-      <div className="sx-wrap">{live.state.kind === "connecting" && <div className="sx-connecting" role="status">Connecting to the shared sheet…</div>}<SheetGrid key={tab.id} pointPrefix={home && home !== tab ? `${quoteSheet(tab.name)}!` : ""} store={store} sel={sel} setSel={setSel} apiRef={api} pointRef={pointRef} onFind={() => setFinding(true)} onFilter={toggleFilter}
+      {context && <CellMenu at={context} items={contextItems()} onClose={closeContext} />}
+      <div className="sx-wrap">{live.state.kind === "connecting" && <div className="sx-connecting" role="status">Connecting to the shared sheet…</div>}<SheetGrid key={tab.id} pointPrefix={home && home !== tab ? `${quoteSheet(tab.name)}!` : ""} store={store} sel={sel} setSel={setSel} apiRef={api} pointRef={pointRef} onFind={() => setFinding(true)} onFilter={toggleFilter} onMenu={setContext}
         onDraft={(text) => { if (fx.current) fx.current.value = text ?? rawAt(store.get(), sel.ar, sel.ac); }}>
         <Peers people={live.people} tabId={tab.id} view={live.people.length ? api.current?.viewport() : null} />
         {(data.charts ?? []).map((chart) => <ChartCard key={chart.id} chart={chart} store={store} onRemoved={() => api.current?.focus()} />)}
