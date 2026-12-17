@@ -60,6 +60,6 @@ These are implementation gaps, not platform exemptions:
 - Web: 170 unit tests, plus eight import/calendar browser accessibility states across phone/desktop and light/dark. File upload, drop, destination selection, due-date creation, persistence and keyboard date navigation are exercised.
 - Android: Kotlin compilation, unit tests and Android lint are run for this change. No connected device is available, so physical-device, TalkBack and in-place APK upgrade behavior are not verified by this run.
 - Sync adapter tests verify due-date round trips and preservation of opaque native fields. These tests do not establish end-to-end parity of all UI flows.
-- Firestore policy changes are local source changes until explicitly deployed. No live Firebase deployment is included in this release.
+- Firestore policy changes are local source changes until explicitly deployed. The rules for editing sheets together were deployed to the live project on 2026-12-16.
 
 For every feature change, update both clients, add meaningful compatibility tests, and update this list. Do not present unimplemented parity as shipped.
