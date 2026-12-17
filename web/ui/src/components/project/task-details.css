@@ -27,9 +27,6 @@
 .td-priority[data-priority="High"] { font-weight: 700; }
 .td-priority[data-priority="Low"] { color: var(--muted); }
 .td-cover { display: block; width: 100%; height: 96px; margin-bottom: 8px; object-fit: cover; border-radius: 8px; }
-:root body .td-lane-limit { width: 58px; height: 26px; min-height: 0; margin: 0 0 0 auto; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; text-align: center; }
-:root body .td-lane-limit:is(:hover, :focus) { border-color: var(--border); background: var(--surface); }
-.jira-lane.over-limit { outline: 2px solid #c5352f; outline-offset: -2px; }
 .td-group { margin: 14px 0 6px; font-size: 14px; }
 .td-faces { display: inline-flex; }
 .td-faces > * + * { margin-left: -6px; }
