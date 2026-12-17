@@ -16,7 +16,7 @@ import Docs from "./project/Docs.jsx";
 import Vault from "./project/Vault.jsx";
 import Reports from "./project/Reports.jsx";
 import { Breadcrumbs, Icon, ProjectMark } from "../components/project/legacy.jsx";
-import { TaskDialog, SprintDialog, CompleteSprintDialog, LinkDialog, EpicDialog, TypesDialog, FieldsDialog, StatusesDialog } from "../components/project/dialogs.jsx";
+import { TaskDialog, SprintDialog, CompleteSprintDialog, LinkDialog, EpicDialog, TypesDialog, FieldsDialog, StatusesDialog, RulesDialog } from "../components/project/dialogs.jsx";
 import SettingsDialog from "../components/project/SettingsDialog.jsx";
 
 const Development = lazy(fresh(() => import("./project/Development.jsx")));
@@ -46,7 +46,7 @@ export default function Project() {
     openTask: (task, extra = {}) => open({ kind: "task", task, ...extra }),
     openSubtask: (story) => open({ kind: "task", task: null, parent: story, sprintId: story.sprintId || "" }),
     openCreateSprint: () => open({ kind: "sprint" }), openCompleteSprint: (sprint) => open({ kind: "complete", sprint }),
-    openLink: () => open({ kind: "link" }), openEpic: (epic) => open({ kind: "epic", epic }), openTypes: () => open({ kind: "types" }), openFields: () => open({ kind: "fields" }), openStatuses: () => open({ kind: "statuses" }),
+    openLink: () => open({ kind: "link" }), openEpic: (epic) => open({ kind: "epic", epic }), openTypes: () => open({ kind: "types" }), openFields: () => open({ kind: "fields" }), openStatuses: () => open({ kind: "statuses" }), openRules: () => open({ kind: "rules" }),
   }), [project, workspace, announce, base, sprintId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!project) return <div className="empty-state"><h1>Project not found</h1><Link to="/projects">Back to projects</Link></div>;
@@ -87,6 +87,7 @@ export default function Project() {
       {dialog?.kind === "fields" && <FieldsDialog key={dialog.n} project={project} onClose={close} onAdd={(values) => { const r = act.newField(project.id, values); return r.ok ? "" : r.message; }} onRemove={(id) => { const r = act.dropField(project.id, id); return r.ok ? "" : r.message; }} />}
       {dialog?.kind === "statuses" && <StatusesDialog key={dialog.n} project={project} tasks={workspace.tasks.filter((x) => x.project === project.id)} onClose={close}
         onAdd={(v) => act.newStatus(project.id, v).message} onEdit={(id, c) => act.editStatus(project.id, id, c).message} onShift={(id, step) => act.shiftStatus(project.id, id, step).message} onRemove={(id, to) => act.dropStatus(project.id, id, to).message} />}
+      {dialog?.kind === "rules" && <RulesDialog key={dialog.n} workspace={workspace} project={project} onClose={close} onSave={(rules) => { const r = act.setRules(project.id, rules); return r.ok ? "" : r.message; }} />}
       {dialog?.kind === "types" && <TypesDialog key={dialog.n} project={project} onClose={close} onAdd={(n) => { const r = act.newType(project.id, n); return r.ok ? "" : r.message; }} onRemove={(n) => { const r = act.dropType(project.id, n); return r.ok ? "" : r.message; }} />}
     </ProjectContext.Provider>
   );
