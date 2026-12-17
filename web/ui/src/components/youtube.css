@@ -1,0 +1,8 @@
+.yt-card { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #000; }
+.yt-card iframe, .yt-card button, .yt-card img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt-card button { display: grid; place-items: center; padding: 0; min-height: 0; border-radius: 0; background: none; cursor: pointer; }
+.yt-card img { object-fit: cover; }
+.yt-card span { position: relative; display: grid; place-items: center; width: 62px; height: 44px; border-radius: 12px; background: rgb(0 0 0 / .72); color: #fff; font-size: 20px; }
+.yt-card button:hover span, .yt-card button:focus-visible span { background: #c4302b; }
+.doc-video-slot { position: absolute; }
+.message-bubble .yt-card { width: 320px; max-width: 100%; margin-top: 8px; }
