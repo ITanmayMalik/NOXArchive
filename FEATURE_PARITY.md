@@ -46,6 +46,8 @@ These are implementation gaps, not platform exemptions:
 - Android supports biometric vault unlock and biometric-confirmed plaintext export. Web plaintext export stays disabled until equivalent real device verification is implemented.
 - Android currently center-crops profile images; the website's adjustable crop controls need a native equivalent.
 - Match note-size enforcement on every edit, not only file import, and verify quota behavior on both clients after downgrades.
+- Web voice typing shows words while they are spoken and runs until Stop; Android dictation has not had the same pass.
+- Web document and sheet editors tuck navigation away by default; Android editors are unchanged.
 
 ## Verification
 

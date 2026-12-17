@@ -14,6 +14,7 @@ import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
 import { exportText } from "../../pages/docs/export.js";
 import { editorTitle } from "../../pages/docs/library.js";
 import { rowsToCsv } from "../../pages/docs/import.js";
+import { useEditorView, NavToggle } from "./focus.jsx";
 
 /** Records the document (or an earlier state of it) in its history. */
 function keepVersion(draft, noteId, source) {
@@ -37,23 +38,14 @@ function Crumbs({ note }) {
   const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
   return <Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "/docs" }, ...(note.project ? [{ label: project?.name || "Project", href: `/project/${encodeURIComponent(note.project)}/docs` }] : []), { label: note.project ? "Note" : "Personal document" }]} />;
 }
-// Legacy CSS keys the editor off body[data-view="note"]; the shell sets "docs" for the route, so hold "note" while mounted.
-function useNoteView() {
-  useEffect(() => {
-    const set = () => { if (document.body.dataset.view !== "note") document.body.dataset.view = "note"; };
-    const observer = new MutationObserver(set); set(); observer.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
-    return () => { observer.disconnect(); document.body.dataset.view = "docs"; };
-  }, []);
-}
-
 function SheetView({ note, onBack }) {
-  useNoteView();
+  const [navOpen, toggleNav] = useEditorView();
   const [dialog, setDialog] = useState(null), title = editorTitle(note), [head = [], ...body] = note.rows || [];
   const width = Math.max(head.length, ...body.map((r) => r.length), 1), pad = (r) => Array.from({ length: width }, (_, i) => r[i] ?? "");
   const csv = () => { const url = URL.createObjectURL(new Blob([rowsToCsv(note.rows || [])], { type: "text/csv" })), a = document.createElement("a"); a.href = url; a.download = `${title.replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   return (
     <section className="docs-app" data-note={note.id}>
-      <header className="doc-header"><a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><Icon name="note" /></a>
+      <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); onBack(); }}><Icon name="note" /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1></div>
         <div className="doc-header-actions"><button className="button secondary" onClick={() => setDialog({ type: "rename", id: note.id })}>Rename</button><button className="doc-save-button" type="button" onClick={csv}>Export CSV</button></div></header>
       <div className="doc-recovery-notice" role="status">Sheet preview · read-only · {body.length} rows. The sheet editor is coming soon.</div>
@@ -64,14 +56,14 @@ function SheetView({ note, onBack }) {
 }
 
 function RichView({ note, onBack }) {
-  useNoteView();
+  const [navOpen, toggleNav] = useEditorView();
   const rootRef = useRef(null), editorRef = useRef(null), core = useRef(null), utilDialog = useRef(null);
   const starred = useWorkspace((s) => !!s.starred?.some((i) => i.kind === "note" && i.id === note.id));
   const commentList = useWorkspace((s) => s.notes.find((n) => n.id === note.id)?.comments), commentCount = commentList || [];
   const [st, setSt] = useState({ pressed: {}, block: "p", font: "sans", size: "12", words: 0, chars: 0, empty: true, headings: [], canUndo: false, canRedo: false });
   const [saveText, setSaveText] = useState("Saved on this browser"), [message, setMessage] = useState(""), [zoom, setZoom] = useState("100"), [outline, setOutline] = useState(false);
   const [writing, setWriting] = useState(false), [util, setUtil] = useState(null), [noteDialog, setNoteDialog] = useState(null), [compact, setCompact] = useState(() => matchMedia("(max-width:600px)").matches);
-  const [commentsOpen, setCommentsOpen] = useState(true), [history, setHistory] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
 
@@ -79,6 +71,8 @@ function RichView({ note, onBack }) {
   useLayoutEffect(() => { const root = rootRef.current, tb = root.querySelector(".doc-toolbar"), f = () => root.style.setProperty("--doc-toolbar-height", `${tb.offsetHeight}px`); const o = new ResizeObserver(f); o.observe(tb); f(); return () => o.disconnect(); }, []);
   useEffect(() => { if (util) utilDialog.current?.showModal(); }, [util]);
   useEffect(() => bindVoiceTyping({ onNotice: setMessage }), []);
+  // The comments binder opens and closes the panel itself; follow it so a re-render cannot undo that.
+  useEffect(() => { const panel = rootRef.current.querySelector("#note-comments"), sync = () => setCommentsOpen(!panel.hidden); const o = new MutationObserver(sync); o.observe(panel, { attributes: true, attributeFilter: ["hidden"] }); return () => o.disconnect(); }, []);
 
   useEffect(() => {
     const editor = editorRef.current, root = rootRef.current;
@@ -157,7 +151,7 @@ function RichView({ note, onBack }) {
 
   return (
     <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
-      <header className="doc-header"><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
+      <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><Icon name="note" /></a>
         <div className="doc-identity"><Crumbs note={note} /><h1>{title}</h1><div className="doc-menus">
           <Menu run={run} label="File" actions={[["save", "Save note"], ["versions", "Version history…"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>
@@ -170,7 +164,7 @@ function RichView({ note, onBack }) {
         </div></div>
         <div className="doc-header-actions"><span id="doc-save-status" data-account-sync-label role="status" aria-live="polite">{saveText}</span>
           <button className="item-star" data-action="toggle-star" data-kind="note" aria-label={`${starred ? "Unstar" : "Star"} note`} aria-pressed={starred} title="Star note" onClick={toggleStar}><Icon name="star" /></button>
-          <button className="doc-comments-button" type="button" data-comment-action="toggle" aria-controls="note-comments" aria-expanded={commentsOpen} onClick={() => setCommentsOpen((v) => !v)}><span id="doc-comments-label"></span></button>
+          <button className="doc-comments-button" type="button" data-comment-action="toggle" aria-controls="note-comments" aria-expanded={commentsOpen}><span id="doc-comments-label"></span></button>
           <button className="doc-save-button" type="button" data-doc-action="save" onClick={() => run("save")}>Save note</button></div>
       </header>
       <div className="doc-toolbar" role="toolbar" aria-label="Text formatting">
@@ -192,7 +186,7 @@ function RichView({ note, onBack }) {
           <div className="doc-paper"><div ref={editorRef} id="note-body" role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning spellCheck data-placeholder="Start writing…" dangerouslySetInnerHTML={{ __html: initial }} />
             <section className="doc-empty-hint" hidden={!st.empty || writing}><Icon name="note" /><h3>Your next idea starts here</h3><p>Write directly on the page. Type / to insert a block.</p><button type="button" className="doc-start-writing button primary" data-doc-action="start-writing" onClick={() => run("start-writing")}>Start writing</button></section></div>
           <div className="doc-page-caption">NOX Archive document · <span data-account-sync-label>{saveText}</span></div></div>
-        <aside className="note-comments" id="note-comments" aria-label="Note comments" hidden={!commentsOpen}><header><div><h2>Comments <span id="note-comment-count">0</span></h2><p>Comments stay linked to the text you select.</p></div><button type="button" data-comment-action="close" aria-label="Close comments" onClick={() => setCommentsOpen(false)}>×</button></header><div id="note-comment-list" aria-live="polite"></div><p id="note-comment-selection-help">Select text on the page, then choose <strong>+</strong> beside the selection.</p>
+        <aside className="note-comments" id="note-comments" aria-label="Note comments" hidden={!commentsOpen}><header><div><h2>Comments <span id="note-comment-count">0</span></h2><p>Comments stay linked to the text you select.</p></div><button type="button" data-comment-action="close" aria-label="Close comments">×</button></header><div id="note-comment-list" aria-live="polite"></div><p id="note-comment-selection-help">Select text on the page, then choose <strong>+</strong> beside the selection.</p>
           <form id="note-comment-form" hidden><label htmlFor="note-comment-body">Add a comment</label><blockquote id="note-comment-quote" hidden></blockquote><button type="button" className="comment-clear" data-comment-action="clear" hidden>Cancel comment</button><textarea id="note-comment-body" rows={3} maxLength={2000} required placeholder="Write a comment…"></textarea><div className="comment-compose-footer"><small>Saved in this browser</small><button type="submit" className="comment-primary">Post comment</button></div><p id="note-comment-error" role="status"></p></form></aside>
       </div>
       <footer className="doc-statusbar"><span id="doc-word-count">{st.words} {st.words === 1 ? "word" : "words"} · {st.chars} characters</span><span>Editing</span></footer>
