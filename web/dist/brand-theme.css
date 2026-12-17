@@ -1,18 +1,23 @@
 /* NOX Archive brand theme. Core colours come from brand/nox-tokens.css (copied from brand-kit/tokens, the single source of truth). */
 :root {
   --bg: var(--nox-mist); --surface: #fff; --wash: #edf1ec;
-  --ink: var(--nox-ink); --muted: #4a574e; --border: #b3beb5; --border-strong: #7f8c82;
+  --ink: var(--nox-ink); --muted: #4a574e; --border: #e1e7e1; --border-strong: #cbd4cc;
   --accent: var(--nox-forest); --accent-soft: #e4ecdf; --on-accent: #fff; --focus: var(--nox-forest);
   --brand: var(--accent); --accent-ink: var(--accent);
   --glass-fill: rgb(255 255 255 / 88%); --glass-raised: rgb(255 255 255 / 96%);
-  --glass-edge: rgb(74 87 78 / 30%); --glass-line: rgb(255 255 255 / 85%);
+  --glass-edge: rgb(74 87 78 / 12%); --glass-line: rgb(255 255 255 / 85%);
 }
 :root[data-theme="dark"] {
   --bg: #121513; --surface: #1a1e1b; --wash: #161916;
-  --ink: var(--nox-mist); --muted: #d0e0c8; --border: #3b443d; --border-strong: #7d8a80;
+  --ink: var(--nox-mist); --muted: #d0e0c8; --border: #272d29; --border-strong: #39423c;
   --accent: var(--nox-sage); --accent-soft: #232a25; --on-accent: var(--nox-night-forest); --focus: var(--nox-sage);
   --glass-fill: rgb(26 30 27 / 88%); --glass-raised: rgb(33 38 34 / 97%);
-  --glass-edge: rgb(182 216 168 / 26%); --glass-line: rgb(182 216 168 / 12%);
+  --glass-edge: rgb(182 216 168 / 11%); --glass-line: rgb(182 216 168 / 12%);
+}
+/* Anyone who asks their device for more contrast keeps the firmer lines. */
+@media (prefers-contrast: more) {
+  :root { --border: #b3beb5; --border-strong: #7f8c82; }
+  :root[data-theme="dark"] { --border: #3b443d; --border-strong: #7d8a80; }
 }
 /* Flat Mist and Night Forest page backgrounds; the card pattern is used only on hero and empty states. */
 body { background-image: none; }

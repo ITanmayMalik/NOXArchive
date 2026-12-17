@@ -182,7 +182,7 @@ export function createWorkspaceShortcuts({ getState, save, onChange = () => {}, 
     for (const [collection, id] of Object.entries(popupIds)) {
       const open = document.getElementById(id)?.matches(":popover-open") || false;
       document.querySelectorAll(`[popovertarget="${id}"][data-shortcut-launcher]`).forEach((button) => button.setAttribute("aria-expanded", String(open)));
-      const popup=document.getElementById(id),trigger=document.querySelector(`[popovertarget="${id}"][data-shortcut-launcher]`);
+      const popup=document.getElementById(id),trigger=document.querySelector(`[popovertarget="${id}"][data-shortcut-launcher]`)||document.querySelector("[data-shortcut-launcher]");
       if(open&&popup&&trigger&&innerWidth>760)popup.style.setProperty("--shortcut-popover-top",`${Math.max(72,Math.min(trigger.getBoundingClientRect().top,innerHeight-popup.offsetHeight-12))}px`);
       if (open) document.querySelector("#mobile-shortcuts-toggle")?.setAttribute("aria-expanded", "true");
     }

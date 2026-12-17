@@ -29,6 +29,10 @@
 :root[data-theme="dark"] .workspace-shortcut-star.is-starred { color: #e9b949; }
 .workspace-shortcut-popover { inset: auto; position: fixed; top: var(--shortcut-popover-top,104px); left: calc(var(--sidebar-width, 232px) + 8px); width: min(400px, calc(100vw - var(--sidebar-width, 232px) - 24px)); max-height: calc(100dvh - 128px); margin: 0; padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 28px #091e4230; overflow-y: auto; }
 .workspace-shortcut-popover::backdrop { background: transparent; }
+/* Starred and Recent share one size, so switching tabs never moves the popup; longer lists scroll inside it. */
+.workspace-shortcut-popover:popover-open { display: flex; flex-direction: column; height: min(460px, calc(100dvh - 128px)); overflow: hidden; }
+.workspace-shortcut-popover > :not(.workspace-shortcut-popup-list) { flex: none; }
+.workspace-shortcut-popover > .workspace-shortcut-popup-list { flex: 1; min-height: 0; overflow-y: auto; }
 .workspace-shortcut-popup-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 6px 18px; }
 .workspace-shortcut-popup-heading h2 { font-size: 18px; line-height: 1.4; }
 .workspace-shortcut-popup-heading button { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; border-radius: 5px; color: var(--muted); }
