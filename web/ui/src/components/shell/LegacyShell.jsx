@@ -24,7 +24,6 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
           <div id="app-download-slot"></div>
           <button className="plan-shortcut" data-action="view-plans" aria-label="View plans" title="View plans"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span>Plans</span></button>
         </div>
-        <a className="overview-shortcut" href="/overview/">Overview</a>
         <button className="profile" data-action="settings" title="Account settings">
           <span className="avatar mine" aria-hidden="true">YO</span
           ><span className="profile-copy"><strong>You</strong><small>{planLine}</small></span
