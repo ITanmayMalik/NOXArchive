@@ -7,6 +7,9 @@ import { resolve, extname, sep } from "node:path";
 import {publicDriveConfig} from "./drive-config.mjs";
 import {randomBytes} from "node:crypto";
 import {createBillingService} from "./billing-service.mjs";
+import {createGithubService} from "./github-service.mjs";
+// Answers 501 until an access check is passed in; see github-service.mjs.
+const github=createGithubService();
 const billing=createBillingService();
 const calendars=createCalendarFeeds();
 const root = resolve(fileURLToPath(new URL("./dist/", import.meta.url)));
@@ -38,6 +41,7 @@ async function serve(request, response) {
   try {
     if(await calendars.handle(request,response,new URL(request.url,"http://127.0.0.1")))return;
     if(await billing.handle(request,response,new URL(request.url,"http://127.0.0.1")))return;
+    if(await github.handle(request,response,new URL(request.url,"http://127.0.0.1")))return;
     if (!["GET", "HEAD"].includes(request.method)) {
       response.writeHead(405, headers);
       response.end();
