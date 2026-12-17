@@ -21,7 +21,8 @@ import { bindDocumentCommands } from "../../../../dist/features/document-command
 import { voiceSupported, bindVoiceTyping } from "../../../../dist/features/voice-typing.js";
 import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
 import { exportText } from "../../pages/docs/export.js";
-import { editorTitle } from "../../pages/docs/library.js";
+import { editorTitle, TITLE_MAX } from "../../pages/docs/library.js";
+import TitleInput from "./TitleInput.jsx";
 import { rowsToCsv } from "../../pages/docs/import.js";
 import { useEditorView, NavToggle } from "./focus.jsx";
 
@@ -78,6 +79,7 @@ function RichView({ note, onBack }) {
   const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
+  const rename = (name) => update((d) => { const n = d.notes.find((x) => x.id === note.id); if (n) { n.title = name; n.updatedAt = Date.now(); } });
   // Hands the text to the device's share sheet; where there is none, it goes to the clipboard.
   const share = async () => {
     const text = editorRef.current?.innerText || "";
@@ -200,9 +202,9 @@ function RichView({ note, onBack }) {
   return (
     <section ref={rootRef} className={`docs-app${writing ? " is-writing" : ""}${commentsOpen ? " comments-open" : ""}`} data-note={note.id} onMouseDown={(e) => { if (e.target.closest(".doc-toolbar button")) e.preventDefault(); }}>
       <header className="doc-header"><NavToggle open={navOpen} onToggle={toggleNav} /><a className="doc-file-mark" href={note.project ? `/project/${encodeURIComponent(note.project)}/docs` : "/docs"} aria-label="Back to documents" onClick={(e) => { if (!note.project) { e.preventDefault(); onBack(); } }}><FileIcon /></a>
-        <div className="doc-identity"><Crumbs note={note} /><h1><button type="button" className="doc-name" title="Rename" onClick={() => setNoteDialog({ type: "rename", id: note.id })}>{title}</button></h1><div className="doc-menus">
+        <div className="doc-identity"><Crumbs note={note} /><h1><TitleInput id="doc-title" label="Document name" placeholder="Untitled document" maxLength={TITLE_MAX} value={title} onChange={rename} /></h1><div className="doc-menus">
           <Menu run={run} label="File" actions={[["save", "Save note"], ["versions", "Version history…"], ["download", "Download text (.txt)"], ["print", "Print"], ["about", "About this editor"]]} extra={<>
-            <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "rename", id: note.id }); }}>Rename document…</button>
+            <button type="button" onClick={() => { closeMenus(rootRef.current); document.getElementById("doc-title")?.select(); }}>Rename document</button>
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "move", id: note.id }); }}>Move to project…</button>
             <button type="button" className="danger" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "delete", id: note.id }); }}>Delete document…</button></>} />
           <Menu run={run} label="Edit" actions={[["undo", "Undo"], ["redo", "Redo"], ["select-all", "Select all"], ["shortcuts", "Keyboard shortcuts"]]} />

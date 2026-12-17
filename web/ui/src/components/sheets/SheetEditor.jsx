@@ -21,7 +21,8 @@ import SheetDialog, { addCheckboxes } from "./SheetDialogs.jsx";
 import { printSheet } from "../../pages/sheets/print.js";
 import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets/workbook.js";
 import { hiddenRows } from "../../pages/sheets/filter.js";
-import { Breadcrumbs } from "../docs/NoteDialog.jsx";
+import { Breadcrumbs, NoteDialog } from "../docs/NoteDialog.jsx";
+import TitleInput from "../docs/TitleInput.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
 import { clearRange, pasteText, rangeToTsv, rangeOf, rawAt, setFormat, setBorders, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, mergeRange, unmergeRange, removeDuplicates, splitColumn } from "../../pages/sheets/model.js";
 import { cellName, colName, displayText, quoteSheet, NUMBER_FORMATS } from "../../pages/sheets/formula.js";
@@ -82,6 +83,13 @@ function FindBar({ store, sel, onGo, onClose }) {
   </div>;
 }
 
+// The same File, Edit, View, Insert and Format menus the document editor has. One stays open at a time.
+function SheetMenu({ label, items }) {
+  return <details className="doc-menu" name="sheet-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}><summary>{label}</summary><div className="doc-menu-panel">
+    {items.map(([text, act, cls]) => <button key={text} type="button" className={cls} onClick={(e) => { e.currentTarget.closest("details").open = false; act(); }}>{text}</button>)}
+  </div></details>;
+}
+
 export default function SheetEditor({ note, onBack }) {
   const [navOpen, toggleNav] = useEditorView();
   const opened = useMemo(() => fromWorkbook(note).map((t) => ({ id: t.id, name: t.name, store: createSheetStore(t.data) })), [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,7 +132,7 @@ export default function SheetEditor({ note, onBack }) {
   const titled = (next) => { if (next === (titleRef.current.trim() || "Untitled sheet")) return; setTitle(next); titleRef.current = next; schedule(); };
   const live = useLive({ note, book, apply: applyShared, saved: () => schedule(), titled });
   // Version history: the sheet as it was before this burst of editing.
-  const [history, setHistory] = useState(false);
+  const [history, setHistory] = useState(false), [noteDialog, setNoteDialog] = useState(null);
   const keepVersion = (w, n) => addVersion(w.notes, n.id, { ...n }, { by: w.profile?.displayName || "You", planId: historyPlan() });
   const keepCurrent = () => {
     saveRef.current();
@@ -320,7 +328,14 @@ export default function SheetEditor({ note, onBack }) {
         <NavToggle open={navOpen} onToggle={toggleNav} />
         <a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); saveRef.current(); onBack(); }}><SheetIcon /></a>
         <div className="doc-identity"><Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "/docs" }, { label: "Sheet" }]} />
-          <input className="sx-title" aria-label="Sheet title" placeholder="Untitled sheet" maxLength={SHEET_TITLE_MAX} value={title} onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; schedule(); live.rename(e.target.value); }} /></div>
+          <h1><TitleInput id="sheet-title" label="Sheet name" placeholder="Untitled sheet" maxLength={SHEET_TITLE_MAX} value={title} onChange={(name) => { setTitle(name); titleRef.current = name; schedule(); live.rename(name); }} /></h1>
+          <div className="doc-menus">
+            <SheetMenu label="File" items={[["Save", () => { dirty.current = true; save(); }], ["Version history…", () => setHistory(true)], ["Download Excel (.xlsx)", () => void downloadExcel()], ["Print", () => printSheet(store.get(), store.evaluator(), title)], ["Rename sheet", () => document.getElementById("sheet-title")?.select()], ["Move to project…", () => setNoteDialog({ type: "move", id: note.id })], ["Delete sheet…", () => setNoteDialog({ type: "delete", id: note.id }), "danger"]]} />
+            <SheetMenu label="Edit" items={[["Undo", () => store.undo()], ["Redo", () => store.redo()], ["Find and replace", () => setFinding(true)], ["Clear cells", () => act((d) => clearRange(d, range, hidden))]]} />
+            <SheetMenu label="View" items={[["Freeze rows up to here", () => freeze({ frozenRows: Math.min(MAX_FROZEN_ROWS, range.r2 + 1) })], ["Freeze columns up to here", () => freeze({ frozenCols: Math.min(MAX_FROZEN_COLS, range.c2 + 1) })], ["Unfreeze", () => freeze({ frozenRows: 0, frozenCols: 0 })], ["Show hidden rows and columns", () => change({ hidRows: [], hidCols: [] })]]} />
+            <SheetMenu label="Insert" items={[["Rows above", () => reshape((d) => insertRows(d, range.r1, shownRows()), [["r", range.r1, shownRows()]])], ["Columns left", () => reshape((d) => insertCols(d, range.c1, cols), [["c", range.c1, cols]])], ...CHART_TYPES.map(([id, name]) => [`${name} chart`, () => addChart(id)])]} />
+            <SheetMenu label="Format" items={[["Bold", () => act((d) => setFormat(d, range, { b: true }, hidden))], ["Italic", () => act((d) => setFormat(d, range, { i: true }, hidden))], ["Underline", () => act((d) => setFormat(d, range, { u: true }, hidden))], ["Strikethrough", () => act((d) => setFormat(d, range, { s: true }, hidden))], ["Wrap text", () => act((d) => setFormat(d, range, { w: true }, hidden))]]} />
+          </div></div>
         <div className="sx-toolbar" role="toolbar" aria-label="Sheet tools" onMouseDown={(e) => { if (!e.target.closest("select,summary,input")) e.preventDefault(); }}>
           <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph d="M6 4 3 7l3 3M3 7h6a4 4 0 0 1 0 8H7" /></Tool>
           <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph d="m10 4 3 3-3 3M13 7H7a4 4 0 0 0 0 8h2" /></Tool>
@@ -420,6 +435,7 @@ export default function SheetEditor({ note, onBack }) {
         {(data.charts ?? []).map((chart) => <ChartCard key={chart.id} chart={chart} store={store} onRemoved={() => api.current?.focus()} />)}
       </SheetGrid></div>
       <TabStrip tabs={tabs} active={tab.id} onSelect={pick} keepFocus={() => !!draft || !!pointRef.current?.canPoint()} onAdd={() => addTab()} onRename={rename} onDuplicate={duplicate} onDelete={removeTab} onMove={moveTab} deleted={deleted} onRestore={restore} />
+      {noteDialog && <NoteDialog dialog={noteDialog} setDialog={setNoteDialog} onDeleted={onBack} />}
       {history && <VersionsDialog noteId={note.id} onRestore={restoreVersion} onKeep={keepCurrent} onClose={() => { setHistory(false); api.current?.focus(); }} />}
       {dialog && <SheetDialog kind={dialog} store={store} tab={tab} tabs={tabs} sel={sel} range={range} hidden={hidden} onPivot={pivot} onClose={() => { setDialog(null); api.current?.focus(); }} />}
       <footer className="sx-status">

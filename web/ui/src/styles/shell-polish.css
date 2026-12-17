@@ -273,3 +273,6 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
   :root body[data-view="note"] .doc-outline:not(.doc-outline-hidden) { position: sticky; left: auto; top: 160px; align-self: flex-start; flex: 0 0 220px; width: 220px; padding: 8px 4px; border: 0; background: transparent; box-shadow: none; }
   :root body[data-view="note"] .doc-sheet-area { flex: 1; min-width: 0; }
 }
+
+/* Get app and Plans share one shape. */
+:root body .sidebar .sidebar-utility-row :is(.app-download-button, .plan-shortcut) { border-radius: 999px; min-height: 38px; padding: 8px 10px; }
