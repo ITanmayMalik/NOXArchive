@@ -156,17 +156,19 @@ body { font-size: clamp(14.5px, .15vw + 12.8px, 16px); }
 @media (min-width: 961px) and (max-width: 1280px) { .nox-pricing .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Editors use the whole window. Navigation is tucked away until the header button brings it back. */
+body[data-view="note"] { height: 100dvh; overflow: hidden; }
+body[data-view="note"] .workspace-shell { height: 100dvh; max-height: 100dvh; min-height: 0; overflow: hidden; }
+body[data-view="note"] #main { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding: 0; max-width: none; overflow: hidden; }
+:root body[data-view="note"] .docs-app { flex: 1 1 0; height: 100%; min-height: 0; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
 body[data-view="note"]:not(.editor-nav-open) .sidebar,
 body[data-view="note"]:not(.editor-nav-open) .topbar,
 body[data-view="note"]:not(.editor-nav-open) #sidebar-toggle { display: none; }
 body[data-view="note"]:not(.editor-nav-open) .workspace-shell { margin-left: 0; padding-top: 0; padding-bottom: 0; }
-body[data-view="note"]:not(.editor-nav-open) .docs-app { min-height: 100dvh; }
-body[data-view="note"]:not(.editor-nav-open) .doc-toolbar { top: 0; }
-body[data-view="note"]:not(.editor-nav-open) .note-comments { top: 56px; }
 .editor-nav-toggle { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
 .editor-nav-toggle:hover, .editor-nav-toggle[aria-pressed="true"] { background: var(--wash); }
 
-/* One slim header row in both editors. */
+/* One slim header row in both editors; only the page/grid scrolls inside the viewport. */
+:root body[data-view="note"] .docs-app .doc-header { flex: 0 0 auto; position: relative; z-index: 8; background: var(--doc-chrome); }
 body[data-view="note"] .docs-app .doc-header { gap: 8px; min-height: 0; padding: 6px 12px; align-items: center; }
 body[data-view="note"] .docs-app .doc-file-mark { width: 28px; height: 32px; }
 body[data-view="note"] .docs-app .doc-file-mark svg { width: 24px; height: 28px; }
@@ -175,17 +177,36 @@ body[data-view="note"] .docs-app .doc-identity { display: flex; align-items: cen
 body[data-view="note"] .docs-app .doc-identity h1 { margin: 0; font-size: 16px; max-width: 22rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-view="note"] .docs-app .doc-header-actions { gap: 8px; }
 body[data-view="note"] .docs-app .doc-header-actions :is(.doc-save-button, .doc-comments-button, .button) { min-height: 32px; padding-block: 4px; padding-inline: 12px; }
-body[data-view="note"] .docs-app:not(.sx-app) .doc-toolbar { margin: 0 12px; padding: 2px 8px; }
-body[data-view="note"] .docs-app:not(.sx-app) .doc-workspace { padding-bottom: 0; }
-body[data-view="note"] .docs-app:not(.sx-app) .doc-paper { margin-top: 8px; }
-body[data-view="note"] .docs-app .doc-statusbar { padding-block: 3px; }
+:root body[data-view="note"] .docs-app:not(.sx-app) .doc-toolbar { flex: 0 0 auto; position: relative; top: auto; z-index: 7; overflow: visible; margin: 0 12px 8px; padding: 2px 8px; }
+:root body[data-view="note"] .docs-app .doc-recovery-notice { flex: 0 0 auto; position: relative; z-index: 6; }
+:root body[data-view="note"] .docs-app:not(.sx-app) .doc-workspace { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 12px 28px 36px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; z-index: 1; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 36%, transparent) transparent; }
+:root body[data-view="note"] .docs-app:not(.sx-app) .doc-paper { margin-top: 8px; }
+:root body[data-view="note"] .docs-app:not(.sx-app) .note-comments { top: 12px; max-height: calc(100% - 24px); }
+:root body[data-view="note"] .docs-app .doc-sheet-preview { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; margin: 0 12px 12px; }
+:root body[data-view="note"] .docs-app :is(.doc-statusbar, .sx-status) { flex: 0 0 auto; position: relative; z-index: 2; padding-block: 3px; }
+@media (max-width: 760px) {
+  body[data-view="note"] .workspace-shell { height: calc(100dvh - var(--keyboard-inset, 0px)); max-height: calc(100dvh - var(--keyboard-inset, 0px)); }
+}
+@media (max-width: 600px) {
+  :root body[data-view="note"] .docs-app:not(.sx-app) .doc-workspace { padding: 12px 12px 24px; }
+}
+@media print {
+  :root body[data-view="note"],
+  :root body[data-view="note"] .workspace-shell,
+  :root body[data-view="note"] #main,
+  :root body[data-view="note"] .docs-app,
+  :root body[data-view="note"] .doc-workspace { height: auto !important; max-height: none !important; overflow: visible !important; }
+}
 
 /* Sheet: tools sit in the header row so the grid gets the rest of the window. */
 body[data-view="note"] .docs-app.sx-app .doc-header { flex-wrap: wrap; row-gap: 4px; border-bottom: 1px solid var(--border); }
 body[data-view="note"] .docs-app.sx-app .doc-identity { flex: 0 1 auto; }
 body[data-view="note"] .docs-app.sx-app .sx-title { width: 11rem; font-size: 15px; margin: 0; }
 body[data-view="note"] .docs-app.sx-app .sx-toolbar { flex: 1 1 24rem; min-width: 0; padding: 0; border: 0; background: transparent; }
-body[data-view="note"] .docs-app.sx-app .sx-fx { padding-block: 2px; min-height: 0; }
+:root body[data-view="note"] .docs-app.sx-app .sx-fx { flex: 0 0 auto; position: relative; z-index: 6; padding-block: 2px; min-height: 0; }
+:root body[data-view="note"] .docs-app.sx-app .sx-find { flex: 0 0 auto; position: relative; z-index: 5; }
+:root body[data-view="note"] .docs-app.sx-app .sx-wrap { flex: 1 1 0; min-height: 0; overflow: hidden; position: relative; z-index: 1; }
+:root body[data-view="note"] .docs-app.sx-app .sx-tabbar { flex: 0 0 auto; position: relative; z-index: 6; }
 body[data-view="note"] .docs-app.sx-app .sx-status { padding-block: 2px; }
 
 /* Shown for as long as dictation is on. */
@@ -270,7 +291,7 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
 :root body[data-view="note"] .doc-message button svg { width: 14px; height: 14px; }
 @media (min-width: 1100px) {
   :root body[data-view="note"] .docs-app:not(.sx-app) .doc-workspace { max-width: none; flex-wrap: nowrap; }
-  :root body[data-view="note"] .doc-outline:not(.doc-outline-hidden) { position: sticky; left: auto; top: 160px; align-self: flex-start; flex: 0 0 220px; width: 220px; padding: 8px 4px; border: 0; background: transparent; box-shadow: none; }
+  :root body[data-view="note"] .doc-outline:not(.doc-outline-hidden) { position: sticky; left: auto; top: 12px; max-height: calc(100% - 24px); overflow-y: auto; align-self: flex-start; flex: 0 0 220px; width: 220px; padding: 8px 4px; border: 0; background: transparent; box-shadow: none; }
   :root body[data-view="note"] .doc-sheet-area { flex: 1; min-width: 0; }
 }
 

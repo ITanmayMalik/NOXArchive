@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 /**
  * Editors take the whole window: the sidebar and top bar stay tucked away until asked for.
@@ -6,12 +6,12 @@ import { useEffect, useState } from "react";
  */
 export function useEditorView() {
   const [navOpen, setNavOpen] = useState(false); // every editor opens with it tucked away
-  useEffect(() => {
+  useLayoutEffect(() => {
     const set = () => { if (document.body.dataset.view !== "note") document.body.dataset.view = "note"; };
     const observer = new MutationObserver(set); set(); observer.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
     return () => { observer.disconnect(); document.body.dataset.view = "docs"; };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.toggle("editor-nav-open", navOpen);
     window.dispatchEvent(new Event("resize")); // the sheet measures the space left for its grid
     return () => document.body.classList.remove("editor-nav-open");
