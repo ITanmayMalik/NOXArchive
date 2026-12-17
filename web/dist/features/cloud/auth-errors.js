@@ -19,6 +19,9 @@ export function authError(error) {
       "auth/popup-blocked": "Allow the Google sign-in popup, then try again.",
       "auth/unauthorized-domain":
         "This address is not authorized for Google sign-in. Use email sign-in or the configured NOX Archive address.",
+      "auth/operation-not-allowed":
+        "Authenticator apps are not turned on for this service yet.",
+      "auth/user-token-expired": "Your sign-in expired. Sign out, sign in again, then retry.",
       "auth/requires-recent-login":
         "Sign in again to change two-factor settings.",
       "auth/invalid-verification-code":
@@ -35,6 +38,7 @@ export function authError(error) {
       "bulletin/username-invalid":
         "Use 3 to 24 lowercase letters, numbers or underscores.",
     }[error?.code] ||
-    "The account operation could not be completed. Please try again."
+    // Say which failure it was, so it can be reported and fixed. Firebase codes and error names carry no secrets.
+    `The account operation could not be completed (${String(error?.code || error?.name || "unknown").slice(0, 80)}). Please try again.`
   );
 }
