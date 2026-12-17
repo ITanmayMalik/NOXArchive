@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { layoutGraph, authorClass, growNewCommits } from "../../../../../dist/features/github/github-graph.js";
-import { ago } from "./repository.js";
-import { Person } from "./Lists.jsx";
+import CommitCard from "./CommitCard.jsx";
+import CommitDetail from "./CommitDetail.jsx";
 
 const ROW = 22, PAD_TOP = 18, R = 7; // same constants as layoutGraph
 const initials = (n) => String(n).split(/[\s._-]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
@@ -11,7 +11,14 @@ const short = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short
 export default function Graph({ data, projectId }) {
   const g = useMemo(() => (data.commits.length ? layoutGraph(data) : null), [data]);
   const root = useRef(null);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(null), [hover, setHover] = useState(null);
+  const show = (sha, e) => setHover({ sha, box: e.currentTarget.getBoundingClientRect() }), hide = () => setHover(null);
+  useEffect(() => {
+    if (!hover) return;
+    const esc = (e) => { if (e.key === "Escape") hide(); };
+    window.addEventListener("scroll", hide, true); window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("scroll", hide, true); window.removeEventListener("keydown", esc); };
+  }, [hover]);
   useEffect(() => {
     if (!g || !root.current) return;
     const sc = root.current.querySelector(".gh-graph-scroll");
@@ -24,6 +31,7 @@ export default function Graph({ data, projectId }) {
   const pick = (sha) => setPicked(sha);
   return (
     <div ref={root}>
+      {hover ? <CommitCard commit={byCommit.get(hover.sha)} box={hover.box} /> : null}
       <div className="gh-graph-tools"><button type="button" className="button secondary" onClick={() => root.current.querySelector(".gh-graph-scroll")?.scrollTo({ left: 1e6, behavior: "smooth" })}>Jump to latest</button>
         <ul className="gh-legend">{authors.map((a) => <li key={a.login} className={authorClass(a.login)}><i></i>{a.name}</li>)}<li className="gh-legend-direct"><i></i>Pushed directly to {main}</li></ul></div>
       <div className="gh-graph-frame"><div className="gh-graph-scroll" tabIndex={0} aria-label="Commit graph, oldest on the left, newest on the right">
@@ -34,11 +42,11 @@ export default function Graph({ data, projectId }) {
           {g.commits.map((c, i) => { const p = g.pos.get(c.sha), direct = c.branch === main && c.direct; return <g key={c.sha}>
             {i % 2 === 0 ? <text className="gh-date" x={p.x} y={g.height - 9} textAnchor="middle">{short(c.date)}</text> : null}
             <g className={`gh-commit ${authorClass(c.author.login)}${direct ? " gh-direct" : ""}${c.merge ? " gh-merge" : ""}${picked === c.sha ? " is-selected" : ""}`} data-gh-commit={c.sha} tabIndex={0} role="button" aria-label={`${c.message} by ${c.author.name}, ${short(c.date)}${direct ? ", pushed directly to " + main : ""}`}
-              onClick={() => pick(c.sha)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(c.sha); } }}>
-              {direct ? <circle className="gh-ring" cx={p.x} cy={p.y} r={R + 3} /> : null}<circle className="gh-dot" cx={p.x} cy={p.y} r={R} /><text className="gh-initials" x={p.x} y={p.y + 2.4} textAnchor="middle">{initials(c.author.name)}</text><title>{c.message} · {c.author.name}</title></g></g>; })}
+              onClick={() => pick(c.sha)} onPointerEnter={(e) => show(c.sha, e)} onPointerLeave={hide} onFocus={(e) => show(c.sha, e)} onBlur={hide} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(c.sha); } }}>
+              {direct ? <circle className="gh-ring" cx={p.x} cy={p.y} r={R + 3} /> : null}<circle className="gh-dot" cx={p.x} cy={p.y} r={R} /><text className="gh-initials" x={p.x} y={p.y + 2.4} textAnchor="middle">{initials(c.author.name)}</text></g></g>; })}
         </svg></div>
         <div className="gh-lane-names" aria-hidden="true">{g.lanes.map((n, i) => <span key={n} className={`gh-lane-pill${i === 0 ? " gh-lane-main" : ""}`} data-gh-lane-y={PAD_TOP + i * ROW} style={{ top: `${PAD_TOP + i * ROW - 9}px` }}>{n}</span>)}</div></div>
-      <div className="gh-commit-detail" role="status" aria-live="polite">{commit ? <><strong>{commit.message}</strong><br /><Person login={commit.author.login} /> ({commit.author.name}) · {commit.branch} · {ago(commit.date)} · <code>{commit.sha.slice(0, 7)}</code>{commit.direct && commit.branch === main ? <> · <b className="gh-direct-note">pushed directly to {main}</b></> : null}</> : "Select a commit to see who made it."}</div>
+      <CommitDetail commit={commit} main={main} />
     </div>
   );
 }
