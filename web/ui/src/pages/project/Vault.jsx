@@ -1,15 +1,41 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { createWebVault } from "../../../../dist/features/vault/vault-controller.js";
+import { renderWebVault } from "../../../../dist/features/vault/vault-view.js";
 import { webVaultAccess } from "../../../../dist/features/vault/vault-access.js";
+import { rememberedSignIn, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
+import { getWorkspace, touch } from "../../core/workspace.js";
+import { openDialog, toast } from "../../core/legacy-host.js";
 import { Icon } from "../../components/project/legacy.jsx";
+import { useProjectContext } from "./context.js";
 
-/** Legacy vault gate. The encrypted vault itself still runs in the legacy workspace; this view shows the same gate and requirements. */
+/** The project's encrypted vault, or exactly which requirement is still missing. */
 export default function Vault() {
-  const access = webVaultAccess(), navigate = useNavigate();
+  const { project } = useProjectContext();
+  const [, setTick] = useState(0), vault = useRef(null);
+  const repaint = () => setTick((n) => n + 1);
+  const access = webVaultAccess(), account = signedInAccount();
+
+  useEffect(() => {
+    vault.current = createWebVault({ getState: getWorkspace, save: () => { touch(); return true; }, onChange: repaint, openDialog, onNotice: toast });
+    // Sign-in, the plan and the five minute two-factor window all change outside React.
+    const timer = setInterval(repaint, 1000);
+    return () => { clearInterval(timer); vault.current.cleanup(); vault.current = null; };
+  }, []);
+  useEffect(() => { vault.current?.prepareRoute("project", project.id, "vault"); });
+
+  if (access.allowed) return <div dangerouslySetInnerHTML={{ __html: renderWebVault(getWorkspace(), project.id) }} />;
+
+  const paid = access.plan !== "free" && access.plan !== "guest";
+  const need = [[!!account, "Signed in"], [paid, "Premium, Business or Unlimited Solo"], [access.accountMfa, "Two-factor code entered in the last 5 minutes"]];
   return (
     <section className="vault-gate"><div className="vault-gate-heading"><span className="vault-hero-symbol"><Icon name="lock" /></span><div><span className="vault-gate-eyebrow">PRIVATE BY DESIGN</span><h2>Project vault</h2></div></div>
       <p>Encrypted keys, shared securely with your team.</p>
-      <div className="vault-gate-requirements"><span><Icon name="check" /> Paid account</span><span><Icon name="lock" /> Authenticator 2FA</span></div>
-      <div className="vault-gate-actions"><button className="button primary" onClick={() => navigate("/plans")}>{access.allowed ? "Open vault" : "Sign in / verify account"}</button><button className="button secondary" onClick={() => navigate("/plans")}>View plans</button></div>
-      <details className="vault-gate-help"><summary>What do I need?</summary><p>Premium, Business or Unlimited Solo, plus account 2FA. Set up your authenticator in Android. Setup, sharing and new devices require verification.</p></details></section>
+      <div className="vault-gate-requirements">{need.map(([done, label]) => <span key={label}><Icon name={done ? "check" : "lock"} /> {label}{done ? "" : " (needed)"}</span>)}</div>
+      <div className="vault-gate-actions">
+        {!account ? <button type="button" className="button primary" data-cloud-action="login" disabled={rememberedSignIn()}>{rememberedSignIn() ? "Signing in..." : "Sign in"}</button>
+          : !paid ? <button type="button" className="button primary" data-action="view-plans">View plans</button>
+          : <button type="button" className="button primary" data-cloud-action="login">Verify with two-factor</button>}
+      </div>
+      <details className="vault-gate-help"><summary>How do I turn on two-factor?</summary><p>Add an authenticator app to your account in the NOX Archive Android app, then sign in here again and enter the 6 digit code.</p></details></section>
   );
 }

@@ -1,7 +1,7 @@
 // Generated from dist/index.html: identical markup and class names so the legacy CSS applies unchanged.
 import { MainNav, MobileNav, Icon } from "./ShellParts.jsx";
 import { useSyncExternalStore } from "react";
-import { demoActive, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
+import { demoActive, rememberedSignIn, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
 import { currentPlan } from "../../../../dist/features/plans.js";
 import { subscribe, useWorkspace } from "../../core/workspace.js";
 import { profilePhoto } from "../../../../dist/features/profile.js";
@@ -12,7 +12,7 @@ function MyFace() {
   return photo ? <img src={photo} alt="" /> : name.split(" ").filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase().padEnd(2, name[1]?.toUpperCase() || "");
 }
 /** The line under the profile name: the signed-in account's own plan. */
-const profileLine = () => (signedInAccount() ? `${currentPlan().name} plan` : "Saved on this device");
+const profileLine = () => (signedInAccount() ? `${currentPlan().name} plan` : rememberedSignIn() ? "Signing in..." : "Saved on this device");
 export default function LegacyShell({ children, crumb, theme, toggleTheme, active }) {
   const demo = demoActive();
   const planLine = useSyncExternalStore(subscribe, profileLine);
@@ -50,7 +50,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
           <svg className="global-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search NOX Archive</span><kbd aria-hidden="true">Ctrl K</kbd>
         </button>
         <div className="top-actions">
-          <button id="account-sync-status" className="cloud-sync-status" type="button" data-cloud-action="account" data-phase="guest" title="Sign in to sync with Android">Sign in</button>
+          <button id="account-sync-status" className="cloud-sync-status" type="button" data-cloud-action="account" data-phase="guest" title="Sign in to sync with Android">{rememberedSignIn() ? "Signing in..." : "Sign in"}</button>
           <button id="notifications-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="notification-center" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications"><Icon name="bell" /></button>
           <button id="invitations-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="invitation-center" aria-label="Invitations" aria-haspopup="dialog" aria-expanded="false" title="Invitations"><Icon name="mail" /></button>
           <a id="document-home" className="icon-button" href="/" aria-label="Go to Home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></a>

@@ -4,6 +4,8 @@ import {
   signedInAccount,
   setAccountPlan,
   setSyncPhase,
+  rememberedSignIn,
+  rememberSignIn,
   workspaceStorageKey,
 } from "./account-session.js";
 import { firestoreWorkspace } from "./firestore-workspace.js";
@@ -50,7 +52,7 @@ export function createAccountConnection(host) {
       button.dataset.cloudAction = "account";
       document.querySelector(".top-actions")?.prepend(button);
     }
-    button.textContent = signedInAccount() ? syncLabel() : "Sign in";
+    button.textContent = signedInAccount() ? syncLabel() : rememberedSignIn() ? "Signing in..." : "Sign in";
     button.title = signedInAccount()
       ? `${signedInAccount().email} · ${syncLabel()}`
       : "Sign in to sync with Android";
@@ -146,6 +148,7 @@ export function createAccountConnection(host) {
         : ++generation;
     try {
       if (!user || !user.emailVerified) {
+        rememberSignIn(false);
         disconnect();
         if (currentUid !== null) {
           if ((await host.switchOwner(null, { force: true })) === false) return;
@@ -191,6 +194,7 @@ export function createAccountConnection(host) {
         return;
       }
       setAccountSession(account);
+      rememberSignIn(true);
       currentUid = user.uid;
       if (turn !== generation) return;
       const remote = firestoreWorkspace(client, user.uid);
@@ -257,8 +261,15 @@ export function createAccountConnection(host) {
         if (currentUid !== user?.uid) disconnect();
         status("pending");
         report(error);
+        // A dropped connection must not leave a signed-in person looking signed out.
+        if (user && currentUid !== user.uid) setTimeout(retry, 4000);
       }
     }
+  }
+  /** Finishes a sign-in that could not complete, once the network or the tab is back. */
+  function retry() {
+    const user = client?.auth.currentUser;
+    if (user?.emailVerified && currentUid !== user.uid && !document.hidden) void changed(user);
   }
   /** Completes either a first-factor sign-in or the Firebase TOTP challenge it returns. @param {Function} operation Firebase credential operation. @returns {Promise<void>} Completion. */
   async function authorize(operation) {
@@ -486,6 +497,8 @@ export function createAccountConnection(host) {
       status("error");
     }
   }
+  window.addEventListener("online", retry);
+  document.addEventListener("visibilitychange", retry);
   document.addEventListener("click", (event) => void click(event));
   document.addEventListener("submit", (event) => void submit(event), true);
   document.addEventListener("input", typedUsername, true);
