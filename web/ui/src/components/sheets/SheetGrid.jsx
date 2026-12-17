@@ -5,6 +5,7 @@ import { picked, DEFAULT_COLS, setCells, clearRange, setFormat, fillRange, range
 import { ruleStyler, wrappedHeights, overlaps, inRect } from "../../pages/sheets/rules.js";
 import FormulaInput from "./FormulaInput.jsx";
 import FilterMenu from "./FilterMenu.jsx";
+import { fitWidth } from "../../pages/sheets/fit.js";
 import { hiddenRows, rowOrder } from "../../pages/sheets/filter.js";
 
 export const ROW_H = 24, HEAD_H = 26, GUTTER = 52, OVER_R = 8, OVER_C = 2;
@@ -61,7 +62,7 @@ function Choices({ options, box, value, onPick, onClose }) {
  * Virtualised, keyboard-driven grid. Only visible, non-empty cells exist in the DOM. Frozen rows and columns are separate
  * panes that share one set of coordinates with the scrolling area, so a box or a merged cell lines up across all four.
  */
-export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointPrefix = "", onDraft, onFind, onFilter, children }) {
+export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointPrefix = "", onDraft, onFind, onFilter, onMenu, children }) {
   const [menu, setMenu] = useState(null), [choices, setChoices] = useState(null);
   const [fillTo, setFillTo] = useState(null);
   const data = useSyncExternalStore(store.subscribe, store.get);
@@ -166,7 +167,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
     if (resize) {
       e.preventDefault(); const c = Number(resize.dataset.resize), before = store.get(), startX = e.clientX, startW = colWidth(before, c);
       const move = (ev2) => store.quiet({ ...before, widths: { ...before.widths, [c]: clamp(Math.round(startW + ev2.clientX - startX), MIN_COL_WIDTH, MAX_COL_WIDTH) } });
-      const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); store.checkpoint(before); };
+      const up = (ev2) => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); if (ev2.clientX !== startX) store.checkpoint(before); };
       window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); return;
     }
     const pane = e.target.closest("[data-pane]");
@@ -215,7 +216,36 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
     if (e.target.closest("[data-check]")) { toggleChecks({ r1: hit.r, c1: hit.c, r2: hit.r, c2: hit.c }, hit); return; }
     dragSelect((ev2) => { const h2 = cellAt(ev2); setSel((p) => (p.fr === h2.r && p.fc === h2.c ? p : { ...p, fr: h2.r, fc: h2.c })); });
   };
-  const onDoubleClick = (e) => { if (e.target.closest(".sx-resize,.sx-ch,.sx-rh,.sx-corner,.sx-editor,.sx-filter-btn,.sx-drop,[data-check]")) return; const s = latest.current.sel; startEdit(s.ar, s.ac); };
+  /** Double-clicking a column's border makes it as wide as its longest text; with several columns picked, each of them. */
+  const fitColumns = (col) => {
+    const d = store.get(), r = rangeOf(latest.current.sel);
+    const wholeColumns = r.r1 === 0 && r.r2 >= latest.current.nRows - 1 && col >= r.c1 && col <= r.c2;
+    const context = document.createElement("canvas").getContext("2d"), font = getComputedStyle(root.current);
+    const measure = (text, f) => { context.font = `${f?.i ? "italic " : ""}${f?.b ? "700" : font.fontWeight} ${font.fontSize} ${font.fontFamily}`; return context.measureText(text).width; };
+    const evaluator = store.evaluator(), textOf = (row, c, f) => (d.rows[row]?.[c] || evaluator.spilled(row, c) ? displayText(evaluator.value(row, c), f?.n, f?.d) : "");
+    const widths = { ...d.widths };
+    for (let c = wholeColumns ? r.c1 : col; c <= (wholeColumns ? r.c2 : col); c++) { const w = fitWidth(d, c, textOf, measure); if (w) widths[c] = w; }
+    store.set({ ...d, widths });
+  };
+  const onContextMenu = (e) => {
+    if (edit || e.target.closest(".sx-editor,.sx-filter-btn,.sx-drop,.sx-chart")) return;
+    const head = e.target.closest("[data-col]"), row = e.target.closest("[data-row]"), pane = e.target.closest("[data-pane]");
+    const { nRows: n, nCols: nc, sel: s } = latest.current, r = rangeOf(s);
+    if (head) {
+      const c = Number(head.dataset.col);
+      if (!(c >= r.c1 && c <= r.c2 && r.r1 === 0 && r.r2 >= n - 1)) select({ ar: 0, ac: c, fr: n - 1, fc: c });
+    } else if (row) {
+      const i = Number(row.dataset.row);
+      if (!(i >= r.r1 && i <= r.r2 && r.c1 === 0 && r.c2 >= nc - 1)) select({ ar: i, ac: 0, fr: i, fc: nc - 1 });
+    } else if (pane && e.clientX) {
+      const hit = cellAt(e);
+      if (!(hit.r >= r.r1 && hit.r <= r.r2 && hit.c >= r.c1 && hit.c <= r.c2)) select(cellSel(hit.r, hit.c));
+    }
+    e.preventDefault(); root.current.focus();
+    const box = root.current.querySelector(".sx-active")?.getBoundingClientRect(); // opened from the keyboard: at the cell
+    onMenu?.({ x: e.clientX || box?.left || 80, y: e.clientY || box?.bottom || 80, kind: head ? "column" : row ? "row" : "cell" });
+  };
+  const onDoubleClick = (e) => { const edge = e.target.closest("[data-resize]"); if (edge) { fitColumns(Number(edge.dataset.resize)); return; } if (e.target.closest(".sx-resize,.sx-ch,.sx-rh,.sx-corner,.sx-editor,.sx-filter-btn,.sx-drop,[data-check]")) return; const s = latest.current.sel; startEdit(s.ar, s.ac); };
 
   // ----- keyboard & clipboard -----
   const onKeyDown = (e) => {
@@ -349,7 +379,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
 
   return (
     <div ref={root} className="sx-grid" role="grid" aria-label="Spreadsheet" aria-rowcount={nRows} aria-colcount={nCols} aria-multiselectable="true" tabIndex={0} style={gridStyle}
-      onMouseDown={onMouseDown} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown} onCopy={onCopy} onCut={onCut} onPaste={onPaste}>
+      onMouseDown={onMouseDown} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} onKeyDown={onKeyDown} onCopy={onCopy} onCut={onCut} onPaste={onPaste}>
       <div className="sx-corner" aria-label="Select all" />
       <div className={`sx-colhead${fCols ? " is-frozen" : ""}`}><div className="sx-inner" style={{ width: frozenW, height: HEAD_H }}>{colHeads(frozenColIds)}</div></div>
       <div className="sx-colhead"><div ref={colheadIn} className="sx-inner" style={{ width: totalW, height: HEAD_H }}>{colHeads(bodyCols)}</div></div>

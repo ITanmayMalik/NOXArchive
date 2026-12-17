@@ -259,3 +259,9 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
 .sx-border-colours { display: flex; justify-content: space-between; gap: 4px; }
 .sx-menu-panel .sx-border-colours button { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; }
 .sx-menu-panel .sx-border-colours button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* Right-click menu */
+.sx-context { width: 232px; gap: 1px; }
+.sx-context hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.sx-context button:disabled { opacity: .45; cursor: default; }
+.sx-context button:hover:not(:disabled), .sx-context button:focus-visible { background: var(--wash); }
