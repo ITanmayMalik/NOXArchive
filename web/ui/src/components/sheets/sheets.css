@@ -204,3 +204,19 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
 .sx-form li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .sx-form p { margin: 0; }
 .sx-menu-panel { max-height: min(70vh, 560px); overflow-y: auto; }
+.sx-export summary { list-style: none; cursor: pointer; }
+.sx-export .sx-menu-panel { right: 0; left: auto; }
+#sx-print { display: none; }
+@media print {
+  body:has(> #sx-print) > :not(#sx-print) { display: none !important; }
+  body:has(> #sx-print) { background: #fff !important; }
+  #sx-print { display: block; color: #000; font: 10pt/1.35 system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #sx-print h1 { font-size: 13pt; margin: 0 0 8pt; }
+  #sx-print table { border-collapse: collapse; }
+  #sx-print td { border: 1px solid #999; padding: 2pt 6pt; vertical-align: top; white-space: pre-wrap; }
+  #sx-print.no-lines td { border-color: transparent; }
+  #sx-print .is-num { text-align: right; } #sx-print .is-b { font-weight: 700; } #sx-print .is-i { font-style: italic; }
+  #sx-print .is-u { text-decoration: underline; } #sx-print .is-s { text-decoration: line-through; }
+  #sx-print .bg-red { background: #f8cecc; } #sx-print .bg-green { background: #d5e8d4; } #sx-print .bg-blue { background: #dae8fc; }
+  #sx-print .bg-yellow { background: #fff2cc; } #sx-print .bg-purple { background: #e1d5e7; } #sx-print .bg-gray { background: #ededed; }
+}
