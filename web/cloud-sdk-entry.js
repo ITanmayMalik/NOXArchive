@@ -13,6 +13,9 @@ export {
   getMultiFactorResolver,
   TotpMultiFactorGenerator,
   multiFactor,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   updateProfile,
   applyActionCode,
 } from "firebase/auth";
