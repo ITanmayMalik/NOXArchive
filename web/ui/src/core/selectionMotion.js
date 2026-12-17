@@ -39,6 +39,10 @@ export function startSelectionMotion() {
       record.target = target;
     }
     if (!target.classList.contains('nox-slider-target')) target.classList.add('nox-slider-target');
+    // The highlight takes the corners of whatever it sits behind: a pill behind a pill, rounded behind rounded.
+    const shape = getComputedStyle(target);
+    set(group, '--slide-radius', parseFloat(shape.borderTopLeftRadius) ? shape.borderRadius : '11px');
+    set(group, '--slide-shape', shape.getPropertyValue('corner-shape') || 'round');
     if (record.box && !group.classList.contains('nox-slider-ready')) group.classList.add('nox-slider-ready');
     const old = record.box;
     if (old && Object.keys(box).every(k => Math.abs(box[k] - old[k]) < .25)) { write(group, box); set(group, '--slide-opacity', '1'); return; }

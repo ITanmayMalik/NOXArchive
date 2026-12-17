@@ -6,7 +6,7 @@
   content: ''; position: absolute; z-index: 0; pointer-events: none;
   left: var(--slide-left, 0px); right: var(--slide-right, 100%);
   top: var(--slide-top, 0px); bottom: var(--slide-bottom, 100%);
-  opacity: var(--slide-opacity, 0); background: var(--accent); border-radius: 11px;
+  opacity: var(--slide-opacity, 0); background: var(--accent); border-radius: var(--slide-radius, 11px); corner-shape: var(--slide-shape, round);
 }
 :root body .nox-slider[data-selection-motion].nox-slider-ready::before {
   transition: left 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-left,0ms), right 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-right,0ms), top 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-top,0ms), bottom 230ms cubic-bezier(.2,.8,.2,1) var(--slide-delay-bottom,0ms), opacity 120ms ease, background-color 160ms ease;
