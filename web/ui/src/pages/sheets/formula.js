@@ -50,10 +50,16 @@ function tokenize(src) {
       if (!closed) fail(ERR.VALUE);
       out.push({ t: "str", v: s }); i = j; continue;
     }
+    if (ch === "'") {
+      let s = "", j = i + 1;
+      while (j < src.length && !(src[j] === "'" && src[j + 1] !== "'")) { if (src[j] === "'") j++; s += src[j++]; }
+      if (src[j + 1] !== "!") fail(ERR.NAME);
+      out.push({ t: "sheet", v: s }); i = j + 2; continue;
+    }
     if ((ch >= "0" && ch <= "9") || (ch === "." && src[i + 1] >= "0" && src[i + 1] <= "9")) {
       NUM_TOKEN.lastIndex = i; const m = NUM_TOKEN.exec(src); out.push({ t: "num", v: Number(m[0]) }); i += m[0].length; continue;
     }
-    if (/[A-Za-z_$]/.test(ch)) { IDENT.lastIndex = i; const m = IDENT.exec(src); out.push({ t: "id", v: m[0] }); i += m[0].length; continue; }
+    if (/[A-Za-z_$]/.test(ch)) { IDENT.lastIndex = i; const m = IDENT.exec(src), sheet = src[i + m[0].length] === "!"; out.push({ t: sheet ? "sheet" : "id", v: m[0] }); i += m[0].length + (sheet ? 1 : 0); continue; }
     const two = src.slice(i, i + 2);
     if (two === "<=" || two === ">=" || two === "<>") { out.push({ t: "op", v: two }); i += 2; continue; }
     if ("+-*/^&=<>(),:%".includes(ch)) { out.push({ t: "op", v: ch }); i++; continue; }
@@ -92,6 +98,10 @@ function parse(src) {
     if (tok.t === "num") return { k: "num", v: tok.v };
     if (tok.t === "str") return { k: "str", v: tok.v };
     if (tok.t === "op" && tok.v === "(") { enter(); const e = comparison(); leave(); if (!isOp(")")) fail(ERR.VALUE); p++; return e; }
+    if (tok.t === "sheet") { // Name!A1 or Name!A1:B2
+      if (toks[p]?.t !== "id" || toks[p + 1]?.v === "(" || !REF_RE.test(toks[p].v)) fail(ERR.NAME);
+      return { ...primary(), sheet: tok.v };
+    }
     if (tok.t === "id") {
       if (isOp("(")) {
         const name = tok.v.toUpperCase(); if (!FUNCTION_NAMES.has(name)) fail(ERR.NAME);
@@ -182,13 +192,13 @@ function numbersOf(args, ev, strictScalars = true) {
 }
 const FUNCS = buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool, concatText: (v) => concatText(v), compare, finite, eachInRange, numbersOf, numeric: NUMERIC });
 
-function evalAst(ast, ctx) {
+function evalAst(ast, ctx, home) {
   const ev = (n) => {
     switch (n.k) {
       case "num": case "str": case "bool": return n.v;
       case "bad": return ERR.REF;
-      case "ref": return ctx.cell(n.r, n.c);
-      case "range": return { k: "range", r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2, rows: ctx.rows, get: ctx.cell };
+      case "ref": { const s = ctx.sheet(n.sheet, home); return s < 0 ? ERR.REF : ctx.cell(s, n.r, n.c); }
+      case "range": { const s = ctx.sheet(n.sheet, home); return s < 0 ? ERR.REF : { k: "range", r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2, rows: ctx.rows(s), get: (r, c) => ctx.cell(s, r, c) }; }
       case "un": { const x = toNumber(scalar(ev(n.x))); return isError(x) ? x : n.op === "-" ? -x : x; }
       case "call": return FUNCS.get(n.name)(n.args, ev);
       case "bin": {
@@ -210,51 +220,61 @@ function evalAst(ast, ctx) {
   return isRange(out) ? scalar(out) : out;
 }
 
-/** Formula cells referenced by an AST that are present in `rows` (single refs and populated range cells). */
-function formulaDeps(ast, rows) {
+/** Formula cells an AST reads (single refs and populated range cells), as [sheet, row, column]. */
+function formulaDeps(ast, ctx, home) {
   const deps = [], seen = new Set();
-  const add = (r, c) => { const raw = rows[r]?.[c]; if (isFormula(raw)) { const k = r * 1000 + c; if (!seen.has(k)) { seen.add(k); deps.push([r, c]); } } };
+  const add = (s, r, c) => { if (isFormula(ctx.rows(s)[r]?.[c])) { const k = cellKey(s, r, c); if (!seen.has(k)) { seen.add(k); deps.push([s, r, c]); } } };
   (function walk(n) {
-    if (n.k === "ref") add(n.r, n.c);
-    else if (n.k === "range") { for (let r = n.r1; r <= Math.min(n.r2, rows.length - 1); r++) { const row = rows[r]; if (!row) continue; for (let c = n.c1; c <= Math.min(n.c2, row.length - 1); c++) add(r, c); } }
+    if (n.k === "ref" || n.k === "range") {
+      const s = ctx.sheet(n.sheet, home); if (s < 0) return;
+      if (n.k === "ref") return add(s, n.r, n.c);
+      const rows = ctx.rows(s);
+      for (let r = n.r1; r <= Math.min(n.r2, rows.length - 1); r++) { const row = rows[r]; if (!row) continue; for (let c = n.c1; c <= Math.min(n.c2, row.length - 1); c++) add(s, r, c); }
+    }
     else if (n.k === "un") walk(n.x);
     else if (n.k === "bin") { walk(n.a); walk(n.b); }
     else if (n.k === "call") n.args.forEach(walk);
   })(ast);
   return deps;
 }
+const cellKey = (s, r, c) => s * 1e7 + r * 1000 + c;
 
 /**
  * Creates a lazy, memoising evaluator over `rows` (array of arrays of raw strings). Dependency order is resolved with an
  * explicit stack so long chains (running totals over 5,000 rows) cannot overflow the call stack; cycles yield #REF!.
+ * `book` lists the workbook's tabs, {sheets:[{name,rows}], self}, so formulas can read Name!A1; `rows` is tab `self`.
  * @returns {{value:(r:number,c:number)=>number|string|boolean|null|SheetError}}
  */
-export function createEvaluator(rows) {
-  const memo = new Map(), key = (r, c) => r * 1000 + c;
-  const literal = (r, c) => parseLiteral(rows[r]?.[c]);
-  const cell = (r, c) => { if (r < 0 || c < 0) return ERR.REF; const k = key(r, c); return memo.has(k) ? memo.get(k) : literal(r, c); };
-  const ctx = { rows, cell };
+export function createEvaluator(rows, book) {
+  const self = book?.self ?? 0, sheets = book ? book.sheets.slice() : [{ rows }];
+  sheets[self] = { ...sheets[self], rows };
+  const byName = new Map(sheets.map((s, i) => [String(s.name ?? "").toLowerCase(), i]));
+  const memo = new Map();
+  const literal = (s, r, c) => parseLiteral(sheets[s].rows[r]?.[c]);
+  const cell = (s, r, c) => { if (r < 0 || c < 0) return ERR.REF; const k = cellKey(s, r, c); return memo.has(k) ? memo.get(k) : literal(s, r, c); };
+  const ctx = { cell, rows: (s) => sheets[s].rows, sheet: (name, home) => (name === undefined ? home : byName.get(name.toLowerCase()) ?? -1) };
   function compute(r0, c0) {
     const raw0 = rows[r0]?.[c0];
-    if (!isFormula(raw0)) return literal(r0, c0);
-    const root = key(r0, c0); if (memo.has(root)) return memo.get(root);
-    const stack = [{ r: r0, c: c0, k: root, deps: null, i: 0, cycle: false, ast: null }], active = new Set();
+    if (!isFormula(raw0)) return literal(self, r0, c0);
+    const root = cellKey(self, r0, c0); if (memo.has(root)) return memo.get(root);
+    const frame = (s, r, c, k) => ({ s, r, c, k, deps: null, i: 0, cycle: false, ast: null });
+    const stack = [frame(self, r0, c0, root)], active = new Set();
     while (stack.length) {
       const f = stack[stack.length - 1];
       if (!f.deps) {
-        const parsed = parseFormula(rows[f.r][f.c]);
+        const parsed = parseFormula(sheets[f.s].rows[f.r][f.c]);
         if (parsed.error) { memo.set(f.k, parsed.error); stack.pop(); continue; }
-        f.ast = parsed.ast; f.deps = formulaDeps(f.ast, rows); active.add(f.k);
+        f.ast = parsed.ast; f.deps = formulaDeps(f.ast, ctx, f.s); active.add(f.k);
       }
       let pushed = false;
       while (f.i < f.deps.length) {
-        const [dr, dc] = f.deps[f.i++], dk = key(dr, dc);
+        const [ds, dr, dc] = f.deps[f.i++], dk = cellKey(ds, dr, dc);
         if (memo.has(dk)) continue;
         if (active.has(dk)) { f.cycle = true; continue; }
-        stack.push({ r: dr, c: dc, k: dk, deps: null, i: 0, cycle: false, ast: null }); pushed = true; break;
+        stack.push(frame(ds, dr, dc, dk)); pushed = true; break;
       }
       if (pushed) continue;
-      memo.set(f.k, f.cycle ? ERR.REF : evalAst(f.ast, ctx));
+      memo.set(f.k, f.cycle ? ERR.REF : evalAst(f.ast, ctx, f.s));
       active.delete(f.k); stack.pop();
     }
     return memo.get(root);
@@ -281,27 +301,42 @@ export function displayText(v, numFormat) {
 }
 
 // ---------- reference rewriting (insert/delete/sort keep formulas pointing at the same data) ----------
-const REF_SCAN = /"(?:[^"]|"")*"|(?<![A-Za-z0-9_$.])(\$?[A-Za-z]{1,3}\$?\d{1,6})(?::(\$?[A-Za-z]{1,3}\$?\d{1,6}))?(?![A-Za-z0-9_(])/g;
+// A string, or an optional Name! followed by a cell or a range.
+const REF_SCAN = /"(?:[^"]|"")*"|(?<![A-Za-z0-9_$.'])((?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_]*)!)?(\$?[A-Za-z]{1,3}\$?\d{1,6})(?::(\$?[A-Za-z]{1,3}\$?\d{1,6}))?(?![A-Za-z0-9_(!'])/g;
 const REF_PARTS = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/;
+/** "Sales!" or "'My sheet'!" to the tab name. */
+const sheetOf = (prefix) => (prefix[0] === "'" ? prefix.slice(1, -2).replace(/''/g, "'") : prefix.slice(0, -1));
+/** A tab name as a formula writes it. */
+export const quoteSheet = (name) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`);
+
 /**
- * Rewrites every cell reference in formula text (string literals are left alone).
+ * Rewrites cell references in formula text (string literals are left alone).
  * @param {string} raw Formula starting with "=".
  * @param {(r:number,c:number,role:"single"|"start"|"end")=>[number,number]|null} map New position, or null when the target is gone.
  * Refs that map to null become A0, which evaluates to #REF!.
+ * @param {string} [sheet] Rewrite only references that name this tab; without it, only those that name none.
  */
-export function rewriteRefs(raw, map) {
+export function rewriteRefs(raw, map, sheet) {
   if (!isFormula(raw)) return raw;
   const one = (text, role) => {
     const m = REF_PARTS.exec(text); if (!m) return null;
     const r = Number(m[4]) - 1, c = colIndex(m[2]); if (r < 0 || r >= MAX_ROWS || c < 0 || c >= MAX_COLS) return null;
     const to = map(r, c, role); return to && to[0] >= 0 && to[1] >= 0 && to[0] < MAX_ROWS && to[1] < MAX_COLS ? `${m[1]}${colName(to[1])}${m[3]}${to[0] + 1}` : null;
   };
-  return raw.replace(REF_SCAN, (all, a, b) => {
+  return raw.replace(REF_SCAN, (all, prefix, a, b) => {
     if (all[0] === '"') return all;
-    if (!b) return one(a, "single") ?? "A0";
+    if (sheet === undefined ? prefix : !prefix || sheetOf(prefix).toLowerCase() !== sheet.toLowerCase()) return all;
+    const p = prefix ?? "";
+    if (!b) return p + (one(a, "single") ?? "A0");
     const x = one(a, "start"), y = one(b, "end");
-    return x && y ? `${x}:${y}` : "A0";
+    return p + (x && y ? `${x}:${y}` : "A0");
   });
+}
+
+/** Points references that name tab `from` at `to`. */
+export function renameSheetRefs(raw, from, to) {
+  if (!isFormula(raw)) return raw;
+  return raw.replace(REF_SCAN, (all, prefix) => (all[0] !== '"' && prefix && sheetOf(prefix).toLowerCase() === from.toLowerCase() ? `${quoteSheet(to)}!${all.slice(prefix.length)}` : all));
 }
 
 /** Moves relative references by (dr, dc), as copying a formula does. A $ pins that part. */
@@ -312,9 +347,9 @@ export function shiftRefs(raw, dr, dc) {
     const c = colIndex(m[2]) + (m[1] ? 0 : dc), r = Number(m[4]) - 1 + (m[3] ? 0 : dr);
     return r >= 0 && c >= 0 && r < MAX_ROWS && c < MAX_COLS ? `${m[1]}${colName(c)}${m[3]}${r + 1}` : null;
   };
-  return raw.replace(REF_SCAN, (all, a, b) => {
+  return raw.replace(REF_SCAN, (all, prefix = "", a, b) => {
     if (all[0] === '"') return all;
-    if (!b) return move(a) ?? "A0";
-    const x = move(a), y = move(b); return x && y ? `${x}:${y}` : "A0";
+    if (!b) return prefix + (move(a) ?? "A0");
+    const x = move(a), y = move(b); return prefix + (x && y ? `${x}:${y}` : "A0");
   });
 }

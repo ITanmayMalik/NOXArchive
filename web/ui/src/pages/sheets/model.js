@@ -1,6 +1,6 @@
 // Immutable sheet data model. Every operation returns a new data object and shares untouched rows with the old one,
 // so undo history is just a stack of pointers and React can compare rows by identity.
-import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, shiftRefs, cellName } from "./formula.js";
+import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, renameSheetRefs, shiftRefs, cellName } from "./formula.js";
 import { cleanCharts, shiftCharts } from "./charts.js";
 import { cleanFilter, shiftFilter, shownText } from "./filter.js";
 import { parseDelimited, toTsv, toCsv } from "./csv.js";
@@ -121,20 +121,20 @@ export function fillRange(data, source, target, hidden = []) {
 }
 
 /** Cells whose contents include the text, in reading order. */
-export function findCells(data, query, hidden = []) {
-  const q = query.toLowerCase(), out = [], skip = new Set(hidden), ev = createEvaluator(data.rows);
+export function findCells(data, query, hidden = [], ev = createEvaluator(data.rows)) {
+  const q = query.toLowerCase(), out = [], skip = new Set(hidden);
   if (q) data.rows.forEach((row, r) => !skip.has(r) && row.forEach((v, c) => { if (v.toLowerCase().includes(q) || shownText(data, ev, r, c).toLowerCase().includes(q)) out.push({ r, c }); }));
   return out;
 }
-export function replaceAll(data, query, replacement, hidden = []) {
+export function replaceAll(data, query, replacement, hidden = [], ev) {
   if (!query) return data;
   const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-  return setCells(data, findCells(data, query, hidden).map(({ r, c }) => ({ r, c, v: rawAt(data, r, c).replace(re, () => replacement) })));
+  return setCells(data, findCells(data, query, hidden, ev).map(({ r, c }) => ({ r, c, v: rawAt(data, r, c).replace(re, () => replacement) })));
 }
 
 /** A SUM of the numbers just above the cell, or failing that just to its left. "" when there are none. */
-export function autoSum(data, r, c) {
-  const ev = createEvaluator(data.rows), isNum = (rr, cc) => typeof ev.value(rr, cc) === "number";
+export function autoSum(data, r, c, ev = createEvaluator(data.rows)) {
+  const isNum = (rr, cc) => typeof ev.value(rr, cc) === "number";
   let top = r; while (top > 0 && isNum(top - 1, c)) top--;
   if (top < r) return `=SUM(${cellName(top, c)}:${cellName(r - 1, c)})`;
   let left = c; while (left > 0 && isNum(r, left - 1)) left--;
@@ -144,19 +144,31 @@ export function autoSum(data, r, c) {
 const remapFmt = (fmt, fn) => { const out = {}; for (const [k, v] of Object.entries(fmt)) { const [r, c] = k.split(",").map(Number), t = fn(r, c); if (t) out[keyOf(t[0], t[1])] = v; } return out; };
 const remapWidths = (widths, fn) => { const out = {}; for (const [k, v] of Object.entries(widths)) { const t = fn(Number(k)); if (t !== null) out[t] = v; } return out; };
 
-/** Rewrites formulas in every row with `map`; untouched rows keep their identity. */
-const rewriteAll = (rows, map) => rows.map((row) => (row.some(isFormula) ? row.map((v) => (isFormula(v) ? rewriteRefs(v, map) : v)) : row));
+/** Runs `fn` over every formula; rows it leaves unchanged keep their identity. */
+const mapFormulas = (rows, fn) => { let changed = false; const out = rows.map((row) => { if (!row.some(isFormula)) return row; const next = row.map((v) => (isFormula(v) ? fn(v) : v)); if (next.every((v, i) => v === row[i])) return row; changed = true; return next; }); return changed ? out : rows; };
+const rewriteAll = (rows, map) => mapFormulas(rows, (v) => rewriteRefs(v, map));
+/** Where a reference goes when n rows ("r") or columns ("c") are inserted (n > 0) or deleted (n < 0) at `at`. */
+export const shiftMap = (axis, at, n) => (r, c, role) => {
+  const i = axis === "r" ? r : c, put = (x) => (axis === "r" ? [x, c] : [r, x]);
+  if (n > 0) return put(i >= at ? i + n : i);
+  return i >= at - n ? put(i + n) : i < at ? put(i) : role === "single" ? null : role === "start" ? put(at) : at > 0 ? put(at - 1) : null;
+};
+const withRows = (data, rows) => (rows === data.rows ? data : { ...data, rows });
+/** Keeps formulas that name tab `sheet` on their data after its rows or columns moved: `shifts` is a list of [axis, at, n]. */
+export const followShifts = (data, sheet, shifts) => withRows(data, mapFormulas(data.rows, (v) => shifts.reduce((s, [axis, at, n]) => rewriteRefs(s, shiftMap(axis, at, n), sheet), v)));
+/** Keeps formulas on a tab that was renamed. */
+export const followRename = (data, from, to) => withRows(data, mapFormulas(data.rows, (v) => renameSheetRefs(v, from, to)));
 
 export function insertRows(data, at, n = 1) {
   if (data.nRows + n > MAX_ROWS || at < 0) return data;
   let rows = data.rows.slice(); if (at < rows.length) rows.splice(at, 0, ...Array.from({ length: n }, () => []));
-  rows = rewriteAll(rows, (r, c) => [r >= at ? r + n : r, c]);
+  rows = rewriteAll(rows, shiftMap("r", at, n));
   return { ...data, rows, filter: shiftFilter(data.filter, "r", at, n), charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
 }
 export function deleteRows(data, at, n = 1) {
   if (data.nRows - n < 1) return data;
   let rows = data.rows.slice(); rows.splice(at, n);
-  rows = rewriteAll(rows, (r, c, role) => (r >= at + n ? [r - n, c] : r < at ? [r, c] : role === "single" ? null : role === "start" ? [at, c] : at > 0 ? [at - 1, c] : null));
+  rows = rewriteAll(rows, shiftMap("r", at, -n));
   return { ...data, rows, filter: shiftFilter(data.filter, "r", at, -n), charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
 }
 /** Deletes the rows of a range that can be seen: rows a filter is hiding stay. */
@@ -168,13 +180,13 @@ export function deleteShownRows(data, r1, r2, hidden = []) {
 export function insertCols(data, at, n = 1) {
   if (data.nCols + n > MAX_COLS || at < 0) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...Array(n).fill(""), ...row.slice(at)] : row));
-  rows = rewriteAll(rows, (r, c) => [r, c >= at ? c + n : c]);
+  rows = rewriteAll(rows, shiftMap("c", at, n));
   return { ...data, rows, filter: shiftFilter(data.filter, "c", at, n), charts: shiftCharts(data.charts, "c", at, n), nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
 }
 export function deleteCols(data, at, n = 1) {
   if (data.nCols - n < 1) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...row.slice(at + n)] : row));
-  rows = rewriteAll(rows, (r, c, role) => (c >= at + n ? [r, c - n] : c < at ? [r, c] : role === "single" ? null : role === "start" ? [r, at] : at > 0 ? [r, at - 1] : null));
+  rows = rewriteAll(rows, shiftMap("c", at, -n));
   return { ...data, rows, filter: shiftFilter(data.filter, "c", at, -n), charts: shiftCharts(data.charts, "c", at, -n), nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
 }
 
@@ -183,11 +195,11 @@ const kind = (v) => (v === null || v === "" ? 3 : isError(v) ? 2 : typeof v === 
  * Sorts data rows (all rows below the frozen header when the header is frozen) by the computed value of column `col`.
  * Blanks always sort last. Formulas move with their row but their references are not rewritten.
  */
-export function sortByColumn(data, col, dir = "asc", bounds) {
+export function sortByColumn(data, col, dir = "asc", bounds, ev) {
   const start = bounds?.from ?? (data.frozen ? 1 : 0), rMax = Math.min(usedBounds(data).rMax, bounds?.to ?? MAX_ROWS);
   if (rMax < start + 1) return data;
-  const ev = createEvaluator(data.rows), idx = [];
-  for (let r = start; r <= rMax; r++) idx.push({ r, v: ev.value(r, col) });
+  const values = ev ?? createEvaluator(data.rows), idx = [];
+  for (let r = start; r <= rMax; r++) idx.push({ r, v: values.value(r, col) });
   const sign = dir === "desc" ? -1 : 1;
   idx.sort((a, b) => {
     const ka = kind(a.v), kb = kind(b.v);
@@ -224,12 +236,12 @@ export function pasteText(data, r, c, text, hidden = []) {
 }
 
 /** Computed values for export: every used cell, numbers as numbers. */
-export function computedGrid(data) {
-  const { rMax, cMax } = usedBounds(data), ev = createEvaluator(data.rows), out = [];
+export function computedGrid(data, ev = createEvaluator(data.rows)) {
+  const { rMax, cMax } = usedBounds(data), out = [];
   for (let r = 0; r <= rMax; r++) { const row = []; for (let c = 0; c <= cMax; c++) { const v = ev.value(r, c); row.push(v === null ? "" : isError(v) ? v.code : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : v); } out.push(row); }
   return out;
 }
-export const exportCsvText = (data) => toCsv(computedGrid(data));
+export const exportCsvText = (data, ev) => toCsv(computedGrid(data, ev));
 
 /** Sum / average / count of numeric cells in a range, for the status bar. */
 export function summarize(data, ev, { r1, c1, r2, c2 }, hidden = []) {

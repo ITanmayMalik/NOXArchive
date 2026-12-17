@@ -18,7 +18,9 @@ export function formulaContext(text, caret = text.length) {
     else if (ch === "," && stack.length) stack[stack.length - 1].arg++;
     word = "";
   }
-  const m = inString ? null : /(^=|[=(,+\-*/^&<>]\s*)([A-Za-z]*)$/.exec(s);
+  // No function names inside a quoted tab name, which would otherwise look like the start of one.
+  const quoted = (s.replace(/"[^"]*"/g, "").split("'").length - 1) % 2 === 1;
+  const m = inString || quoted ? null : /(^=|[=(,+\-*/^&<>]\s*)([A-Za-z]*)$/.exec(s);
   const call = [...stack].reverse().find((f) => f.name) ?? null;
   return { partial: m ? { start: s.length - m[2].length, text: m[2] } : null, call, inString };
 }

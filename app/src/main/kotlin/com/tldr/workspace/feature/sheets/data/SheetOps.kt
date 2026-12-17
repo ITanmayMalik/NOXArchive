@@ -13,8 +13,9 @@ internal data class CellFormat(
     val isEmpty: Boolean get() = !bold && !italic && align == null && number == null
 }
 
+// Strings and references into another tab (Name!A1, web only) match without a group, so they are left as they are.
 private val refScan = Regex(
-    "\"[^\"]*+(?:\"\"[^\"]*+)*+\"|(?<![A-Za-z0-9_$.])(\\$?[A-Za-z]{1,3}\\$?\\d{1,6})(?::(\\$?[A-Za-z]{1,3}\\$?\\d{1,6}))?(?![A-Za-z0-9_(])",
+    "\"[^\"]*+(?:\"\"[^\"]*+)*+\"|(?:'(?:[^']|'')++'|(?<![A-Za-z0-9_$.])[A-Za-z_][A-Za-z0-9_]*+)!\\$?[A-Za-z]{1,3}\\$?\\d{1,6}(?::\\$?[A-Za-z]{1,3}\\$?\\d{1,6})?|(?<![A-Za-z0-9_$.])(\\$?[A-Za-z]{1,3}\\$?\\d{1,6})(?::(\\$?[A-Za-z]{1,3}\\$?\\d{1,6}))?(?![A-Za-z0-9_(])",
 )
 private val refParts = Regex("^(\\$?)([A-Za-z]{1,3})(\\$?)(\\d+)$")
 
@@ -34,7 +35,7 @@ private fun rewriteRefs(raw: String, map: (Int, Int, Role) -> Pair<Int, Int>?): 
         return "$dollarColumn${columnName(toColumn)}$dollarRow${toRow + 1}"
     }
     return refScan.replace(raw) { found ->
-        if (found.value.startsWith("\"")) return@replace found.value
+        if (found.groups[1] == null) return@replace found.value
         val first = found.groupValues[1]
         val second = found.groupValues[2]
         if (second.isEmpty()) return@replace one(first, Role.Single) ?: "A0"
