@@ -643,7 +643,7 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['name', 'tab', 'r', 'c', 'at'])
             && sizedText(request.resource.data.name, 120) && sizedText(request.resource.data.tab, 40)
             && request.resource.data.r is int && request.resource.data.r >= 0 && request.resource.data.r < 5000
-            && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c < 100
+            && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c < 250
             && request.resource.data.at == request.time;
           allow delete: if owns(uid);
         }

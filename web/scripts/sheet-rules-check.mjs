@@ -43,6 +43,8 @@ try {
   await ok(sdk.setDoc(at(bob, sheetId, "presence", "bobby"), here));
   await no(sdk.setDoc(at(bob, sheetId, "presence", "alice"), here));
   await no(sdk.setDoc(at(bob, sheetId, "presence", "bobby"), { ...here, r: 6000 }));
+  await ok(sdk.setDoc(at(bob, sheetId, "presence", "bobby"), { ...here, c: 249 }));
+  await no(sdk.setDoc(at(bob, sheetId, "presence", "bobby"), { ...here, c: 250 }));
   await ok(list(alice, "presence", 50));
   await ok(sdk.deleteDoc(at(bob, sheetId, "presence", "bobby")));
   await ok(sdk.updateDoc(at(bob, sheetId), { title: "Renamed" }));
