@@ -3,6 +3,19 @@ import { chatImage } from "../chat-image.js";
 export function timestamp(value) {
   return value?.toMillis?.() ?? null;
 }
+/** Turns the stored { uid: [emoji] } map into { emoji: [names] }, with "You" for the signed-in account. @param {object} stored Saved reactions. @param {string} uid Current account. @param {Array} members Roster. @returns {object} Reactions by emoji. */
+export function cloudReactions(stored, uid, members = []) {
+  const out = {}, used = new Map();
+  for (const [who, emojis] of Object.entries(stored || {})) {
+    let name = who === uid ? "You" : members.find((member) => member.uid === who)?.name || "Teammate";
+    // Two people with the same name still count as two.
+    const seen = used.get(name) || 0;
+    used.set(name, seen + 1);
+    if (seen) name = `${name} (${seen + 1})`;
+    for (const emoji of Array.isArray(emojis) ? emojis : []) (out[emoji] ||= []).push(name);
+  }
+  return out;
+}
 /** Projects Android's message schema into the website without retaining text in an unsent tombstone. @param {object} document Firestore document. @param {string} channel Web conversation ID. @param {string} uid Current account. @param {Array} members Roster. @param {Array} presence Read markers. @returns {object} Message record. */
 export function cloudMessage(
   document,
@@ -50,6 +63,8 @@ export function cloudMessage(
     readBy,
     peerCount: Math.max(0, members.length - 1),
     ...(unsent ? { unsentAt: timestamp(data.unsentAt) || true } : {}),
+    ...(!unsent && data.editedAt ? { editedAt: new Date(timestamp(data.editedAt) ?? Date.now()).toISOString() } : {}),
+    ...(!unsent && data.reactions ? { reactions: cloudReactions(data.reactions, uid, members) } : {}),
     ...(!unsent && data.replyToId
       ? {
           replyTo: {

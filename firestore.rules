@@ -237,6 +237,28 @@ service cloud.firestore {
         && request.resource.data.sentAt == resource.data.sentAt;
     }
 
+    // The sender may reword their own message; it is stamped as edited.
+    function editShape() {
+      return owns(resource.data.sender)
+        && resource.data.get('unsent', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'editedAt'])
+        && sizedText(request.resource.data.body, 4000)
+        && request.resource.data.editedAt == request.time;
+    }
+
+    // Reactions are kept per account, so each person can only change their own entry.
+    function reactionShape() {
+      let before = resource.data.get('reactions', {});
+      let after = request.resource.data.get('reactions', {});
+      return resource.data.get('unsent', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && after is map
+        && after.diff(before).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in after)
+          || (after[request.auth.uid] is list && after[request.auth.uid].size() <= 6
+            && after[request.auth.uid].hasOnly(['👍', '❤️', '🎉', '👀', '✅', '🙏'])));
+    }
+
     function threadActivityUpdate() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt', 'lastSender'])
         && request.resource.data.lastMessageAt == request.time
@@ -459,7 +481,7 @@ service cloud.firestore {
         allow get: if chatReader(spaceId);
         allow list: if chatReader(spaceId) && request.query.limit <= 40;
         allow create: if chatReader(spaceId) && messageShape(messageId);
-        allow update: if chatReader(spaceId) && unsendShape();
+        allow update: if chatReader(spaceId) && (unsendShape() || editShape() || reactionShape());
       }
 
       match /groupPresence/{uid} {
@@ -672,7 +694,7 @@ service cloud.firestore {
           allow get: if participant(spaceId, directId);
           allow list: if participant(spaceId, directId) && request.query.limit <= 40;
           allow create: if participant(spaceId, directId) && messageShape(messageId);
-          allow update: if participant(spaceId, directId) && unsendShape();
+          allow update: if participant(spaceId, directId) && (unsendShape() || editShape() || reactionShape());
         }
 
         match /directPresence/{uid} {
