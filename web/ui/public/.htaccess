@@ -31,11 +31,11 @@ RewriteRule ^ app.html [L]
   Header always set Content-Security-Policy "frame-ancestors 'self' https://thenoxprojects.com; upgrade-insecure-requests"
   Header always set Strict-Transport-Security "max-age=31536000"
   # only files whose name changes with their content may be kept for a year
-  <FilesMatch "\.(js|css)$">
-    Header set Cache-Control "no-cache"
-  </FilesMatch>
   SetEnvIf Request_URI "^/(assets|fonts)/" nox_hashed
-  Header set Cache-Control "public, max-age=31536000, immutable" env=nox_hashed
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable" env=nox_hashed
+    Header set Cache-Control "no-cache" env=!nox_hashed
+  </FilesMatch>
   <FilesMatch "\.(woff2|woff)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
