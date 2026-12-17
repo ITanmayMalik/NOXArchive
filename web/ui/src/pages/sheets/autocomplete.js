@@ -26,11 +26,12 @@ export function formulaContext(text, caret = text.length) {
 }
 
 /** Functions to offer at the caret. A bare "=" offers the common ones. */
-export function suggestions(text, caret = text.length, limit = 8) {
+export function suggestions(text, caret = text.length, limit = Infinity) {
   const at = formulaContext(text, caret);
   if (!at?.partial) return [];
   const q = at.partial.text.toUpperCase();
-  if (!q) return text === "=" ? COMMON.map((n) => FUNCTION_DOCS.find((d) => d[0] === n)) : [];
+  // A bare "=" lists every function, the everyday ones first.
+  if (!q) return text === "=" ? [...COMMON.map((n) => FUNCTION_DOCS.find((d) => d[0] === n)), ...FUNCTION_DOCS.filter((d) => !COMMON.includes(d[0])).sort((a, b) => a[0].localeCompare(b[0]))] : [];
   return FUNCTION_DOCS.filter((d) => d[0].startsWith(q)).slice(0, limit);
 }
 
