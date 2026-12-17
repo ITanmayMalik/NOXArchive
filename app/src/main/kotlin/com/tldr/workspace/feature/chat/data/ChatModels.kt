@@ -20,6 +20,8 @@ internal data class MessageReply(val messageId: String, val sender: String, val 
 internal data class ChatMessage(
     val id: String, val sender: String, val body: String, val time: Instant?, val pending: Boolean,
     val unsent: Boolean = false, val replyTo: MessageReply? = null,
+    /** Small data URL of a photo sent from the website, or null. */
+    val image: String? = null,
 )
 internal data class ChatPage(val messages: List<ChatMessage>, val oldest: com.tldr.workspace.core.backend.PageCursor?, val hasMore: Boolean)
 internal data class UserChatState(

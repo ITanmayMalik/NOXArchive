@@ -22,8 +22,8 @@ export function refusal(file) {
   return file.size > IMAGE_SOURCE_LIMIT ? "Choose an image smaller than 30 MB." : "";
 }
 
-/** @returns {Promise<string>} A WebP (or JPEG) data URL no longer than IMAGE_DATA_LIMIT. */
-export async function compressImage(file) {
+/** @returns {Promise<string>} A WebP (or JPEG) data URL no longer than `limit`. */
+export async function compressImage(file, limit = IMAGE_DATA_LIMIT) {
   const reason = refusal(file);
   if (reason) throw new Error(reason);
   const image = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw new Error("This file could not be read as an image."); });
@@ -38,7 +38,7 @@ export async function compressImage(file) {
           context.globalCompositeOperation = "destination-over"; context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height); context.globalCompositeOperation = "source-over";
           data = canvas.toDataURL("image/jpeg", quality);
         }
-        if (data.length <= IMAGE_DATA_LIMIT) return data;
+        if (data.length <= limit) return data;
       }
     }
     throw new Error("This image could not be made small enough. Choose another one.");

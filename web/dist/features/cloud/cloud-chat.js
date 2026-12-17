@@ -1,6 +1,7 @@
 import { address } from "../address.js";
 import {projectSlotWrite} from "./project-slots.js";
 import {currentPlan,assertAccountFeature} from "../plans.js";
+import { chatImage, PHOTO_TEXT } from "../chat-image.js";
 import { watchPages } from "./firestore-pages.js";
 import { cloudMessage } from "./cloud-chat-data.js";
 import { signedInAccount } from "./account-session.js";
@@ -375,7 +376,7 @@ export function createCloudChat({ sdk, db, auth }, host) {
     );
   }
   /** Publishes a deterministic message exactly once across retries. @param {object} target Thread. @param {string} text Body. @param {object|null} reply Parent message. @param {string} id Stable UUID. @returns {Promise<void>} Server acknowledgement. */
-  async function send(target, text, reply, id) {
+  async function send(target, text, reply, id, image = "") {
     await sdk.runTransaction(db, async (tx) => {
       const ref = sdk.doc(target.messages, id);
       if ((await tx.get(ref)).exists()) return;
@@ -383,6 +384,7 @@ export function createCloudChat({ sdk, db, auth }, host) {
         sender: uid,
         body: text,
         sentAt: sdk.serverTimestamp(),
+        ...(image ? { image } : {}),
       };
       if (reply && !reply.unsentAt)
         Object.assign(payload, {
@@ -407,7 +409,8 @@ export function createCloudChat({ sdk, db, auth }, host) {
     const form = event.target,
       field = form.querySelector("textarea"),
       channel = new FormData(form).get("channel"),
-      text = field?.value.trim(),
+      image = chatImage(new FormData(form).get("image")),
+      text = field?.value.trim() || (image ? PHOTO_TEXT : ""),
       target = context(channel);
     if (!target || !text) return;
     if (text.length > 4000) {
@@ -424,9 +427,9 @@ export function createCloudChat({ sdk, db, auth }, host) {
     sending = true;
     field.disabled = true;
     const attempt =
-      ui.cloudRetry?.channel === channel && ui.cloudRetry.text === text
+      ui.cloudRetry?.channel === channel && ui.cloudRetry.text === text && ui.cloudRetry.image === image
         ? ui.cloudRetry
-        : { channel, text, id: crypto.randomUUID() };
+        : { channel, text, image, id: crypto.randomUUID() };
     ui.cloudRetry = attempt;
     const reply = host
       .getState()
@@ -437,7 +440,7 @@ export function createCloudChat({ sdk, db, auth }, host) {
       );
     try {
       await ensureSpace(target);
-      await send(target, text, reply, attempt.id);
+      await send(target, text, reply, attempt.id, image);
       if (stopped) return;
       ui.cloudRetry = null;
       ui.chatDrafts[channel] = "";
@@ -482,6 +485,7 @@ export function createCloudChat({ sdk, db, auth }, host) {
           {
             body: "",
             unsent: true,
+            image: sdk.deleteField(),
             unsentAt: sdk.serverTimestamp(),
             replyToId: sdk.deleteField(),
             replyToSender: sdk.deleteField(),
