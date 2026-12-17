@@ -7,19 +7,11 @@ import { createSheetStore } from "../../pages/sheets/store.js";
 import { fromNote, toNote, rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, sortByColumn, exportCsvText, summarize, keyOf } from "../../pages/sheets/model.js";
 import { cellName, displayText } from "../../pages/sheets/formula.js";
 import { getWorkspace, update } from "../../core/workspace.js";
+import { useEditorView, NavToggle } from "../docs/focus.jsx";
 import { accountPlan } from "../../../../dist/features/cloud/account-session.js";
 import { checkUpload, documentBytes, usageBytes, formatBytes } from "../../pages/docs/storage-limits.js";
 
 export const SHEET_TITLE_MAX = 120, AUTOSAVE_MS = 700;
-
-// Legacy CSS keys the document chrome off body[data-view="note"]; hold it while a sheet is open (same trick as DocEditor).
-function useNoteView() {
-  useEffect(() => {
-    const set = () => { if (document.body.dataset.view !== "note") document.body.dataset.view = "note"; };
-    const observer = new MutationObserver(set); set(); observer.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
-    return () => { observer.disconnect(); document.body.dataset.view = "docs"; };
-  }, []);
-}
 
 const safeFile = (t) => String(t || "sheet").replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 50) || "sheet";
 function downloadCsv(title, text) {
@@ -32,7 +24,7 @@ const Glyph = ({ d }) => <svg viewBox="0 0 16 16" width="16" height="16" fill="n
 const Tool = ({ label, onClick, pressed, disabled, children }) => <button type="button" className="sx-tool" title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>{children}</button>;
 
 export default function SheetEditor({ note, onBack }) {
-  useNoteView();
+  const [navOpen, toggleNav] = useEditorView();
   const store = useMemo(() => createSheetStore(fromNote(note)), [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const data = useSyncExternalStore(store.subscribe, store.get);
   const [sel, setSel] = useState({ ar: 0, ac: 0, fr: 0, fc: 0 });
@@ -80,41 +72,42 @@ export default function SheetEditor({ note, onBack }) {
   return (
     <section ref={app} className="docs-app sx-app" data-note={note.id}>
       <header className="doc-header">
+        <NavToggle open={navOpen} onToggle={toggleNav} />
         <a className="doc-file-mark" href="/docs" aria-label="Back to documents" onClick={(e) => { e.preventDefault(); saveRef.current(); onBack(); }}><SheetIcon /></a>
         <div className="doc-identity"><Breadcrumbs className="doc-breadcrumb" items={[{ label: "Docs", href: "/docs" }, { label: "Sheet" }]} />
           <input className="sx-title" aria-label="Sheet title" placeholder="Untitled sheet" maxLength={SHEET_TITLE_MAX} value={title} onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; schedule(); }} /></div>
+        <div className="sx-toolbar" role="toolbar" aria-label="Sheet tools" onMouseDown={(e) => { if (!e.target.closest("select,summary")) e.preventDefault(); }}>
+          <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph d="M6 4 3 7l3 3M3 7h6a4 4 0 0 1 0 8H7" /></Tool>
+          <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph d="m10 4 3 3-3 3M13 7H7a4 4 0 0 0 0 8h2" /></Tool>
+          <span className="sx-sep" />
+          <Tool label="Bold (Ctrl+B)" pressed={!!cur.b} onClick={() => act((d) => setFormat(d, range, { b: true }))}><b>B</b></Tool>
+          <Tool label="Italic (Ctrl+I)" pressed={!!cur.i} onClick={() => act((d) => setFormat(d, range, { i: true }))}><i>I</i></Tool>
+          <Tool label="Align left" pressed={cur.a === "l"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "l" ? null : "l" }))}><Glyph d="M2 3h12M2 7h8M2 11h12M2 15h8" /></Tool>
+          <Tool label="Align center" pressed={cur.a === "c"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "c" ? null : "c" }))}><Glyph d="M2 3h12M4 7h8M2 11h12M4 15h8" /></Tool>
+          <Tool label="Align right" pressed={cur.a === "r"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "r" ? null : "r" }))}><Glyph d="M2 3h12M6 7h8M2 11h12M6 15h8" /></Tool>
+          <select className="sx-select" aria-label="Number format" value={cur.n || ""} onChange={(e) => act((d) => setFormat(d, range, { n: e.target.value || null }))}>
+            <option value="">General</option><option value="num">Number 1,234.50</option><option value="cur">Currency $</option><option value="pct">Percent %</option></select>
+          <span className="sx-sep" />
+          <label className="sx-check"><input type="checkbox" checked={data.frozen} onChange={(e) => { store.set({ ...store.get(), frozen: e.target.checked }); api.current?.focus(); }} /> Freeze header row</label>
+          <span className="sx-sep" />
+          <details className="sx-menu"><summary>Rows &amp; columns</summary><div className="sx-menu-panel">
+            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r1, rows)); })}>Insert {rows} row{rows > 1 ? "s" : ""} above</button>
+            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r2 + 1, rows)); })}>Insert {rows} row{rows > 1 ? "s" : ""} below</button>
+            <button type="button" onClick={run(() => { act((d) => deleteRows(d, range.r1, rows)); moveSel(range.r1, sel.ac); })}>Delete {rows} row{rows > 1 ? "s" : ""}</button>
+            <hr />
+            <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} left</button>
+            <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c2 + 1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} right</button>
+            <button type="button" onClick={run(() => { act((d) => deleteCols(d, range.c1, cols)); moveSel(sel.ar, range.c1); })}>Delete {cols} column{cols > 1 ? "s" : ""}</button>
+            <p>Cell references in formulas are updated when rows or columns move.</p></div></details>
+          <details className="sx-menu"><summary>Sort column {cellName(0, sel.ac).replace(/\d+/, "")}</summary><div className="sx-menu-panel">
+            <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "asc")))}>Sort A to Z</button>
+            <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "desc")))}>Sort Z to A</button>
+            <p>{data.frozen ? "Row 1 stays in place." : "Turn on Freeze header row to keep row 1 out of the sort."}</p></div></details>
+        </div>
         <div className="doc-header-actions">
           <span className={`sx-saved is-${status.kind}`} role="status" aria-live="polite" id="sheet-save-status">{status.text}</span>
           <button className="doc-save-button" type="button" onClick={() => downloadCsv(title || "sheet", exportCsvText(store.get()))}>Export CSV</button></div>
       </header>
-      <div className="sx-toolbar" role="toolbar" aria-label="Sheet tools" onMouseDown={(e) => { if (!e.target.closest("select,summary")) e.preventDefault(); }}>
-        <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph d="M6 4 3 7l3 3M3 7h6a4 4 0 0 1 0 8H7" /></Tool>
-        <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph d="m10 4 3 3-3 3M13 7H7a4 4 0 0 0 0 8h2" /></Tool>
-        <span className="sx-sep" />
-        <Tool label="Bold (Ctrl+B)" pressed={!!cur.b} onClick={() => act((d) => setFormat(d, range, { b: true }))}><b>B</b></Tool>
-        <Tool label="Italic (Ctrl+I)" pressed={!!cur.i} onClick={() => act((d) => setFormat(d, range, { i: true }))}><i>I</i></Tool>
-        <Tool label="Align left" pressed={cur.a === "l"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "l" ? null : "l" }))}><Glyph d="M2 3h12M2 7h8M2 11h12M2 15h8" /></Tool>
-        <Tool label="Align center" pressed={cur.a === "c"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "c" ? null : "c" }))}><Glyph d="M2 3h12M4 7h8M2 11h12M4 15h8" /></Tool>
-        <Tool label="Align right" pressed={cur.a === "r"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "r" ? null : "r" }))}><Glyph d="M2 3h12M6 7h8M2 11h12M6 15h8" /></Tool>
-        <select className="sx-select" aria-label="Number format" value={cur.n || ""} onChange={(e) => act((d) => setFormat(d, range, { n: e.target.value || null }))}>
-          <option value="">General</option><option value="num">Number 1,234.50</option><option value="cur">Currency $</option><option value="pct">Percent %</option></select>
-        <span className="sx-sep" />
-        <label className="sx-check"><input type="checkbox" checked={data.frozen} onChange={(e) => { store.set({ ...store.get(), frozen: e.target.checked }); api.current?.focus(); }} /> Freeze header row</label>
-        <span className="sx-sep" />
-        <details className="sx-menu"><summary>Rows &amp; columns</summary><div className="sx-menu-panel">
-          <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r1, rows)); })}>Insert {rows} row{rows > 1 ? "s" : ""} above</button>
-          <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r2 + 1, rows)); })}>Insert {rows} row{rows > 1 ? "s" : ""} below</button>
-          <button type="button" onClick={run(() => { act((d) => deleteRows(d, range.r1, rows)); moveSel(range.r1, sel.ac); })}>Delete {rows} row{rows > 1 ? "s" : ""}</button>
-          <hr />
-          <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} left</button>
-          <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c2 + 1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} right</button>
-          <button type="button" onClick={run(() => { act((d) => deleteCols(d, range.c1, cols)); moveSel(sel.ar, range.c1); })}>Delete {cols} column{cols > 1 ? "s" : ""}</button>
-          <p>Cell references in formulas are updated when rows or columns move.</p></div></details>
-        <details className="sx-menu"><summary>Sort column {cellName(0, sel.ac).replace(/\d+/, "")}</summary><div className="sx-menu-panel">
-          <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "asc")))}>Sort A to Z</button>
-          <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "desc")))}>Sort Z to A</button>
-          <p>{data.frozen ? "Row 1 stays in place." : "Turn on Freeze header row to keep row 1 out of the sort."}</p></div></details>
-      </div>
       <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><div className="sx-fx-text" aria-label="Cell contents">{raw}</div></div>
       <div className="sx-wrap"><SheetGrid store={store} sel={sel} setSel={setSel} apiRef={api} /></div>
       <footer className="sx-status">

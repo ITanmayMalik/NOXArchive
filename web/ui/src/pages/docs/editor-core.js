@@ -90,7 +90,10 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     const next = index + direction; if (next < 0 || next >= history.length) return;
     index = next;
     try { editor.innerHTML = sanitizeDocumentHtml(history[next].html); } catch { editor.innerHTML = plainDocumentHtml(history[next].text); }
-    range = null; typing.clear(); dirty = true; edited = true; emitState(); saveNow(); selectRange(selectionRange());
+    typing.clear(); dirty = true; edited = true; emitState(); saveNow();
+    // Leave the caret at the end of the restored text; replacing the markup would otherwise drop it at the top.
+    const end = document.createRange(), last = editor.lastElementChild;
+    end.selectNodeContents(last?.matches("p,h1,h2,h3,blockquote") ? last : editor); end.collapse(false); selectRange(end);
   }
 
   function mergeInlineRuns(parent) {
