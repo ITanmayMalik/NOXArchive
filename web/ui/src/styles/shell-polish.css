@@ -247,3 +247,16 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
 .composer-photo img { max-width: 120px; max-height: 90px; border-radius: 10px; }
 .message-photo { display: block; }
 .message-photo img { display: block; max-width: min(320px, 100%); max-height: 320px; border-radius: 10px; }
+/* Message bar: one rounded pill on a plain surface, with the text centred between the buttons. */
+:root body .chat-thread form.composer { margin: 8px 20px 16px; padding: 6px 8px !important; border: 1px solid var(--border-strong) !important; border-radius: 28px !important; corner-shape: round !important; background: var(--surface) !important; backdrop-filter: none !important; box-shadow: 0 4px 18px rgb(0 0 0 / .07) !important; }
+:root body .chat-thread form.composer:focus-within { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 18px rgb(0 0 0 / .07) !important; }
+:root body .chat-thread form.composer textarea { align-self: center; min-height: 40px; padding: 8px 6px !important; line-height: 24px; border-radius: 0; }
+:root body .chat-thread form.composer .composer-context { flex: 0 0 100%; }
+:root body .chat-thread form.composer .voice-button { border: 0; background: transparent; box-shadow: none; color: var(--muted); }
+:root body .chat-thread form.composer .voice-button:hover { background: var(--wash); color: var(--ink); }
+:root body .chat-thread form.composer .voice-button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
+:root body .chat-thread form.composer .send-button { transition: opacity .18s ease, transform .18s ease; box-shadow: none; }
+:root body .chat-thread form.composer:has(textarea:placeholder-shown):not(:has(input[name="image"]:not([value=""]))) .send-button { opacity: .4; }
+:root body .chat-thread form.composer .send-button:hover { transform: scale(1.06); }
+@media (max-width: 640px) { :root body .chat-thread form.composer { margin: 6px 10px 10px; } }
+@media (prefers-reduced-motion: reduce) { :root body .chat-thread form.composer .send-button { transition: none; } }
