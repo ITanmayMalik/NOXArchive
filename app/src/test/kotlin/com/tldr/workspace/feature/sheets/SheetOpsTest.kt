@@ -30,6 +30,19 @@ class SheetOpsTest {
         assertEquals("[\"x\"]", meta.getJSONObject("filter").getJSONObject("hide").getJSONArray("1").toString())
     }
 
+    @Test fun savingAnInsertedRowMovesTheFilterAndCharts() {
+        val web = org.json.JSONObject("""{"kind":"sheet","rows":[["h"],["1"],["2"]],"sheet":{"filter":{"r1":0,"c1":0,"r2":2,"c2":0,"hide":{}},
+            "charts":[{"id":"c","type":"line","x":5,"range":{"r1":0,"c1":0,"r2":2,"c2":0}}]}}""")
+        val book = requireNotNull(com.tldr.workspace.feature.sheets.data.readSheet(web))
+        com.tldr.workspace.feature.sheets.data.writeGrid(web, book.insertRow(0))
+        val meta = web.getJSONObject("sheet")
+        assertEquals(1, meta.getJSONObject("filter").getInt("r1"))
+        assertEquals(3, meta.getJSONObject("filter").getInt("r2"))
+        val chart = meta.getJSONArray("charts").getJSONObject(0)
+        assertEquals(3, chart.getJSONObject("range").getInt("r2"))
+        assertEquals(5, chart.getInt("x"))
+    }
+
     @Test fun keepsTabsFiltersAndUnfamiliarCellSettings() {
         val web = org.json.JSONObject("""{"kind":"sheet","rows":[["h"],["x"],["y"]],"sheet":{"name":"Sales","fmt":{"1,0":{"n":"eur","dv":["x","y"],"note":"hi"}},
             "filter":{"r1":0,"c1":0,"r2":2,"c2":0,"hide":{"0":["x"]}},"tabs":[{"id":"t1","name":"More","rows":[["7"]],"sheet":{}}]}}""")
