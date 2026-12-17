@@ -49,6 +49,7 @@ These are implementation gaps, not platform exemptions:
 - Web voice typing shows words while they are spoken and runs until Stop; Android dictation has not had the same pass.
 - Web document and sheet editors tuck navigation away by default; Android editors are unchanged.
 - Web sheets have multiple tabs and column filters. Web formulas can read other tabs (Name!A1); Android leaves those references untouched but shows an error for them. Android shows only the first tab and every row; it keeps the other tabs and the filter when it saves, but does not move the filter when rows or columns change.
+- Web sheets also have dropdowns, checkboxes, conditional colours, frozen panes, hidden rows and columns, wrapped and merged cells, comments, named ranges, remove duplicates, split to columns, FILTER/UNIQUE/SORT/PIVOT/TEXT, more number formats and date filling. Android keeps these settings when it saves but does not show them, does not move them when rows or columns change, and shows an error for the new functions.
 - Web sheets have charts, formula suggestions, about 60 functions, fill, find and replace, and extra cell styles. Android keeps charts and styles when it saves but does not show them, computes only the basic functions, and does not move charts or web-only styles when rows or columns change.
 
 ## Verification

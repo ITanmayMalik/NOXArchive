@@ -14,14 +14,14 @@ export function cleanFilter(f) {
 }
 
 /** What the cell shows, which is what filters and Find compare against. */
-export const shownText = (data, ev, r, c) => (data.rows[r]?.[c] ? displayText(ev.value(r, c), data.fmt[`${r},${c}`]?.n) : BLANK);
+export const shownText = (data, ev, r, c) => (data.rows[r]?.[c] ? displayText(ev.value(r, c), data.fmt[`${r},${c}`]?.n, data.fmt[`${r},${c}`]?.d) : BLANK);
 
 /** Row numbers the filter hides, in order. */
 export function hiddenRows(data, ev) {
-  const f = data.filter, out = [];
+  const f = data.filter, out = [...(data.hidRows ?? [])];
   const tests = f ? Object.entries(f.hide).map(([c, values]) => [Number(c), new Set(values)]) : [];
   if (tests.length) for (let r = f.r1 + 1; r <= f.r2; r++) if (tests.some(([c, off]) => off.has(shownText(data, ev, r, c)))) out.push(r);
-  return out;
+  return [...new Set(out)].sort((a, b) => a - b);
 }
 
 /** The distinct shown values of one filtered column, sorted the way a person would expect, blanks last. */

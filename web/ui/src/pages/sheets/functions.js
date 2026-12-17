@@ -20,11 +20,15 @@ export const FUNCTION_DOCS = Object.freeze([
   ["SUMPRODUCT", "range1, range2, …", "Adds the products"], ["TEXTJOIN", "separator, skip_empty, text1, …", "Joins text with a separator"],
   ["TODAY", "", "Today's date"], ["TRIM", "text", "Removes extra spaces"], ["UPPER", "text", "Upper case"], ["VALUE", "text", "Text to number"],
   ["XLOOKUP", "value, lookup_range, return_range, [if_missing]", "Looks a value up"], ["YEAR", "date", "Year of a date"],
+  ["FILTER", "range, condition, [if_empty]", "Rows that meet a condition"], ["UNIQUE", "range", "Each different row once"], ["SORT", "range, [column], [ascending]", "A sorted copy"],
+  ["TRANSPOSE", "range", "Swaps rows and columns"], ["SEQUENCE", "rows, [columns], [start], [step]", "A run of numbers"],
+  ["PIVOT", "range, row_column, value_column, [SUM|COUNT|AVERAGE|MIN|MAX], [across_column]", "Summarises a table with headers"],
+  ["TEXT", "value, format", "A number or date as text"],
 ]);
 export const FUNCTION_NAMES = new Set(FUNCTION_DOCS.map((d) => d[0]));
 
 /** Builds the implementations from the engine's own coercion helpers. */
-export function buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool, concatText, compare, finite, eachInRange, numbersOf, numeric }) {
+export function buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool, concatText, compare, finite, eachInRange, numbersOf, numeric, toDate }) {
   const bad = (x) => isError(x);
   const one = (ev, node) => scalar(ev(node));
   const num = (ev, node) => toNumber(one(ev, node));
@@ -40,6 +44,51 @@ export function buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool
   const at = (g, i, j) => g.get(g.r1 + i, g.c1 + j);
   /** All values of a range, row by row. Trailing rows with nothing stored are not walked. */
   const flat = (g) => { const out = [], last = g.rows ? Math.min(g.r2, Math.max(g.r1, g.rows.length - 1)) : g.r2; for (let r = g.r1; r <= last; r++) for (let c = g.c1; c <= g.c2; c++) out.push(g.get(r, c)); return out; };
+  const array = (rows) => ({ k: "array", rows });
+  /** A range as rows of values, stopping at the last stored row. */
+  function table(ev, node) {
+    const v = ev(node); if (isError(v)) return v;
+    if (v?.k === "array") return v.rows;
+    if (!isRange(v)) return [[v]];
+    const last = v.rows ? Math.min(v.r2, v.rows.length - 1) : v.r2, out = [];
+    for (let r = v.r1; r <= last; r++) { const row = []; for (let c = v.c1; c <= v.c2; c++) row.push(v.get(r, c)); out.push(row); }
+    return out;
+  }
+  /** A condition such as B2:B9>5, read row by row: returns i → true or false. (a)*(b) is "both", (a)+(b) is "either". */
+  function mask(ev, node) {
+    if (node.k === "bin" && (node.op === "*" || node.op === "+")) {
+      const x = mask(ev, node.a), y = mask(ev, node.b); if (isError(x)) return x; if (isError(y)) return y;
+      return (i) => (node.op === "*" ? toBool(x(i)) === true && toBool(y(i)) === true : toBool(x(i)) === true || toBool(y(i)) === true);
+    }
+    const side = (n) => { const v = ev(n); if (isError(v)) return v; return isRange(v) ? (i) => v.get(v.r1 + i, v.c1) : () => v; };
+    if (node.k === "bin" && ["=", "<>", "<", ">", "<=", ">="].includes(node.op)) {
+      const x = side(node.a), y = side(node.b); if (isError(x)) return x; if (isError(y)) return y;
+      return (i) => { const d = compare(x(i), y(i)), op = node.op; return op === "=" ? d === 0 : op === "<>" ? d !== 0 : op === "<" ? d < 0 : op === ">" ? d > 0 : op === "<=" ? d <= 0 : d >= 0; };
+    }
+    return side(node);
+  }
+  const numbersIn = (list) => list.filter((v) => typeof v === "number");
+  const AGGREGATES = {
+    SUM: (l) => numbersIn(l).reduce((t, v) => t + v, 0), COUNT: (l) => l.filter((v) => v !== null && v !== "").length,
+    AVERAGE: (l) => { const n = numbersIn(l); return n.length ? n.reduce((t, v) => t + v, 0) / n.length : 0; },
+    MIN: (l) => { const n = numbersIn(l); return n.length ? Math.min(...n) : 0; }, MAX: (l) => { const n = numbersIn(l); return n.length ? Math.max(...n) : 0; },
+  };
+  /** TEXT(value, "0.00" | "#,##0" | "$#,##0.00" | "0%" | "yyyy-mm-dd" | "mmm d, yyyy" | "dddd"). */
+  function asText(v, format) {
+    if (/[ymd]/i.test(format)) {
+      const d = v === null ? null : toDate(v); if (!d) return ERR.VALUE;
+      const name = (options) => d.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+      return format.replace(/yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d/gi, (t) => {
+        const k = t.toLowerCase(), m = d.getUTCMonth() + 1, day = d.getUTCDate();
+        return k === "yyyy" ? d.getUTCFullYear() : k === "yy" ? String(d.getUTCFullYear()).slice(2) : k === "mmmm" ? name({ month: "long" }) : k === "mmm" ? name({ month: "short" })
+          : k === "mm" ? String(m).padStart(2, "0") : k === "m" ? m : k === "dddd" ? name({ weekday: "long" }) : k === "ddd" ? name({ weekday: "short" }) : k === "dd" ? String(day).padStart(2, "0") : day;
+      });
+    }
+    if (typeof v !== "number") return concatText(v);
+    const m = /^([^#0]*)([#0,]*0)(?:\.(0+))?(%?)(.*)$/.exec(format); if (!m) return ERR.VALUE;
+    const digits = m[3]?.length ?? 0, n = m[4] ? v * 100 : v;
+    return `${n < 0 ? "-" : ""}${m[1]}${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: m[2].includes(",") })}${m[4]}${m[5]}`;
+  }
   const nums = (args, ev, then, strict = true) => { const n = numbersOf(args, ev, strict); return isError(n) ? n : then(n); };
 
   /** ">5", "<>done", "apple" → a test for one cell value. */
@@ -199,6 +248,63 @@ export function buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool
     ISTEXT: (a, ev) => (a.length === 1 ? typeof one(ev, a[0]) === "string" : ERR.VALUE),
     TODAY: (a) => (a.length ? ERR.VALUE : iso(new Date())),
     NOW: (a) => { if (a.length) return ERR.VALUE; const d = new Date(); return `${iso(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; },
+    FILTER: (a, ev) => {
+      if (a.length < 2 || a.length > 3) return ERR.VALUE;
+      const rows = table(ev, a[0]); if (isError(rows)) return rows;
+      const keep = mask(ev, a[1]); if (isError(keep)) return keep;
+      const out = rows.filter((row, i) => toBool(keep(i)) === true);
+      return out.length ? array(out) : a[2] ? one(ev, a[2]) : ERR.NA;
+    },
+    UNIQUE: (a, ev) => {
+      if (a.length !== 1) return ERR.VALUE;
+      const rows = table(ev, a[0]); if (isError(rows)) return rows;
+      const seen = new Set();
+      return array(rows.filter((row) => { const k = JSON.stringify(row.map((v) => String(v ?? "").toLowerCase())); if (row.every((v) => v === null) || seen.has(k)) return false; seen.add(k); return true; }));
+    },
+    SORT: (a, ev) => {
+      if (a.length < 1 || a.length > 3) return ERR.VALUE;
+      const rows = table(ev, a[0]); if (isError(rows)) return rows;
+      const col = a[1] ? num(ev, a[1]) : 1; if (isError(col)) return col;
+      const up = a[2] ? toBool(one(ev, a[2])) : true; if (isError(up)) return up;
+      if (col < 1 || col > (rows[0]?.length ?? 0)) return ERR.VALUE;
+      const k = col - 1;
+      return array(rows.filter((row) => row.some((v) => v !== null)).sort((x, y) => (x[k] === null || y[k] === null ? (x[k] === null) - (y[k] === null) : compare(x[k], y[k]) * (up ? 1 : -1))));
+    },
+    TRANSPOSE: (a, ev) => {
+      if (a.length !== 1) return ERR.VALUE;
+      const rows = table(ev, a[0]); if (isError(rows)) return rows;
+      return array((rows[0] ?? []).map((_, j) => rows.map((row) => row[j])));
+    },
+    SEQUENCE: (a, ev) => {
+      if (a.length < 1 || a.length > 4) return ERR.VALUE;
+      const [h, w = 1, start = 1, step = 1] = a.map((x) => num(ev, x)); const bad1 = [h, w, start, step].find(bad); if (bad1) return bad1;
+      if (h < 1 || w < 1 || h * w > 20000) return ERR.VALUE;
+      return array(Array.from({ length: Math.floor(h) }, (_, i) => Array.from({ length: Math.floor(w) }, (_, j) => start + (i * Math.floor(w) + j) * step)));
+    },
+    PIVOT: (a, ev) => {
+      if (a.length < 3 || a.length > 5) return ERR.VALUE;
+      const rows = table(ev, a[0]); if (isError(rows)) return rows;
+      const down = num(ev, a[1]), values = num(ev, a[2]), how = a[3] ? String(str(ev, a[3])).toUpperCase() : "SUM", across = a[4] ? num(ev, a[4]) : 0;
+      const width = rows[0]?.length ?? 0;
+      if ([down, values, across].some(bad) || down < 1 || down > width || values < 1 || values > width || across > width || !AGGREGATES[how]) return ERR.VALUE;
+      const label = (v) => (v === null || v === "" ? "(blank)" : v), head = rows[0], groups = new Map(), columns = new Map();
+      for (const row of rows.slice(1)) {
+        if (row.every((v) => v === null)) continue;
+        const r = label(row[down - 1]), c = across ? label(row[across - 1]) : how, rk = String(r).toLowerCase(), ck = String(c).toLowerCase();
+        if (!groups.has(rk)) groups.set(rk, { r, cells: new Map(), all: [] });
+        if (!columns.has(ck)) columns.set(ck, c);
+        const g = groups.get(rk); if (!g.cells.has(ck)) g.cells.set(ck, []);
+        g.cells.get(ck).push(row[values - 1]); g.all.push(row[values - 1]);
+      }
+      const order = (x, y) => compare(x, y), agg = (list) => AGGREGATES[how](list);
+      const keys = [...columns.keys()].sort((x, y) => order(columns.get(x), columns.get(y)));
+      const sorted = [...groups.values()].sort((x, y) => order(x.r, y.r));
+      const out = [[head[down - 1] ?? "", ...(across ? [...keys.map((k) => columns.get(k)), "Total"] : [`${how} of ${head[values - 1] ?? ""}`])]];
+      for (const g of sorted) out.push([g.r, ...keys.map((k) => (g.cells.has(k) ? agg(g.cells.get(k)) : "")), ...(across ? [agg(g.all)] : [])]);
+      out.push(["Total", ...keys.map((k) => agg(sorted.flatMap((g) => g.cells.get(k) ?? []))), ...(across ? [agg(sorted.flatMap((g) => g.all))] : [])]);
+      return array(out);
+    },
+    TEXT: take(one, 2, 2, (v, f) => asText(v, String(f ?? ""))),
     DATE: take(num, 3, 3, (y, m, d) => iso(new Date(y, m - 1, d))),
     YEAR: datePart(1), MONTH: datePart(2), DAY: datePart(3),
   }));

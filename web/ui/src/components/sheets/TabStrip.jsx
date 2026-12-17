@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MAX_TABS, TAB_NAME_MAX } from "../../pages/sheets/workbook.js";
 
 /** The sheet tabs along the bottom. */
-export default function TabStrip({ tabs, active, onSelect, onAdd, onRename, onDuplicate, onDelete, onMove, deleted, onRestore }) {
+export default function TabStrip({ tabs, active, keepFocus, onSelect, onAdd, onRename, onDuplicate, onDelete, onMove, deleted, onRestore }) {
   const [renaming, setRenaming] = useState(null), [menu, setMenu] = useState(false);
   const at = tabs.findIndex((t) => t.id === active);
   const done = (e) => { if (renaming && e.target.value.trim()) onRename(renaming, e.target.value); setRenaming(null); };
@@ -23,7 +23,7 @@ export default function TabStrip({ tabs, active, onSelect, onAdd, onRename, onDu
           ? <input key={t.id} autoFocus className="sx-tab-name" aria-label="Sheet name" maxLength={TAB_NAME_MAX} defaultValue={t.name} onFocus={(e) => e.target.select()} onBlur={done}
               onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") done(e); if (e.key === "Escape") setRenaming(null); }} />
           : <button key={t.id} type="button" role="tab" aria-selected={t.id === active} tabIndex={t.id === active ? 0 : -1} data-sheet-tab={t.id} title="Double-click to rename"
-              onClick={() => onSelect(t.id)} onDoubleClick={() => setRenaming(t.id)} onContextMenu={(e) => { e.preventDefault(); onSelect(t.id); setMenu(true); }}>{t.name}</button>))}
+              onMouseDown={(e) => { if (keepFocus?.()) e.preventDefault(); }} onClick={() => onSelect(t.id)} onDoubleClick={() => setRenaming(t.id)} onContextMenu={(e) => { e.preventDefault(); onSelect(t.id); setMenu(true); }}>{t.name}</button>))}
       </div>
       <div className="sx-tab-menu">
         <button type="button" className="sx-tool" aria-label="Sheet options" title="Sheet options" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>⋯</button>
