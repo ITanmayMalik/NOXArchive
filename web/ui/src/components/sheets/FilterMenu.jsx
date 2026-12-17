@@ -21,7 +21,7 @@ export default function FilterMenu({ store, col, box, onClose }) {
     if (off.size) hide[col] = [...off]; else delete hide[col];
     store.set({ ...store.get(), filter: { ...filter, hide } }); onClose();
   };
-  const sort = (dir) => { store.set(sortByColumn(store.get(), col, dir, { from: filter.r1 + 1, to: filter.r2 })); onClose(); };
+  const sort = (dir) => { store.set(sortByColumn(store.get(), col, dir, { from: filter.r1 + 1, to: filter.r2 }, store.evaluator())); onClose(); };
   return createPortal(
     <div ref={el} className="sx-filter-menu" role="dialog" aria-label={`Filter column ${colName(col)}`} style={{ left: Math.max(8, Math.min(box.left, window.innerWidth - 256)), top: Math.max(8, Math.min(box.bottom + 4, window.innerHeight - 380)) }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); if (e.key === "Enter" && e.target.type !== "button") apply(); e.stopPropagation(); }}>

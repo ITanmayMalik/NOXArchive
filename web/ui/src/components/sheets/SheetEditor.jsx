@@ -10,7 +10,7 @@ import { fromWorkbook, toWorkbook, newTab, uniqueName } from "../../pages/sheets
 import { hiddenRows } from "../../pages/sheets/filter.js";
 import { Breadcrumbs } from "../docs/NoteDialog.jsx";
 import { createSheetStore } from "../../pages/sheets/store.js";
-import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, COLORS } from "../../pages/sheets/model.js";
+import { rangeOf, rawAt, setFormat, insertRows, deleteRows, insertCols, deleteCols, deleteShownRows, sortByColumn, followShifts, followRename, exportCsvText, summarize, keyOf, setCells, usedBounds, autoSum, findCells, replaceAll, COLORS } from "../../pages/sheets/model.js";
 import { cellName, displayText } from "../../pages/sheets/formula.js";
 import { getWorkspace, update } from "../../core/workspace.js";
 import { useEditorView, NavToggle } from "../docs/focus.jsx";
@@ -53,12 +53,12 @@ function FindBar({ store, sel, onGo, onClose }) {
   const skipped = () => hiddenRows(store.get(), store.evaluator());
   const [query, setQuery] = useState(""), [swap, setSwap] = useState(""), [note, setNote] = useState("");
   const next = () => {
-    const hits = findCells(store.get(), query, skipped());
+    const hits = findCells(store.get(), query, skipped(), store.evaluator());
     if (!hits.length) { setNote("No matches"); return; }
     const after = hits.findIndex((h) => h.r > sel.ar || (h.r === sel.ar && h.c > sel.ac)), at = after < 0 ? 0 : after;
     setNote(`${at + 1} of ${hits.length}`); onGo(hits[at]);
   };
-  const all = () => { const before = store.get(); store.set(replaceAll(before, query, swap, skipped())); const n = store.get().rows.reduce((t, row, r) => t + row.filter((v, c) => v !== (before.rows[r]?.[c] ?? "")).length, 0); setNote(n ? `Replaced in ${n} cell${n > 1 ? "s" : ""}` : "No matches"); };
+  const all = () => { const before = store.get(); store.set(replaceAll(before, query, swap, skipped(), store.evaluator())); const n = store.get().rows.reduce((t, row, r) => t + row.filter((v, c) => v !== (before.rows[r]?.[c] ?? "")).length, 0); setNote(n ? `Replaced in ${n} cell${n > 1 ? "s" : ""}` : "No matches"); };
   return <div className="sx-find" role="search" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
     <input autoFocus aria-label="Find" placeholder="Find" value={query} onChange={(e) => { setQuery(e.target.value); setNote(""); }} onKeyDown={(e) => { if (e.key === "Enter") next(); }} />
     <input aria-label="Replace with" placeholder="Replace with" value={swap} onChange={(e) => setSwap(e.target.value)} />
@@ -77,6 +77,9 @@ export default function SheetEditor({ note, onBack }) {
   const sel = sels[tab.id] ?? HOME;
   const setSel = useCallback((next) => setSels((all) => ({ ...all, [tab.id]: typeof next === "function" ? next(all[tab.id] ?? HOME) : next })), [tab.id]);
   const tabsRef = useRef(tabs); tabsRef.current = tabs;
+  // Each tab's formulas can read the others.
+  const bind = (s) => s.link(() => ({ sheets: tabsRef.current.map((t) => ({ name: t.name, rows: t.store.get().rows })), self: tabsRef.current.findIndex((t) => t.store === s) }));
+  tabs.forEach((t) => bind(t.store));
   const [title, setTitle] = useState(note.title ?? "");
   const [status, setStatus] = useState({ kind: "saved", text: "Saved" });
   const [finding, setFinding] = useState(false);
@@ -115,11 +118,33 @@ export default function SheetEditor({ note, onBack }) {
   const changeTabs = (next) => { tabsRef.current = next; setTabs(next); schedule(); };
   const open = (id, focus = true) => { setActiveId(id); setFinding(false); if (focus) requestAnimationFrame(() => api.current?.focus()); };
   const addTab = (data, name, after = tabs.length - 1) => {
-    const t = newTab(tabs, data, name), next = tabs.slice(); next.splice(after + 1, 0, { id: t.id, name: t.name, store: createSheetStore(t.data) });
+    const t = newTab(tabs, data, name), next = tabs.slice(), s = createSheetStore(t.data); bind(s); next.splice(after + 1, 0, { id: t.id, name: t.name, store: s });
     changeTabs(next); open(t.id);
   };
-  const duplicate = (id) => { const at = tabs.findIndex((t) => t.id === id); addTab(tabs[at].store.get(), `${tabs[at].name} copy`, at); };
-  const rename = (id, name) => changeTabs(tabs.map((t) => (t.id === id ? { ...t, name: uniqueName(tabs, name, id) } : t)));
+  const duplicate = (id) => { const at = tabs.findIndex((t) => t.id === id); const name = uniqueName(tabs, `${tabs[at].name} copy`); addTab(followRename(tabs[at].store.get(), tabs[at].name, name), name, at); };
+  const rename = (id, wanted) => {
+    const from = tabs.find((t) => t.id === id).name, to = uniqueName(tabs, wanted, id);
+    if (from === to) return;
+    changeTabs(tabs.map((t) => (t.id === id ? { ...t, name: to } : t)));
+    tabs.forEach((t) => t.store.rewrite((d) => followRename(d, from, to)));
+  };
+  /** Inserts or deletes rows or columns here, and moves the references other tabs hold into this one with them. */
+  const reshape = (op, shifts) => {
+    const before = store.get(), name = tab.name; let next = op(before);
+    if (next === before) return;
+    next = followShifts(next, name, shifts);
+    const others = tabs.filter((t) => t.store !== store).map((t) => t.store), undone = new Map();
+    const apply = () => others.forEach((s, i) => {
+      const was = s.get().rows; s.rewrite((d) => followShifts(d, name, shifts));
+      s.get().rows.forEach((row, r) => row !== was[r] && row.forEach((v, c) => { if (v !== was[r]?.[c]) undone.set(`${i},${r},${c},${v}`, was[r][c]); }));
+    });
+    const revert = () => others.forEach((s, i) => s.rewrite((d) => {
+      let changed = false;
+      const out = d.rows.map((row, r) => { const back = row.map((v, c) => undone.get(`${i},${r},${c},${v}`) ?? v); if (back.every((v, c) => v === row[c])) return row; changed = true; return back; });
+      return changed ? { ...d, rows: out } : d;
+    }));
+    apply(); store.set(next, { undo: revert, redo: apply }); api.current?.focus();
+  };
   const moveTab = (id, by) => { const at = tabs.findIndex((t) => t.id === id), next = tabs.slice(); next.splice(at + by, 0, ...next.splice(at, 1)); changeTabs(next); };
   const removeTab = (id) => { const at = tabs.findIndex((t) => t.id === id), next = tabs.filter((t) => t.id !== id); setDeleted({ tab: tabs[at], at }); changeTabs(next); open(next[Math.min(at, next.length - 1)].id); };
   const restore = () => { const next = tabs.slice(); next.splice(deleted.at, 0, { ...deleted.tab, name: uniqueName(tabs, deleted.tab.name) }); changeTabs(next); open(deleted.tab.id); setDeleted(null); };
@@ -152,7 +177,7 @@ export default function SheetEditor({ note, onBack }) {
   const sum = () => {
     const d = store.get();
     if (rows * cols === 1) { // start the formula and leave it open to check
-      const formula = autoSum(d, sel.ar, sel.ac);
+      const formula = autoSum(d, sel.ar, sel.ac, store.evaluator());
       if (formula) { store.set(setCells(d, [{ r: sel.ar, c: sel.ac, v: formula }])); api.current?.focus(); } else api.current?.startEdit();
       return;
     }
@@ -208,22 +233,22 @@ export default function SheetEditor({ note, onBack }) {
           <details className="sx-menu"><summary>Data</summary><div className="sx-menu-panel">
             <label className="sx-check"><input type="checkbox" checked={data.frozen} onChange={(e) => { closeMenu(e); store.set({ ...store.get(), frozen: e.target.checked }); api.current?.focus(); }} /> Freeze row 1</label>
             <hr />
-            <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "asc")))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} A to Z</button>
-            <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "desc")))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} Z to A</button>
+            <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "asc", undefined, store.evaluator())))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} A to Z</button>
+            <button type="button" onClick={run(() => act((d) => sortByColumn(d, sel.ac, "desc", undefined, store.evaluator())))}>Sort column {cellName(0, sel.ac).replace(/\d+/, "")} Z to A</button>
             <p>{data.frozen ? "Row 1 stays in place." : "Freeze row 1 to keep it out of the sort."}</p>
             <hr />
-            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r1, shownRows())); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} above</button>
-            <button type="button" onClick={run(() => { act((d) => insertRows(d, range.r2 + 1, shownRows())); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} below</button>
-            <button type="button" disabled={!shownRows()} onClick={run(() => { act((d) => deleteShownRows(d, range.r1, range.r2, hidden)); moveSel(range.r1, sel.ac); })}>Delete {shownRows()} row{shownRows() > 1 ? "s" : ""}</button>
+            <button type="button" onClick={run(() => { reshape((d) => insertRows(d, range.r1, shownRows()), [["r", range.r1, shownRows()]]); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} above</button>
+            <button type="button" onClick={run(() => { reshape((d) => insertRows(d, range.r2 + 1, shownRows()), [["r", range.r2 + 1, shownRows()]]); })}>Insert {shownRows()} row{shownRows() > 1 ? "s" : ""} below</button>
+            <button type="button" disabled={!shownRows()} onClick={run(() => { reshape((d) => deleteShownRows(d, range.r1, range.r2, hidden), Array.from({ length: rows }, (_, i) => range.r2 - i).filter((r) => !hidden.includes(r)).map((r) => ["r", r, -1])); moveSel(range.r1, sel.ac); })}>Delete {shownRows()} row{shownRows() > 1 ? "s" : ""}</button>
             <hr />
-            <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} left</button>
-            <button type="button" onClick={run(() => { act((d) => insertCols(d, range.c2 + 1, cols)); })}>Insert {cols} column{cols > 1 ? "s" : ""} right</button>
-            <button type="button" onClick={run(() => { act((d) => deleteCols(d, range.c1, cols)); moveSel(sel.ar, range.c1); })}>Delete {cols} column{cols > 1 ? "s" : ""}</button>
+            <button type="button" onClick={run(() => { reshape((d) => insertCols(d, range.c1, cols), [["c", range.c1, cols]]); })}>Insert {cols} column{cols > 1 ? "s" : ""} left</button>
+            <button type="button" onClick={run(() => { reshape((d) => insertCols(d, range.c2 + 1, cols), [["c", range.c2 + 1, cols]]); })}>Insert {cols} column{cols > 1 ? "s" : ""} right</button>
+            <button type="button" onClick={run(() => { reshape((d) => deleteCols(d, range.c1, cols), [["c", range.c1, -cols]]); moveSel(sel.ar, range.c1); })}>Delete {cols} column{cols > 1 ? "s" : ""}</button>
             <p>Cell references in formulas are updated when rows or columns move.</p></div></details>
         </div>
         <div className="doc-header-actions">
           <span className={`sx-saved is-${status.kind}`} role="status" aria-live="polite" id="sheet-save-status">{status.text}</span>
-          <button className="doc-save-button" type="button" onClick={() => downloadCsv(title || "sheet", exportCsvText(store.get()))}>Export CSV</button></div>
+          <button className="doc-save-button" type="button" onClick={() => downloadCsv(title || "sheet", exportCsvText(store.get(), store.evaluator()))}>Export CSV</button></div>
       </header>
       <div className="sx-fx"><span className="sx-addr" aria-label="Active cell">{cellName(sel.ar, sel.ac)}</span><span className="sx-fx-mark" aria-hidden="true">fx</span><FxBar key={tab.id} inputRef={fx} pointRef={pointRef} store={store} cell={{ r: sel.ar, c: sel.ac }} raw={raw} onMove={moveFrom} /></div>
       {finding && <FindBar key={tab.id} store={store} sel={sel} onGo={(h) => { moveSel(h.r, h.c); api.current?.ensureVisible(h.r, h.c); }} onClose={() => { setFinding(false); api.current?.focus(); }} />}
