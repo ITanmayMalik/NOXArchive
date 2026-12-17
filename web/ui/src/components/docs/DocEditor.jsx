@@ -6,6 +6,7 @@ import { sanitizeDocumentHtml, plainDocumentHtml } from "../../../../dist/featur
 import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
 import { assertNoteCapacity, currentPlan } from "../../../../dist/features/plans.js";
 import { addVersion, isDue } from "../../../../dist/features/doc-versions.js";
+import ColorPicker, { NAMED } from "../sheets/ColorPicker.jsx";
 import VersionsDialog, { versionHtml, historyPlan } from "./VersionsDialog.jsx";
 import { bindNoteComments } from "../../../../dist/features/note-comments.js";
 import { bindDocumentCommands } from "../../../../dist/features/document-commands.js";
@@ -20,7 +21,7 @@ import { useEditorView, NavToggle } from "./focus.jsx";
 function keepVersion(draft, noteId, source) {
   return addVersion(draft.notes, noteId, source, { by: draft.profile?.displayName || "You", planId: historyPlan() });
 }
-const closeMenus = (root) => root?.querySelectorAll(".doc-menu[open],.doc-compact-more[open]").forEach((m) => (m.open = false));
+const closeMenus = (root) => root?.querySelectorAll(".doc-menu[open],.doc-compact-more[open],.sx-paint[open]").forEach((m) => (m.open = false));
 
 function Menu({ label, actions, extra, run }) {
   return <details className="doc-menu"><summary>{label}</summary><div className="doc-menu-panel">{actions.map(([a, n, cls]) => <button key={a} type="button" className={cls} data-doc-action={a} onClick={() => run(a)}>{n}</button>)}{extra}</div></details>;
@@ -95,8 +96,8 @@ function RichView({ note, onBack }) {
       save: () => { update((d) => { const n = d.notes.find((x) => x.id === note.id); if (n) n.comments = structuredClone(local.comments || []); }); return true; } });
     const blocks = bindDocumentCommands({ root, editor, note: local, getRange: c.selectionRange, selectRange: c.selectRange, command: (a) => c.command(a), paragraph: c.paragraph, changed: c.changed, saveNow: () => c.saveNow(), onStatus: setMessage });
     const click = (e) => { // legacy menus close on outside click
-      const active = e.target.closest(".doc-menu,.doc-compact-more");
-      root.querySelectorAll(".doc-menu[open],.doc-compact-more[open]").forEach((m) => { if (m !== active) m.open = false; });
+      const active = e.target.closest(".doc-menu,.doc-compact-more,.sx-paint");
+      root.querySelectorAll(".doc-menu[open],.doc-compact-more[open],.sx-paint[open]").forEach((m) => { if (m !== active) m.open = false; });
     };
     const esc = (e) => { if (e.key === "Escape") closeMenus(root); };
     root.addEventListener("click", click); root.addEventListener("keydown", esc);
@@ -143,10 +144,13 @@ function RichView({ note, onBack }) {
     utilDialog.current.close();
     if (!core.current.insertLink(url, text)) { setUtil({ type: "link", text, error: "Enter link text and an http, https or email address." }); }
   };
+  const paint = (action, value) => core.current.command(action, NAMED[action === "color" ? "fg" : "bg"][value] ?? value);
   const secondary = <>
-    <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" icon="align-left" /><Tool run={run} action="align-center" label="Align center" icon="align-center" /><Tool run={run} action="align-right" label="Align right" icon="align-right" /></Group>
-    <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" icon="bullets" /><Tool run={run} action="numbers" label="Numbered list" icon="numbers" /></Group>
-    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /></Group></>;
+    <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" icon="align-left" /><Tool run={run} action="align-center" label="Align center" icon="align-center" /><Tool run={run} action="align-right" label="Align right" icon="align-right" /><Tool run={run} action="align-justify" label="Justify">≡</Tool></Group>
+    <Group name="Line spacing" kind="doc-secondary-format"><select className="doc-line-select" aria-label="Line spacing" title="Line spacing" value={st.line || ""} onChange={(e) => run("line", e.target.value)}><option value="">Spacing</option><option value="100">Single</option><option value="115">1.15</option><option value="150">1.5</option><option value="200">Double</option></select></Group>
+    <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" icon="bullets" /><Tool run={run} action="numbers" label="Numbered list" icon="numbers" /><Tool run={run} action="outdent" label="Decrease indent">⇤</Tool><Tool run={run} action="indent" label="Increase indent">⇥</Tool></Group>
+    <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /></Group>
+    <Group name="Clear" kind="doc-secondary-format"><Tool run={run} action="clear" label="Clear formatting"><s>T</s><sub>×</sub></Tool></Group></>;
   const project = useWorkspace((s) => s.projects.find((p) => p.id === note.project));
 
   return (
@@ -160,7 +164,7 @@ function RichView({ note, onBack }) {
           <Menu run={run} label="Edit" actions={[["undo", "Undo"], ["redo", "Redo"], ["select-all", "Select all"], ["shortcuts", "Keyboard shortcuts"]]} />
           <Menu run={run} label="View" actions={[["outline", "Show / hide document outline"], ["zoom-reset", "Reset zoom"], ["word-count", "Word count"]]} extra={<label className="doc-menu-setting">Zoom<select id="doc-zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label>} />
           <Menu run={run} label="Insert" actions={[["link", "Link"], ["bullets", "Bulleted list"], ["numbers", "Numbered list"]]} />
-          <Menu run={run} label="Format" actions={[["bold", "Bold"], ["italic", "Italic"], ["underline", "Underline"], ["clear", "Clear formatting"]]} />
+          <Menu run={run} label="Format" actions={[["bold", "Bold"], ["italic", "Italic"], ["underline", "Underline"], ["strike", "Strikethrough"], ["align-justify", "Justify"], ["indent", "Increase indent"], ["outdent", "Decrease indent"], ["clear", "Clear formatting"]]} />
         </div></div>
         <div className="doc-header-actions"><span id="doc-save-status" data-account-sync-label role="status" aria-live="polite">{saveText}</span>
           <button className="item-star" data-action="toggle-star" data-kind="note" aria-label={`${starred ? "Unstar" : "Star"} note`} aria-pressed={starred} title="Star note" onClick={toggleStar}><Icon name="star" /></button>
@@ -169,12 +173,12 @@ function RichView({ note, onBack }) {
       </header>
       <div className="doc-toolbar" role="toolbar" aria-label="Text formatting">
         <Group name="Dictation">{voiceSupported && <button type="button" className="voice-button doc-tool" data-voice-target="#note-body" aria-pressed="false" aria-label="Start voice typing" title="Voice typing"><Icon name="mic" /></button>}</Group>
-        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" icon="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" icon="redo" disabled={!st.canRedo} /></Group>
+        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" icon="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" icon="redo" disabled={!st.canRedo} /><Tool run={run} action="print" label="Print (Ctrl+P)">⎙</Tool><select className="doc-zoom-select" aria-label="Zoom" title="Zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>{["75", "90", "100", "110", "125", "150"].map((z) => <option key={z} value={z}>{z}%</option>)}</select></Group>
         <Group name="Text style">
           <label className="sr-only" htmlFor="doc-paragraph">Paragraph style</label><select id="doc-paragraph" title="Paragraph style" value={st.block} onChange={(e) => run("block", e.target.value)}><option value="p">Body text</option><option value="h1">Title</option><option value="h2">Heading 1</option><option value="h3">Heading 2</option><option value="blockquote">Quote</option></select>
           <label className="sr-only" htmlFor="doc-font">Font family</label><select id="doc-font" title="Font family" value={st.font} onChange={(e) => run("font", e.target.value)}>{DOC_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>
           <label className="sr-only" htmlFor="doc-size">Font size</label><select id="doc-size" title="Font size" value={st.size} onChange={(e) => run("size", e.target.value)}>{[10, 12, 14, 18, 24, 36].map((s) => <option key={s} value={s}>{s}</option>)}</select></Group>
-        <Group name="Text emphasis"><Tool run={run} action="bold" label="Bold (Ctrl+B)" pressed={!!st.pressed.bold}><strong>B</strong></Tool><Tool run={run} action="italic" label="Italic (Ctrl+I)" pressed={!!st.pressed.italic}><em>I</em></Tool><Tool run={run} action="underline" label="Underline (Ctrl+U)" pressed={!!st.pressed.underline}><u>U</u></Tool></Group>
+        <Group name="Text emphasis"><Tool run={run} action="bold" label="Bold (Ctrl+B)" pressed={!!st.pressed.bold}><strong>B</strong></Tool><Tool run={run} action="italic" label="Italic (Ctrl+I)" pressed={!!st.pressed.italic}><em>I</em></Tool><Tool run={run} action="underline" label="Underline (Ctrl+U)" pressed={!!st.pressed.underline}><u>U</u></Tool><Tool run={run} action="strike" label="Strikethrough" pressed={!!st.pressed.strike}><s>S</s></Tool><ColorPicker label="Text" value={st.color} onPick={(v) => paint("color", v)} /><ColorPicker label="Highlight" none="No highlight" value={st.highlight} onPick={(v) => paint("highlight", v)} /></Group>
         {!compact && secondary}
         <details className="doc-compact-more"><summary aria-label="More formatting" title="More formatting">···</summary><div className="doc-more-panel">{compact && secondary}</div></details>
       </div>

@@ -291,18 +291,29 @@ export default function SheetEditor({ note, onBack }) {
         <div className="sx-toolbar" role="toolbar" aria-label="Sheet tools" onMouseDown={(e) => { if (!e.target.closest("select,summary")) e.preventDefault(); }}>
           <Tool label="Undo (Ctrl+Z)" onClick={() => { store.undo(); api.current?.focus(); }} disabled={!store.canUndo()}><Glyph d="M6 4 3 7l3 3M3 7h6a4 4 0 0 1 0 8H7" /></Tool>
           <Tool label="Redo (Ctrl+Y)" onClick={() => { store.redo(); api.current?.focus(); }} disabled={!store.canRedo()}><Glyph d="m10 4 3 3-3 3M13 7H7a4 4 0 0 0 0 8h2" /></Tool>
+          <Tool label="Print (Ctrl+P)" onClick={() => printSheet(store.get(), store.evaluator(), title)}>⎙</Tool>
+          <span className="sx-sep" />
+          <Tool label="Format as money" pressed={cur.n === "cur"} onClick={() => act((d) => setFormat(d, range, { n: cur.n === "cur" ? null : "cur" }, hidden))}>$</Tool>
+          <Tool label="Format as percent" pressed={cur.n === "pct"} onClick={() => act((d) => setFormat(d, range, { n: cur.n === "pct" ? null : "pct" }, hidden))}>%</Tool>
+          <Tool label="Fewer decimal places" onClick={() => decimals(-1)}>.0</Tool>
+          <Tool label="More decimal places" onClick={() => decimals(1)}>.00</Tool>
+          <select className="sx-select" aria-label="Number format" value={cur.n || ""} onChange={(e) => act((d) => setFormat(d, range, { n: e.target.value || null }, hidden))}>
+            <option value="">General</option>{NUMBER_FORMATS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
           <span className="sx-sep" />
           <Tool label="Bold (Ctrl+B)" pressed={!!cur.b} onClick={() => act((d) => setFormat(d, range, { b: true }, hidden))}><b>B</b></Tool>
           <Tool label="Italic (Ctrl+I)" pressed={!!cur.i} onClick={() => act((d) => setFormat(d, range, { i: true }, hidden))}><i>I</i></Tool>
           <Tool label="Underline (Ctrl+U)" pressed={!!cur.u} onClick={() => act((d) => setFormat(d, range, { u: true }, hidden))}><u>U</u></Tool>
           <Tool label="Strikethrough" pressed={!!cur.s} onClick={() => act((d) => setFormat(d, range, { s: true }, hidden))}><s>S</s></Tool>
+          {paint("Text", "fg")}
+          <span className="sx-sep" />
+          {paint("Fill", "bg")}
           <Tool label="Borders" pressed={!!cur.bd} onClick={() => act((d) => setFormat(d, range, { bd: true }, hidden))}><Glyph d="M2 2h12v12H2zM8 2v12M2 8h12" /></Tool>
-          {paint("Text", "fg")}{paint("Fill", "bg")}
+          <Tool label={merged ? "Unmerge cells" : "Merge cells"} pressed={!!merged} disabled={!merged && rows * cols === 1} onClick={() => act((d) => (merged ? unmergeRange(d, range) : mergeRange(d, range)))}><Glyph d="M2 3h12v10H2zM4 8h3m-1-2 1 2-1 2m6-2H9m1-2-1 2 1 2" /></Tool>
+          <span className="sx-sep" />
           <Tool label="Align left" pressed={cur.a === "l"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "l" ? null : "l" }, hidden))}><Glyph d="M2 3h12M2 7h8M2 11h12M2 15h8" /></Tool>
           <Tool label="Align center" pressed={cur.a === "c"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "c" ? null : "c" }, hidden))}><Glyph d="M2 3h12M4 7h8M2 11h12M4 15h8" /></Tool>
           <Tool label="Align right" pressed={cur.a === "r"} onClick={() => act((d) => setFormat(d, range, { a: cur.a === "r" ? null : "r" }, hidden))}><Glyph d="M2 3h12M6 7h8M2 11h12M6 15h8" /></Tool>
-          <select className="sx-select" aria-label="Number format" value={cur.n || ""} onChange={(e) => act((d) => setFormat(d, range, { n: e.target.value || null }, hidden))}>
-            <option value="">General</option>{NUMBER_FORMATS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          <Tool label="Wrap text" pressed={!!cur.w} onClick={() => act((d) => setFormat(d, range, { w: true }, hidden))}><Glyph d="M2 3h12M2 8h10a2 2 0 0 1 0 4H9m2-2-2 2 2 2M2 12h4" /></Tool>
           <details className="sx-menu"><summary>Format</summary><div className="sx-menu-panel">
             <button type="button" onClick={run(() => act((d) => setFormat(d, range, { w: true }, hidden)))}>{cur.w ? "Stop wrapping text" : "Wrap text"}</button>
             <button type="button" disabled={rows * cols === 1} onClick={run(() => act((d) => mergeRange(d, range)))}>Merge cells</button>
