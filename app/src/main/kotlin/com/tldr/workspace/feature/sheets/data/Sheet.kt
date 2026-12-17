@@ -139,7 +139,12 @@ internal fun Transaction.importSheet(projectId: String, author: String, title: S
 /** Applies a whole-sheet change to the latest stored copy and writes it back in the website's form. */
 internal fun Transaction.editSheet(projectId: String, noteId: String, tabId: String? = null, change: (Sheet) -> Sheet) {
     val (web, holder) = sheetHolder(projectId, noteId, tabId)
-    val sheet = change(readGrid(holder))
+    writeGrid(holder, change(readGrid(holder)))
+    web.put("updatedAt", System.currentTimeMillis())
+}
+
+/** Writes a changed tab back in the website's form. */
+internal fun writeGrid(holder: JSONObject, sheet: Sheet) {
     var last = sheet.rows.size
     while (last > 0 && sheet.rows[last - 1].all(String::isEmpty)) last--
     holder.put("rows", JSONArray(sheet.rows.take(last).map { row -> JSONArray(row.dropLastWhile(String::isEmpty)) }))
@@ -156,12 +161,12 @@ internal fun Transaction.editSheet(projectId: String, noteId: String, tabId: Str
     }
     val widths = JSONObject()
     sheet.widths.forEach { (column, width) -> widths.put(column.toString(), width) }
-    sheet.shifts.forEach { meta.shiftSettings(it) }
     // The website reads the number of frozen rows; keep it in step with the switch here.
     if (!sheet.frozen) meta.remove("frozenRows") else meta.put("frozenRows", sheet.frozenRows.coerceAtLeast(1))
     sheet.filter?.let { meta.put("filter", it.toJson()) } ?: meta.remove("filter")
     if (sheet.charts.isNotEmpty() || meta.has("charts")) meta.put("charts", chartsJson(sheet.charts, meta.optJSONArray("charts")))
+    // Last, so the filter and charts written above move with their rows and columns too.
+    sheet.shifts.forEach { meta.shiftSettings(it) }
     holder.put("sheet", meta.put("v", 1).put("nRows", sheet.rowCount).put("nCols", sheet.columnCount)
         .put("widths", widths).put("fmt", formats).put("frozen", sheet.frozen))
-    web.put("updatedAt", System.currentTimeMillis())
 }
