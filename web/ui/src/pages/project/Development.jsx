@@ -1,3 +1,4 @@
+import { fresh } from "../../core/fresh-chunk.js";
 import { lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { canManageLocalProject } from "../../../../dist/features/cloud/project-ownership.js";
@@ -6,9 +7,9 @@ import { useRepository } from "./development/repository.js";
 import StatusPanel from "./development/StatusPanel.jsx";
 
 // Each sub-view is its own chunk, fetched when its tab is first opened.
-const Graph = lazy(() => import("./development/Graph.jsx"));
-const Lists = lazy(() => import("./development/Lists.jsx"));
-const Links = lazy(() => import("./development/Links.jsx"));
+const Graph = lazy(fresh(() => import("./development/Graph.jsx")));
+const Lists = lazy(fresh(() => import("./development/Lists.jsx")));
+const Links = lazy(fresh(() => import("./development/Links.jsx")));
 const TABS = [["graph", "Graph"], ["pulls", "Pull requests"], ["issues", "Issues"], ["branches", "Branches"], ["commits", "Commits"], ["links", "Links"], ["connect", "Connect"]];
 
 /** Legacy .gh-root: tab bar, links block, body. "Connect" (owner only) is the new entry point for the GitHub connection. */

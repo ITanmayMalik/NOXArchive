@@ -24,6 +24,26 @@ export const FUNCTION_DOCS = Object.freeze([
   ["TRANSPOSE", "range", "Swaps rows and columns"], ["SEQUENCE", "rows, [columns], [start], [step]", "A run of numbers"],
   ["PIVOT", "range, row_column, value_column, [SUM|COUNT|AVERAGE|MIN|MAX], [across_column]", "Summarises a table with headers"],
   ["TEXT", "value, format", "A number or date as text"],
+  ["CEILING", "number, [step]", "Rounds up to a multiple"], ["FLOOR", "number, [step]", "Rounds down to a multiple"], ["TRUNC", "number, [digits]", "Cuts off decimals"],
+  ["SIGN", "number", "-1, 0 or 1"], ["EXP", "number", "e to a power"], ["LN", "number", "Natural logarithm"], ["LOG", "number, [base]", "Logarithm"], ["LOG10", "number", "Base-10 logarithm"],
+  ["SIN", "angle", "Sine"], ["COS", "angle", "Cosine"], ["TAN", "angle", "Tangent"], ["ASIN", "number", "Inverse sine"], ["ACOS", "number", "Inverse cosine"], ["ATAN", "number", "Inverse tangent"],
+  ["RADIANS", "degrees", "Degrees to radians"], ["DEGREES", "radians", "Radians to degrees"], ["RAND", "", "Random number below 1"], ["RANDBETWEEN", "low, high", "Random whole number"],
+  ["QUOTIENT", "number, divisor", "Whole part of a division"], ["GCD", "number1, …", "Greatest common divisor"], ["LCM", "number1, …", "Least common multiple"],
+  ["FACT", "number", "Factorial"], ["COMBIN", "n, k", "Number of combinations"], ["SUMSQ", "number1, …", "Sum of squares"],
+  ["MODE", "number1, …", "Most frequent number"], ["GEOMEAN", "number1, …", "Geometric mean"], ["STDEV", "number1, …", "Standard deviation of a sample"],
+  ["STDEVP", "number1, …", "Standard deviation"], ["VAR", "number1, …", "Variance of a sample"], ["VARP", "number1, …", "Variance"],
+  ["PERCENTILE", "range, k", "Value at a percentile (0 to 1)"], ["QUARTILE", "range, quart", "Value at a quartile (0 to 4)"], ["RANK", "number, range, [ascending]", "Place of a number in a list"],
+  ["AVERAGEIFS", "average_range, range1, criteria1, …", "Mean with several conditions"], ["MAXIFS", "max_range, range1, criteria1, …", "Largest with conditions"], ["MINIFS", "min_range, range1, criteria1, …", "Smallest with conditions"],
+  ["IFS", "test1, value1, …", "First true condition"], ["SWITCH", "value, case1, result1, …, [default]", "Picks by matching a value"], ["CHOOSE", "index, value1, …", "Picks by position"],
+  ["IFNA", "value, value_if_missing", "Replaces #N/A"], ["XOR", "logical1, …", "True when an odd number are true"],
+  ["ISERROR", "value", "True for an error"], ["ISNA", "value", "True for #N/A"], ["ISEVEN", "number", "True for an even number"], ["ISODD", "number", "True for an odd number"],
+  ["FIND", "find, text, [start]", "Position, matching case"], ["SEARCH", "find, text, [start]", "Position, ignoring case"], ["REPLACE", "text, start, count, new", "Replaces by position"],
+  ["REPT", "text, times", "Repeats text"], ["EXACT", "text1, text2", "True when identical"], ["CHAR", "code", "Character for a code"], ["CODE", "text", "Code of the first character"],
+  ["WEEKDAY", "date, [type]", "Day of the week"], ["DAYS", "end, start", "Days between dates"], ["EDATE", "date, months", "Same day months away"],
+  ["EOMONTH", "date, months", "End of a month"], ["DATEDIF", "start, end, unit", "Whole years, months or days between"],
+  ["ROWS", "range", "Number of rows"], ["COLUMNS", "range", "Number of columns"],
+  ["PMT", "rate, periods, present, [future], [due]", "Loan payment"], ["PV", "rate, periods, payment, [future], [due]", "Present value"],
+  ["FV", "rate, periods, payment, [present], [due]", "Future value"], ["NPER", "rate, payment, present, [future], [due]", "Number of payments"], ["NPV", "rate, value1, …", "Net present value"],
 ]);
 export const FUNCTION_NAMES = new Set(FUNCTION_DOCS.map((d) => d[0]));
 
@@ -172,7 +192,131 @@ export function buildFunctions({ ERR, isError, isRange, scalar, toNumber, toBool
     return nums(args.slice(0, 1), ev, (n) => { n.sort((a, b) => (largest ? b - a : a - b)); return n[Math.trunc(k) - 1] ?? ERR.VALUE; });
   };
 
+  const sum = (n) => n.reduce((a, b) => a + b, 0);
+  /** A function of all the numbers given. */
+  const stat = (fn) => (a, ev) => nums(a, ev, fn);
+  const spread = (sample, root) => stat((n) => {
+    if (n.length < (sample ? 2 : 1)) return ERR.DIV0;
+    const mean = sum(n) / n.length, v = sum(n.map((x) => (x - mean) ** 2)) / (n.length - (sample ? 1 : 0));
+    return finite(root ? Math.sqrt(v) : v);
+  });
+  const percentile = (sorted, k) => { if (!sorted.length || k < 0 || k > 1) return ERR.VALUE; const at = (sorted.length - 1) * k, low = Math.floor(at); return sorted[low] + (sorted[Math.ceil(at)] - sorted[low]) * (at - low); };
+  const atRank = (scale) => (a, ev) => {
+    if (a.length !== 2) return ERR.VALUE;
+    const k = num(ev, a[1]); if (isError(k)) return k;
+    return nums(a.slice(0, 1), ev, (n) => percentile(n.sort((x, y) => x - y), scale === 1 ? k : Math.trunc(k) / scale));
+  };
+  /** A math function of one number; anything it cannot answer is #VALUE!. */
+  const math = (fn) => take(num, 1, 1, (x) => { const y = fn(x); return Number.isFinite(y) ? y : ERR.VALUE; });
+  const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+  const whole = (fn) => stat((n) => (n.length && n.every((x) => x >= 0) ? finite(n.map(Math.trunc).reduce(fn)) : ERR.VALUE));
+  const factorial = (n) => { if (n < 0 || n > 170) return ERR.VALUE; let f = 1; for (let i = 2; i <= Math.trunc(n); i++) f *= i; return f; };
+  const step = (mode) => (a, ev) => {
+    if (a.length < 1 || a.length > 2) return ERR.VALUE;
+    const x = num(ev, a[0]), by = a[1] ? num(ev, a[1]) : 1; if (isError(x)) return x; if (isError(by)) return by;
+    return by === 0 ? 0 : finite(Number((mode(Number((x / by).toPrecision(12))) * by).toPrecision(12)));
+  };
+  const onMatches = (finish) => (a, ev) => {
+    if (a.length < 3 || a.length % 2 === 0) return ERR.VALUE;
+    const k = matching(a.slice(1), ev); if (isError(k)) return k;
+    const g = rangeArg(ev, a[0]); if (isError(g)) return g;
+    return finish(flat(g).filter((v, i) => k[i] && typeof v === "number"));
+  };
+  const isKind = (test) => (a, ev) => (a.length === 1 ? test(one(ev, a[0])) : ERR.VALUE);
+  const parity = (odd) => take(num, 1, 1, (x) => Math.abs(Math.trunc(x)) % 2 === odd);
+  const position = (fold) => (a, ev) => {
+    if (a.length < 2 || a.length > 3) return ERR.VALUE;
+    const what = str(ev, a[0]), text = str(ev, a[1]), from = a[2] ? num(ev, a[2]) : 1;
+    if (isError(what)) return what; if (isError(text)) return text; if (isError(from)) return from;
+    const i = from < 1 ? -1 : fold(text).indexOf(fold(what), from - 1);
+    return i < 0 ? ERR.VALUE : i + 1;
+  };
+  const dateArg = (ev, node) => { const v = one(ev, node); if (isError(v)) return v; return (v === null ? null : toDate(v)) || ERR.VALUE; };
+  const day = (d) => Math.floor(d.getTime() / 86400000);
+  const utc = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+  const shiftMonth = (end) => (a, ev) => {
+    if (a.length !== 2) return ERR.VALUE;
+    const d = dateArg(ev, a[0]), n = num(ev, a[1]); if (isError(d)) return d; if (isError(n)) return n;
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + Math.trunc(n), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return utc(y, m, end ? last : Math.min(d.getUTCDate(), last));
+  };
+  /** Money functions: the standard annuity equation, solved for one of its terms. */
+  const annuity = (solve) => (a, ev) => {
+    if (a.length < 3 || a.length > 5) return ERR.VALUE;
+    const v = a.map((x) => num(ev, x)); const error = v.find(bad); if (error) return error;
+    const [rate, two, three, four = 0, due = 0] = v, x = solve(rate, two, three, four, due ? 1 + rate : 1);
+    return Number.isFinite(x) ? x : ERR.VALUE;
+  };
+
   return new Map(Object.entries({
+    CEILING: step(Math.ceil), FLOOR: step(Math.floor),
+    TRUNC: (a, ev) => rounding(Math.floor)(a, ev),
+    SIGN: math(Math.sign), EXP: math(Math.exp), LN: math(Math.log), LOG10: math(Math.log10),
+    LOG: (a, ev) => { if (a.length < 1 || a.length > 2) return ERR.VALUE; const x = num(ev, a[0]), b = a[1] ? num(ev, a[1]) : 10; if (isError(x)) return x; if (isError(b)) return b; const y = Math.log(x) / Math.log(b); return Number.isFinite(y) ? Number(y.toPrecision(14)) : ERR.VALUE; },
+    SIN: math(Math.sin), COS: math(Math.cos), TAN: math(Math.tan), ASIN: math(Math.asin), ACOS: math(Math.acos), ATAN: math(Math.atan),
+    RADIANS: math((x) => (x * Math.PI) / 180), DEGREES: math((x) => (x * 180) / Math.PI),
+    RAND: (a) => (a.length ? ERR.VALUE : Math.random()),
+    RANDBETWEEN: take(num, 2, 2, (l, h) => (Math.ceil(l) > Math.floor(h) ? ERR.VALUE : Math.ceil(l) + Math.floor(Math.random() * (Math.floor(h) - Math.ceil(l) + 1)))),
+    QUOTIENT: take(num, 2, 2, (x, y) => (y === 0 ? ERR.DIV0 : Math.trunc(x / y))),
+    GCD: whole(gcd), LCM: whole((x, y) => (x && y ? (x / gcd(x, y)) * y : 0)),
+    FACT: take(num, 1, 1, factorial),
+    COMBIN: take(num, 2, 2, (n, k) => { n = Math.trunc(n); k = Math.trunc(k); if (k < 0 || n < k) return ERR.VALUE; let c = 1; for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i; return finite(Math.round(c)); }),
+    SUMSQ: stat((n) => finite(sum(n.map((x) => x * x)))),
+    MODE: stat((n) => { const seen = new Map(); let best = null, most = 1; for (const x of n) { const c = (seen.get(x) || 0) + 1; seen.set(x, c); if (c > most) { most = c; best = x; } } return best ?? ERR.NA; }),
+    GEOMEAN: stat((n) => (n.length && n.every((x) => x > 0) ? Math.exp(sum(n.map(Math.log)) / n.length) : ERR.VALUE)),
+    STDEV: spread(true, true), STDEVP: spread(false, true), VAR: spread(true, false), VARP: spread(false, false),
+    PERCENTILE: atRank(1), QUARTILE: atRank(4),
+    RANK: (a, ev) => {
+      if (a.length < 2 || a.length > 3) return ERR.VALUE;
+      const x = num(ev, a[0]), up = a[2] ? toBool(one(ev, a[2])) : false; if (isError(x)) return x; if (isError(up)) return up;
+      return nums(a.slice(1, 2), ev, (n) => (n.includes(x) ? 1 + n.filter((v) => (up ? v < x : v > x)).length : ERR.NA));
+    },
+    AVERAGEIFS: onMatches((n) => (n.length ? sum(n) / n.length : ERR.DIV0)),
+    MAXIFS: onMatches((n) => (n.length ? n.reduce((x, y) => Math.max(x, y)) : 0)), MINIFS: onMatches((n) => (n.length ? n.reduce((x, y) => Math.min(x, y)) : 0)),
+    IFS: (a, ev) => {
+      if (!a.length || a.length % 2) return ERR.VALUE;
+      for (let i = 0; i < a.length; i += 2) { const c = toBool(one(ev, a[i])); if (isError(c)) return c; if (c) return one(ev, a[i + 1]); }
+      return ERR.NA;
+    },
+    SWITCH: (a, ev) => {
+      if (a.length < 3) return ERR.VALUE;
+      const key = one(ev, a[0]); if (isError(key)) return key;
+      let i = 1;
+      for (; i + 1 < a.length; i += 2) { const v = one(ev, a[i]); if (isError(v)) return v; if (typeof v === typeof key && compare(v, key) === 0) return one(ev, a[i + 1]); }
+      return i < a.length ? one(ev, a[i]) : ERR.NA;
+    },
+    CHOOSE: (a, ev) => { if (a.length < 2) return ERR.VALUE; const i = num(ev, a[0]); if (isError(i)) return i; return i >= 1 && i < a.length ? one(ev, a[Math.trunc(i)]) : ERR.VALUE; },
+    IFNA: (a, ev) => { if (a.length !== 2) return ERR.VALUE; const v = one(ev, a[0]); return v === ERR.NA ? one(ev, a[1]) : v; },
+    XOR: (a, ev) => { if (!a.length) return ERR.VALUE; let odd = false; for (const node of a) { const v = ev(node), list = isRange(v) ? flat(v).filter((x) => x !== null) : [v]; for (const x of list) { const b = toBool(x); if (isError(b)) return b; odd = odd !== b; } } return odd; },
+    ISERROR: isKind((v) => isError(v)), ISNA: isKind((v) => v === ERR.NA), ISEVEN: parity(0), ISODD: parity(1),
+    FIND: position((t) => t), SEARCH: position((t) => t.toLowerCase()),
+    REPLACE: (a, ev) => {
+      if (a.length !== 4) return ERR.VALUE;
+      const t = str(ev, a[0]), s = num(ev, a[1]), n = num(ev, a[2]), add = str(ev, a[3]); const error = [t, s, n, add].find(bad); if (error) return error;
+      if (s < 1 || n < 0) return ERR.VALUE;
+      const out = t.slice(0, s - 1) + add + t.slice(s - 1 + n); return out.length > 5000 ? ERR.VALUE : out;
+    },
+    REPT: (a, ev) => { if (a.length !== 2) return ERR.VALUE; const t = str(ev, a[0]), n = num(ev, a[1]); if (isError(t)) return t; if (isError(n)) return n; return n < 0 || t.length * n > 5000 ? ERR.VALUE : t.repeat(Math.trunc(n)); },
+    EXACT: take(str, 2, 2, (x, y) => x === y),
+    CHAR: take(num, 1, 1, (n) => (n >= 1 && n <= 0x10ffff ? String.fromCodePoint(Math.trunc(n)) : ERR.VALUE)),
+    CODE: take(str, 1, 1, (t) => (t ? t.codePointAt(0) : ERR.VALUE)),
+    WEEKDAY: (a, ev) => { if (a.length < 1 || a.length > 2) return ERR.VALUE; const d = dateArg(ev, a[0]), type = a[1] ? num(ev, a[1]) : 1; if (isError(d)) return d; if (isError(type)) return type; const w = d.getUTCDay(); return type === 2 ? ((w + 6) % 7) + 1 : type === 3 ? (w + 6) % 7 : w + 1; },
+    DAYS: (a, ev) => { if (a.length !== 2) return ERR.VALUE; const end = dateArg(ev, a[0]), start = dateArg(ev, a[1]); return isError(end) ? end : isError(start) ? start : day(end) - day(start); },
+    EDATE: shiftMonth(false), EOMONTH: shiftMonth(true),
+    DATEDIF: (a, ev) => {
+      if (a.length !== 3) return ERR.VALUE;
+      const s = dateArg(ev, a[0]), e = dateArg(ev, a[1]), unit = str(ev, a[2]); if (isError(s)) return s; if (isError(e)) return e; if (isError(unit)) return unit;
+      if (day(e) < day(s)) return ERR.VALUE;
+      const months = (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + e.getUTCMonth() - s.getUTCMonth() - (e.getUTCDate() < s.getUTCDate() ? 1 : 0), u = unit.toUpperCase();
+      return u === "D" ? day(e) - day(s) : u === "M" ? months : u === "Y" ? Math.floor(months / 12) : ERR.VALUE;
+    },
+    ROWS: (a, ev) => { if (a.length !== 1) return ERR.VALUE; const g = rangeArg(ev, a[0]); return isError(g) ? g : size(g)[0]; },
+    COLUMNS: (a, ev) => { if (a.length !== 1) return ERR.VALUE; const g = rangeArg(ev, a[0]); return isError(g) ? g : size(g)[1]; },
+    PMT: annuity((r, n, pv, fv, k) => (r === 0 ? -(pv + fv) / n : (-r * (pv * (1 + r) ** n + fv)) / (k * ((1 + r) ** n - 1)))),
+    PV: annuity((r, n, pmt, fv, k) => (r === 0 ? -(fv + pmt * n) : -(fv + (pmt * k * ((1 + r) ** n - 1)) / r) / (1 + r) ** n)),
+    FV: annuity((r, n, pmt, pv, k) => (r === 0 ? -(pv + pmt * n) : -(pv * (1 + r) ** n + (pmt * k * ((1 + r) ** n - 1)) / r))),
+    NPER: annuity((r, pmt, pv, fv, k) => (r === 0 ? -(pv + fv) / pmt : Math.log((pmt * k - fv * r) / (pmt * k + pv * r)) / Math.log(1 + r))),
+    NPV: (a, ev) => { if (a.length < 2) return ERR.VALUE; const r = num(ev, a[0]); if (isError(r)) return r; return nums(a.slice(1), ev, (n) => finite(sum(n.map((x, i) => x / (1 + r) ** (i + 1))))); },
     SUM: (a, ev) => nums(a, ev, total),
     AVERAGE: (a, ev) => nums(a, ev, (n) => (n.length ? total(n) / n.length : ERR.DIV0)),
     MIN: (a, ev) => nums(a, ev, (n) => (n.length ? n.reduce((x, y) => Math.min(x, y)) : 0)),
