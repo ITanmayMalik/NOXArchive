@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./plans/plans-overrides.css";
 import "./plans/competitor-comparison.css";
@@ -16,14 +16,6 @@ export default function Plans() {
   const [reviewId, setReviewId] = useState(null);
   const ownedId = currentPlan().id;
   const reviewPlan = reviewId ? PLANS[reviewId] : null;
-  useEffect(() => {
-    const previous = document.body.dataset.view;
-    document.body.dataset.view = "plans";
-    return () => {
-      if (previous === undefined) delete document.body.dataset.view;
-      else document.body.dataset.view = previous;
-    };
-  }, []);
   return (
     <section className="plans-page nox-pricing pricing-editorial">
       <header className="page-heading payment-hero">
