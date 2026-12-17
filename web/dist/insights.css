@@ -24,13 +24,19 @@ body[data-view="insights"] .insights-page { max-width: 1400px; margin: 0 auto; -
 .insights-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; align-items: center; pointer-events: none; }
 .insights-ring-center strong { font-size: 26px; font-variant-numeric: tabular-nums; }
 .insights-ring-center span { font-size: 11px; color: var(--insight-muted); }
-.insights-color-0 { --insights-color: #64748b; }
-.insights-color-1 { --insights-color: #4777df; }
-.insights-color-2 { --insights-color: #a06ace; }
-.insights-color-3 { --insights-color: #24866d; }
-.insights-color-4 { --insights-color: #b87820; }
+.insights-color-0 { --insights-color: #8695a5; }
+.insights-color-1 { --insights-color: #1d4ed8; }
+.insights-color-2 { --insights-color: #be185d; }
+.insights-color-3 { --insights-color: #116a3f; }
+.insights-color-4 { --insights-color: #0e7490; }
+:root[data-theme="dark"] .insights-color-0 { --insights-color: #5e6e7e; }
+:root[data-theme="dark"] .insights-color-1 { --insights-color: #60a5fa; }
+:root[data-theme="dark"] .insights-color-2 { --insights-color: #f472b6; }
+:root[data-theme="dark"] .insights-color-3 { --insights-color: #34d399; }
+:root[data-theme="dark"] .insights-color-4 { --insights-color: #22d3ee; }
 .insights-segment { stroke: var(--insights-color); }
-.insights-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; background: var(--insights-color); }
+.insights-segment-divider { stroke: var(--insight-surface); stroke-width: 2.5; pointer-events: none; }
+.insights-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; background: var(--insights-color); }
 .insights-legend { flex: 1; min-width: 0; display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; }
 .insights-legend li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 3px 12px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .insights-legend-label { display: flex; gap: 8px; align-items: center; }

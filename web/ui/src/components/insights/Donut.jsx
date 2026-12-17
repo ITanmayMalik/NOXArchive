@@ -19,10 +19,12 @@ export default function Donut({ id, caption, segments, total, unit, center, cent
   const description = segments.map((s) => `${s.label}: ${number(s.value)} ${unit}, ${percent(s.value, total)}`).join(". ");
 
   const arcs = [];
+  const boundaries = [];
   let offset = 0;
   for (const segment of segments) {
     if (!(segment.value > 0)) continue;
     const share = (segment.value / total) * 100;
+    boundaries.push(offset);
     arcs.push(
       <circle
         key={segment.index}
@@ -37,6 +39,23 @@ export default function Donut({ id, caption, segments, total, unit, center, cent
     offset += share;
   }
 
+  const dividers = arcs.length > 1
+    ? boundaries.map((at, index) => {
+        const angle = (at / 100) * Math.PI * 2 - Math.PI / 2;
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        return (
+          <line
+            key={`div-${index}`}
+            className="insights-segment-divider"
+            x1={CIRCLE.cx + cos * 55.5}
+            y1={CIRCLE.cy + sin * 55.5}
+            x2={CIRCLE.cx + cos * 80.5}
+            y2={CIRCLE.cy + sin * 80.5}
+          />
+        );
+      })
+    : null;
+
   return (
     <div className="insights-ring-layout">
       <div className="insights-ring">
@@ -45,6 +64,7 @@ export default function Donut({ id, caption, segments, total, unit, center, cent
           <desc id={`${id}-description`}>{description}</desc>
           <circle {...CIRCLE} className="insights-ring-track"></circle>
           {arcs}
+          {dividers}
         </svg>
         <div className="insights-ring-center" aria-hidden="true">
           <strong>{number(center)}</strong>
