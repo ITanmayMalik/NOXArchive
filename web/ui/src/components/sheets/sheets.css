@@ -220,3 +220,12 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
   #sx-print .bg-red { background: #f8cecc; } #sx-print .bg-green { background: #d5e8d4; } #sx-print .bg-blue { background: #dae8fc; }
   #sx-print .bg-yellow { background: #fff2cc; } #sx-print .bg-purple { background: #e1d5e7; } #sx-print .bg-gray { background: #ededed; }
 }
+.sx-share { width: auto; padding: 0 10px; font-weight: 600; }
+.sx-live summary { list-style: none; cursor: pointer; white-space: nowrap; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule-green, currentColor); font-size: 0.8rem; font-weight: 600; }
+.sx-live[data-state="away"] summary { border-color: var(--rule-red, currentColor); }
+.sx-wrap { position: relative; }
+.sx-connecting { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: color-mix(in srgb, canvas 60%, transparent); }
+.sx-peer { position: absolute; height: 24px; box-shadow: inset 0 0 0 2px var(--rule-blue); pointer-events: none; z-index: 3; }
+.sx-peer span { position: absolute; bottom: 100%; left: 0; padding: 0 5px; border-radius: 4px 4px 0 0; background: var(--rule-blue); color: #fff; font-size: 0.68rem; line-height: 16px; white-space: nowrap; }
+.sx-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sx-shared h2 { width: 100%; font-size: 0.95rem; margin: 0; }

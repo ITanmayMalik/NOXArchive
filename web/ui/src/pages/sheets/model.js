@@ -241,8 +241,21 @@ export const shiftMap = (axis, at, n) => (r, c, role) => {
   return i >= at - n ? put(i + n) : i < at ? put(i) : role === "single" ? null : role === "start" ? put(at) : at > 0 ? put(at - 1) : null;
 };
 const withRows = (data, rows) => (rows === data.rows ? data : { ...data, rows });
+// Which inserts and deletes produced a sheet, so live editing can send them as such instead of as thousands of cells.
+const SHAPES = new WeakMap();
+const shaped = (from, out, axis, at, n) => (SHAPES.set(out, { from, step: { axis, at, n } }), out);
+/** The inserts and deletes that lead from `before` to `after`, or none when something else happened in between. */
+export function structuralSince(before, after) {
+  const chain = []; let x = after;
+  while (x !== before && SHAPES.has(x)) { const m = SHAPES.get(x); chain.unshift(m.step); x = m.from; }
+  return x === before ? chain : [];
+}
 /** Keeps formulas that name tab `sheet` on their data after its rows or columns moved: `shifts` is a list of [axis, at, n]. */
-export const followShifts = (data, sheet, shifts) => withRows(data, mapFormulas(data.rows, (v) => shifts.reduce((s, [axis, at, n]) => rewriteRefs(s, shiftMap(axis, at, n), sheet), v)));
+export function followShifts(data, sheet, shifts) {
+  const out = withRows(data, mapFormulas(data.rows, (v) => shifts.reduce((s, [axis, at, n]) => rewriteRefs(s, shiftMap(axis, at, n), sheet), v)));
+  if (out !== data && SHAPES.has(data)) SHAPES.set(out, SHAPES.get(data));
+  return out;
+}
 /** Keeps formulas on a tab that was renamed. */
 export const followRename = (data, from, to) => withRows(data, mapFormulas(data.rows, (v) => renameSheetRefs(v, from, to)));
 
@@ -250,13 +263,13 @@ export function insertRows(data, at, n = 1) {
   if (data.nRows + n > MAX_ROWS || at < 0) return data;
   let rows = data.rows.slice(); if (at < rows.length) rows.splice(at, 0, ...Array.from({ length: n }, () => []));
   rows = rewriteAll(rows, shiftMap("r", at, n));
-  return { ...data, ...shiftExtras(data, "r", at, n), rows, filter: shiftFilter(data.filter, "r", at, n), charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
+  return shaped(data, { ...data, ...shiftExtras(data, "r", at, n), rows, filter: shiftFilter(data.filter, "r", at, n), charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) }, "r", at, n);
 }
 export function deleteRows(data, at, n = 1) {
   if (data.nRows - n < 1) return data;
   let rows = data.rows.slice(); rows.splice(at, n);
   rows = rewriteAll(rows, shiftMap("r", at, -n));
-  return { ...data, ...shiftExtras(data, "r", at, -n), rows, filter: shiftFilter(data.filter, "r", at, -n), charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
+  return shaped(data, { ...data, ...shiftExtras(data, "r", at, -n), rows, filter: shiftFilter(data.filter, "r", at, -n), charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) }, "r", at, -n);
 }
 /** Deletes the rows of a range that can be seen: rows a filter is hiding stay. */
 export function deleteShownRows(data, r1, r2, hidden = []) {
@@ -268,13 +281,13 @@ export function insertCols(data, at, n = 1) {
   if (data.nCols + n > MAX_COLS || at < 0) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...Array(n).fill(""), ...row.slice(at)] : row));
   rows = rewriteAll(rows, shiftMap("c", at, n));
-  return { ...data, ...shiftExtras(data, "c", at, n), rows, filter: shiftFilter(data.filter, "c", at, n), charts: shiftCharts(data.charts, "c", at, n), nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
+  return shaped(data, { ...data, ...shiftExtras(data, "c", at, n), rows, filter: shiftFilter(data.filter, "c", at, n), charts: shiftCharts(data.charts, "c", at, n), nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) }, "c", at, n);
 }
 export function deleteCols(data, at, n = 1) {
   if (data.nCols - n < 1) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...row.slice(at + n)] : row));
   rows = rewriteAll(rows, shiftMap("c", at, -n));
-  return { ...data, ...shiftExtras(data, "c", at, -n), rows, filter: shiftFilter(data.filter, "c", at, -n), charts: shiftCharts(data.charts, "c", at, -n), nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
+  return shaped(data, { ...data, ...shiftExtras(data, "c", at, -n), rows, filter: shiftFilter(data.filter, "c", at, -n), charts: shiftCharts(data.charts, "c", at, -n), nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) }, "c", at, -n);
 }
 
 const kind = (v) => (v === null || v === "" ? 3 : isError(v) ? 2 : typeof v === "number" ? 0 : 1);

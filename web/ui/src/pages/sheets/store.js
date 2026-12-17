@@ -13,6 +13,13 @@ export function createSheetStore(initial) {
     set(next, effect) { if (next === data) return; past.push({ data, effect }); if (past.length > LIMIT) past.shift(); future = []; data = next; emit(); },
     /** Applies `fn` to the sheet and to all its history, for edits forced by another tab. */
     rewrite(fn) { const next = fn(data); past = past.map((e) => ({ ...e, data: fn(e.data) })); future = future.map((e) => ({ ...e, data: fn(e.data) })); if (next !== data) { data = next; emit(); } },
+    /** Shows someone else's changes. `map` applies them to each history entry too, so undo only undoes your own. */
+    sync(next, map) {
+      past = past.map((e) => ({ ...e, data: map(e.data) })); future = future.map((e) => ({ ...e, data: map(e.data) }));
+      if (next !== data) { data = keepGrowth(next); emit(); }
+    },
+    /** Replaces the sheet with a copy from elsewhere, forgetting the history. */
+    reset(next) { past = []; future = []; data = next; emit(); },
     /** Tells the sheet about its workbook: `fn` returns {sheets:[{name,rows}], self}. */
     link(fn) { context = fn; },
     /** Applies a change that is not recorded (growing the grid, live column resize). */

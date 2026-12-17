@@ -570,6 +570,61 @@ service cloud.firestore {
         allow update: if eraseWorkRecord();
       }
 
+      /** Live sheets shared with a project: a starting copy, then an append-only list of changes. */
+      function sheetPath(sheetId) {
+        return /databases/$(database)/documents/contextChatSpaces/$(spaceId)/sheets/$(sheetId);
+      }
+
+      function sheetKeeper(sheetId) {
+        return chatMember(spaceId) && (get(sheetPath(sheetId)).data.ownerUid == request.auth.uid || chatOwner(spaceId));
+      }
+
+      match /sheets/{sheetId} {
+        allow get: if chatMember(spaceId);
+        allow list: if chatMember(spaceId) && request.query.limit <= 100;
+        allow create: if chatMember(spaceId) && revision(sheetId)
+          && request.resource.data.keys().hasOnly(['title', 'ownerUid', 'createdAt', 'parts'])
+          && owns(request.resource.data.ownerUid) && sizedText(request.resource.data.title, 120)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 40;
+        allow update: if chatMember(spaceId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title'])
+          && sizedText(request.resource.data.title, 120);
+        allow delete: if chatMember(spaceId) && (owns(resource.data.ownerUid) || chatOwner(spaceId));
+
+        match /base/{part} {
+          allow get: if chatMember(spaceId);
+          allow list: if chatMember(spaceId) && request.query.limit <= 40;
+          // Written once, in the same batch that creates the sheet.
+          allow create: if chatMember(spaceId) && !exists(sheetPath(sheetId))
+            && getAfter(sheetPath(sheetId)).data.ownerUid == request.auth.uid
+            && part.matches('[0-9]{1,2}') && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 200000;
+          allow delete: if sheetKeeper(sheetId);
+        }
+
+        match /ops/{opId} {
+          allow get: if chatMember(spaceId);
+          allow list: if chatMember(spaceId) && request.query.limit <= 500;
+          allow create: if chatMember(spaceId) && revision(opId) && exists(sheetPath(sheetId))
+            && request.resource.data.keys().hasOnly(['by', 'at', 'data'])
+            && owns(request.resource.data.by) && request.resource.data.at == request.time
+            && request.resource.data.data is string && request.resource.data.data.size() <= 200000;
+          allow delete: if sheetKeeper(sheetId);
+        }
+
+        match /presence/{uid} {
+          allow get: if chatMember(spaceId);
+          allow list: if chatMember(spaceId) && request.query.limit <= 50;
+          allow create, update: if chatMember(spaceId) && owns(uid)
+            && request.resource.data.keys().hasOnly(['name', 'tab', 'r', 'c', 'at'])
+            && sizedText(request.resource.data.name, 120) && sizedText(request.resource.data.tab, 40)
+            && request.resource.data.r is int && request.resource.data.r >= 0 && request.resource.data.r < 5000
+            && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c < 100
+            && request.resource.data.at == request.time;
+          allow delete: if owns(uid);
+        }
+      }
+
       match /direct/{directId} {
         allow get: if chatMember(spaceId) && paidAccount(request.auth.uid) && (resource == null || request.auth.uid in resource.data.participants);
         allow list: if chatMember(spaceId) && paidAccount(request.auth.uid) && request.query.limit <= 100

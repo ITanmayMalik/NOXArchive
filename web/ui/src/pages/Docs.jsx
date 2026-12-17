@@ -10,6 +10,7 @@ import Modal from "../components/docs/Modal.jsx";
 // SHEETS HOOK: NOX Sheets editor, its import dialog (CSV as sheet or mapped tasks) and icon.
 import ImportDialog from "../components/sheets/SheetsImportDialog.jsx";
 import SheetEditor from "../components/sheets/SheetEditor.jsx";
+import { SharedSheets } from "../components/sheets/Live.jsx";
 import SheetIcon from "../components/sheets/SheetIcon.jsx";
 import { newSheetNote } from "./sheets/create.js";
 import { Breadcrumbs, NoteDialog } from "../components/docs/NoteDialog.jsx";
@@ -56,6 +57,7 @@ function Library({ open }) {
             <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes ?? Math.max(usage, 1)} aria-valuenow={usage}><i style={{ transform: `scaleX(${totalBytes ? Math.max(usage / totalBytes, 0.01) : 0.04})` }} /></span></span>
           <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button><button className="button secondary sx-new-sheet" aria-label="New sheet" title="New sheet" onClick={createSheet}><SheetIcon /><span>New sheet</span></button>{newButton("primary")}</div></div></header>
       <label className="search-field"><Icon name="search" /><input id="docs-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={120} placeholder="Find a document" aria-label="Search documents" /></label>
+      <SharedSheets onOpen={(id) => open(id, "sheet")} />
       <section className="document-library-list" aria-label="Documents">
         {docs.length ? docs.map((n) => (
           <article key={n.id}>
