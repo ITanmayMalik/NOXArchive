@@ -2,9 +2,12 @@
 // so undo history is just a stack of pointers and React can compare rows by identity.
 import { MAX_ROWS, MAX_COLS, MAX_TEXT, createEvaluator, displayText, isError, isFormula, rewriteRefs, shiftRefs, cellName } from "./formula.js";
 import { cleanCharts, shiftCharts } from "./charts.js";
+import { cleanFilter, shiftFilter, shownText } from "./filter.js";
 import { parseDelimited, toTsv, toCsv } from "./csv.js";
 
 export const DEFAULT_ROWS = 1000, DEFAULT_COLS = 26, GROW_STEP = 500, DEFAULT_COL_WIDTH = 104, MIN_COL_WIDTH = 40, MAX_COL_WIDTH = 600;
+// Keys of `sheet` this editor writes itself. Anything else (from a newer version or another app) is carried through.
+const KNOWN = new Set(["v", "nRows", "nCols", "widths", "fmt", "frozen", "charts", "filter", "name", "tabs"]);
 const FORMATS = new Set(["num", "cur", "pct"]), ALIGNS = new Set(["l", "c", "r"]);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const keyOf = (r, c) => `${r},${c}`;
@@ -27,7 +30,8 @@ export function fromNote(note) {
   const widths = {};
   for (const [k, v] of Object.entries(meta.widths && typeof meta.widths === "object" ? meta.widths : {})) if (/^\d+$/.test(k) && Number(k) < MAX_COLS && Number.isFinite(Number(v))) widths[k] = clamp(Math.round(Number(v)), MIN_COL_WIDTH, MAX_COL_WIDTH);
   return {
-    rows, fmt, widths, charts: cleanCharts(meta.charts), frozen: Boolean(meta.frozen),
+    rows, fmt, widths, charts: cleanCharts(meta.charts), filter: cleanFilter(meta.filter), frozen: Boolean(meta.frozen),
+    extra: Object.fromEntries(Object.entries(meta).filter(([k]) => !KNOWN.has(k))),
     nRows: clamp(Math.max(Number(meta.nRows) || 0, DEFAULT_ROWS, Math.ceil((rows.length + 1) / 100) * 100), 1, MAX_ROWS),
     nCols: clamp(Math.max(Number(meta.nCols) || 0, DEFAULT_COLS, width), 1, MAX_COLS),
   };
@@ -37,7 +41,7 @@ export function fromNote(note) {
 export function toNote(data) {
   let end = data.rows.length; while (end > 0 && data.rows[end - 1].every((v) => v === "")) end--;
   const rows = data.rows.slice(0, end).map((r) => { let e = r.length; while (e > 0 && r[e - 1] === "") e--; return e === r.length ? r : r.slice(0, e); });
-  return { rows, sheet: { v: 1, nRows: data.nRows, nCols: data.nCols, widths: data.widths, fmt: data.fmt, frozen: data.frozen, charts: data.charts ?? [] } };
+  return { rows, sheet: { ...data.extra, ...(data.filter ? { filter: data.filter } : {}), v: 1, nRows: data.nRows, nCols: data.nCols, widths: data.widths, fmt: data.fmt, frozen: data.frozen, charts: data.charts ?? [] } };
 }
 export const rawAt = (data, r, c) => data.rows[r]?.[c] ?? "";
 export const colWidth = (data, c) => data.widths[c] ?? DEFAULT_COL_WIDTH;
@@ -64,9 +68,10 @@ export function setCells(data, edits) {
   }
   return changed ? { ...data, rows, nRows, nCols } : data;
 }
-export const clearRange = (data, { r1, c1, r2, c2 }) => {
+export const clearRange = (data, { r1, c1, r2, c2 }, hidden = []) => {
+  const skip = new Set(hidden);
   const edits = [];
-  for (let r = r1; r <= Math.min(r2, data.rows.length - 1); r++) for (let c = c1; c <= Math.min(c2, data.rows[r].length - 1); c++) if (data.rows[r][c] !== "") edits.push({ r, c, v: "" });
+  for (let r = r1; r <= Math.min(r2, data.rows.length - 1); r++) for (let c = c1; c <= Math.min(c2, data.rows[r].length - 1); c++) if (data.rows[r][c] !== "" && !skip.has(r)) edits.push({ r, c, v: "" });
   return setCells(data, edits);
 };
 
@@ -75,11 +80,13 @@ export const COLORS = Object.freeze(["red", "green", "blue", "yellow", "purple",
 const CHOICES = { a: ALIGNS, n: FORMATS, fg: new Set(COLORS), bg: new Set(COLORS) };
 
 /** Applies a format change to a range. Flags (b, i, u, s, bd) toggle: off when every cell already has it. The rest set or clear (null). */
-export function setFormat(data, range, patch) {
+export function setFormat(data, range, patch, hidden = []) {
+  const skip = new Set(hidden);
   const fmt = { ...data.fmt }, { r1, c1 } = range, r2 = Math.min(range.r2, MAX_ROWS - 1), c2 = Math.min(range.c2, MAX_COLS - 1);
-  const allOn = (prop) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (!fmt[keyOf(r, c)]?.[prop]) return false; return true; };
+  const allOn = (prop) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (!skip.has(r) && !fmt[keyOf(r, c)]?.[prop]) return false; return true; };
   const remove = Object.fromEntries(FLAGS.map((p) => [p, patch[p] && allOn(p)]));
   for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+    if (skip.has(r)) continue;
     const k = keyOf(r, c), next = { ...fmt[k] };
     for (const p of FLAGS) if (patch[p]) { if (remove[p]) delete next[p]; else next[p] = 1; }
     for (const [p, allowed] of Object.entries(CHOICES)) if (p in patch) { if (allowed.has(patch[p])) next[p] = patch[p]; else delete next[p]; }
@@ -92,7 +99,8 @@ export function setFormat(data, range, patch) {
  * Fills `target` from `source` (which sits at its top or left), as dragging the fill handle does: two or more evenly spaced
  * numbers continue the series, formulas move their relative references, anything else repeats.
  */
-export function fillRange(data, source, target) {
+export function fillRange(data, source, target, hidden = []) {
+  const skip = new Set(hidden);
   const down = target.r2 > source.r2, edits = [], fmt = { ...data.fmt };
   const lines = down ? [source.c1, source.c2] : [source.r1, source.r2];
   const length = down ? source.r2 - source.r1 + 1 : source.c2 - source.c1 + 1, end = down ? Math.min(target.r2, MAX_ROWS - 1) : Math.min(target.c2, MAX_COLS - 1);
@@ -104,6 +112,7 @@ export function fillRange(data, source, target) {
     const series = step !== null && numbers.every((n, i) => !i || Math.abs(n - numbers[i - 1] - step) < 1e-9);
     for (let i = length; (down ? source.r1 : source.c1) + i <= end; i++) {
       const [r, c] = at(i), from = i % length, [fr, fc] = at(from);
+      if (skip.has(r)) continue;
       edits.push({ r, c, v: series ? String(Number((numbers[0] + step * i).toPrecision(12))) : shiftRefs(values[from], r - fr, c - fc) });
       const style = data.fmt[keyOf(fr, fc)]; if (style) fmt[keyOf(r, c)] = style; else delete fmt[keyOf(r, c)];
     }
@@ -112,15 +121,15 @@ export function fillRange(data, source, target) {
 }
 
 /** Cells whose contents include the text, in reading order. */
-export function findCells(data, query) {
-  const q = query.toLowerCase(), out = [];
-  if (q) data.rows.forEach((row, r) => row.forEach((v, c) => { if (v.toLowerCase().includes(q)) out.push({ r, c }); }));
+export function findCells(data, query, hidden = []) {
+  const q = query.toLowerCase(), out = [], skip = new Set(hidden), ev = createEvaluator(data.rows);
+  if (q) data.rows.forEach((row, r) => !skip.has(r) && row.forEach((v, c) => { if (v.toLowerCase().includes(q) || shownText(data, ev, r, c).toLowerCase().includes(q)) out.push({ r, c }); }));
   return out;
 }
-export function replaceAll(data, query, replacement) {
+export function replaceAll(data, query, replacement, hidden = []) {
   if (!query) return data;
   const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-  return setCells(data, findCells(data, query).map(({ r, c }) => ({ r, c, v: rawAt(data, r, c).replace(re, () => replacement) })));
+  return setCells(data, findCells(data, query, hidden).map(({ r, c }) => ({ r, c, v: rawAt(data, r, c).replace(re, () => replacement) })));
 }
 
 /** A SUM of the numbers just above the cell, or failing that just to its left. "" when there are none. */
@@ -142,25 +151,25 @@ export function insertRows(data, at, n = 1) {
   if (data.nRows + n > MAX_ROWS || at < 0) return data;
   let rows = data.rows.slice(); if (at < rows.length) rows.splice(at, 0, ...Array.from({ length: n }, () => []));
   rows = rewriteAll(rows, (r, c) => [r >= at ? r + n : r, c]);
-  return { ...data, rows, charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
+  return { ...data, rows, filter: shiftFilter(data.filter, "r", at, n), charts: shiftCharts(data.charts, "r", at, n), nRows: data.nRows + n, fmt: remapFmt(data.fmt, (r, c) => [r >= at ? r + n : r, c]) };
 }
 export function deleteRows(data, at, n = 1) {
   if (data.nRows - n < 1) return data;
   let rows = data.rows.slice(); rows.splice(at, n);
   rows = rewriteAll(rows, (r, c, role) => (r >= at + n ? [r - n, c] : r < at ? [r, c] : role === "single" ? null : role === "start" ? [at, c] : at > 0 ? [at - 1, c] : null));
-  return { ...data, rows, charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
+  return { ...data, rows, filter: shiftFilter(data.filter, "r", at, -n), charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
 }
 export function insertCols(data, at, n = 1) {
   if (data.nCols + n > MAX_COLS || at < 0) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...Array(n).fill(""), ...row.slice(at)] : row));
   rows = rewriteAll(rows, (r, c) => [r, c >= at ? c + n : c]);
-  return { ...data, rows, charts: shiftCharts(data.charts, "c", at, n), nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
+  return { ...data, rows, filter: shiftFilter(data.filter, "c", at, n), charts: shiftCharts(data.charts, "c", at, n), nCols: data.nCols + n, fmt: remapFmt(data.fmt, (r, c) => [r, c >= at ? c + n : c]), widths: remapWidths(data.widths, (c) => (c >= at ? c + n : c)) };
 }
 export function deleteCols(data, at, n = 1) {
   if (data.nCols - n < 1) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...row.slice(at + n)] : row));
   rows = rewriteAll(rows, (r, c, role) => (c >= at + n ? [r, c - n] : c < at ? [r, c] : role === "single" ? null : role === "start" ? [r, at] : at > 0 ? [r, at - 1] : null));
-  return { ...data, rows, charts: shiftCharts(data.charts, "c", at, -n), nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
+  return { ...data, rows, filter: shiftFilter(data.filter, "c", at, -n), charts: shiftCharts(data.charts, "c", at, -n), nCols: data.nCols - n, fmt: remapFmt(data.fmt, (r, c) => (c >= at && c < at + n ? null : [r, c >= at + n ? c - n : c])), widths: remapWidths(data.widths, (c) => (c >= at && c < at + n ? null : c >= at + n ? c - n : c)) };
 }
 
 const kind = (v) => (v === null || v === "" ? 3 : isError(v) ? 2 : typeof v === "number" ? 0 : 1);
@@ -168,8 +177,8 @@ const kind = (v) => (v === null || v === "" ? 3 : isError(v) ? 2 : typeof v === 
  * Sorts data rows (all rows below the frozen header when the header is frozen) by the computed value of column `col`.
  * Blanks always sort last. Formulas move with their row but their references are not rewritten.
  */
-export function sortByColumn(data, col, dir = "asc") {
-  const start = data.frozen ? 1 : 0, { rMax } = usedBounds(data);
+export function sortByColumn(data, col, dir = "asc", bounds) {
+  const start = bounds?.from ?? (data.frozen ? 1 : 0), rMax = Math.min(usedBounds(data).rMax, bounds?.to ?? MAX_ROWS);
   if (rMax < start + 1) return data;
   const ev = createEvaluator(data.rows), idx = [];
   for (let r = start; r <= rMax; r++) idx.push({ r, v: ev.value(r, col) });
@@ -192,9 +201,9 @@ export function sortByColumn(data, col, dir = "asc") {
 }
 
 /** Raw text of a range as TSV (clamped to populated cells so selecting a whole column stays small). */
-export function rangeToTsv(data, { r1, c1, r2, c2 }) {
-  const { rMax, cMax } = usedBounds(data), out = [];
-  for (let r = r1; r <= Math.min(r2, Math.max(rMax, r1)); r++) { const row = []; for (let c = c1; c <= Math.min(c2, Math.max(cMax, c1)); c++) row.push(rawAt(data, r, c)); out.push(row); }
+export function rangeToTsv(data, { r1, c1, r2, c2 }, hidden = []) {
+  const { rMax, cMax } = usedBounds(data), out = [], skip = new Set(hidden);
+  for (let r = r1; r <= Math.min(r2, Math.max(rMax, r1)); r++) { if (skip.has(r)) continue; const row = []; for (let c = c1; c <= Math.min(c2, Math.max(cMax, c1)); c++) row.push(rawAt(data, r, c)); out.push(row); }
   return toTsv(out);
 }
 /** Pastes TSV text with its top-left corner at (r, c). @returns {{data:SheetData, range:{r1,c1,r2,c2}}|null} */
@@ -216,9 +225,9 @@ export function computedGrid(data) {
 export const exportCsvText = (data) => toCsv(computedGrid(data));
 
 /** Sum / average / count of numeric cells in a range, for the status bar. */
-export function summarize(data, ev, { r1, c1, r2, c2 }) {
-  let sum = 0, count = 0;
-  for (let r = r1; r <= Math.min(r2, data.rows.length - 1); r++) for (let c = c1; c <= Math.min(c2, (data.rows[r]?.length ?? 0) - 1); c++) { const v = ev.value(r, c); if (typeof v === "number") { sum += v; count++; } }
+export function summarize(data, ev, { r1, c1, r2, c2 }, hidden = []) {
+  let sum = 0, count = 0; const skip = new Set(hidden);
+  for (let r = r1; r <= Math.min(r2, data.rows.length - 1); r++) for (let c = c1; !skip.has(r) && c <= Math.min(c2, (data.rows[r]?.length ?? 0) - 1); c++) { const v = ev.value(r, c); if (typeof v === "number") { sum += v; count++; } }
   return { sum, count, average: count ? sum / count : 0 };
 }
 export const formatDisplay = (value, f) => displayText(value, f?.n);
