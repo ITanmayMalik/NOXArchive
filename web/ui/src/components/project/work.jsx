@@ -1,3 +1,4 @@
+import { CardDetails, peopleOn } from "./TaskDetails.jsx";
 // 1:1 JSX conversions of the legacy work.js / task-*.js / work-bulk-actions.js template output (same classes, ids, data attributes).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { statuses, totals, projectAssignees, normalizeAssignee, initials } from "../../../../dist/store.js";
@@ -132,18 +133,18 @@ export function IssueTable({ tasks, workspace, selected, onSelect, sort, onSort,
 }
 
 /** Legacy board(): four status lanes. Cards drag between lanes; Alt+arrows move the focused card. */
-export function Board({ tasks, project, workspace, selected, onSelect, onEdit, onMove, onCreate, readOnlySprint = false }) {
+export function Board({ tasks, project, workspace, selected, onSelect, onEdit, onMove, onCreate, onLimit, readOnlySprint = false }) {
   const [over, setOver] = useState(null);
   return (
     <div className="board jira-board" aria-label="Work board">
       {projectStatuses(project).map(({ id: status, name, color }, index) => {
-        const matching = tasks.filter((t) => statusOf(project, t).id === status);
+        const matching = tasks.filter((t) => statusOf(project, t).id === status), limit = project.wipLimits?.[status] || 0;
         return (
-          <section key={status} className={`board-column jira-lane${over === status ? " drop-target" : ""}`} data-drop-status={status} aria-labelledby={`lane-${index}`}
+          <section key={status} className={`board-column jira-lane${over === status ? " drop-target" : ""}${limit && matching.length > limit ? " over-limit" : ""}`} data-drop-status={status} aria-labelledby={`lane-${index}`}
             onDragOver={(e) => { if (readOnlySprint || !draggedTask()) return; e.preventDefault(); setOver(status); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
             onDrop={(e) => { e.preventDefault(); setOver(null); const id = draggedTask(); if (id && !readOnlySprint) onMove(id, status, dropBefore(e)); }}>
-            <header className="board-heading"><h2 id={`lane-${index}`}>{isCustomised(project) ? <span className="status-dot" data-color={color} aria-hidden="true" /> : null}{name}</h2><span className="jira-lane-count">{matching.length}</span></header>
+            <header className="board-heading"><h2 id={`lane-${index}`}>{isCustomised(project) ? <span className="status-dot" data-color={color} aria-hidden="true" /> : null}{name}</h2><span className="jira-lane-count">{matching.length}{limit ? ` / ${limit}` : ""}</span>{onLimit ? <input className="td-lane-limit" type="number" min="0" max="999" placeholder="Limit" aria-label={`Card limit for ${name}`} key={limit} defaultValue={limit || ""} onBlur={(e) => { if ((Number(e.target.value) || 0) !== limit) onLimit(status, Number(e.target.value) || 0); }} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} /> : null}</header>
             <div className="jira-lane-cards">
               {matching.map((task) => <Card key={task.id} {...{ task, workspace, selected, onSelect, onEdit, onMove, locked: readOnlySprint || isClosedSprintTask(workspace, task) }} />)}
               {!matching.length && <p className="jira-lane-empty">No work items</p>}
@@ -162,11 +163,13 @@ function Card({ task, workspace, selected, onSelect, onEdit, onMove, locked }) {
       <label className="jira-card-selection"><input type="checkbox" checked={selected.has(task.id)} disabled={locked} onChange={(e) => onSelect(task.id, e.target.checked)} aria-label={`Select ${task.key || task.title}`} /></label>
       <button className="issue-card jira-issue-card" data-card={task.id} aria-describedby="task-drag-help" onClick={() => onEdit(task)}
         onKeyDown={(e) => { if (!e.altKey || locked) return; const move = keyboardTaskMove(workspace, task.id, e.key); if (!move) return; e.preventDefault(); onMove(task.id, move.status, move.beforeId); requestAnimationFrame(() => document.querySelector(`[data-card="${CSS.escape(task.id)}"]`)?.focus()); }}>
+        {task.screenshots?.[0] ? <img className="td-cover" src={task.screenshots[0].src} alt="" /> : null}
         <span className="jira-card-project">{project?.name || "Project"}</span>
         <h3>{task.title}</h3>
         <span className="tag jira-category">{task.type}</span><Blocked task={task} workspace={workspace} /><EpicChip workspace={workspace} task={task} />{parent ? <span className="parent-chip" title={`Task under ${parent.title}`}>↳ {parent.key || parent.title}</span> : null}
+        <CardDetails task={task} />
         <span className="issue-bottom"><IssueType task={task} /><span className="issue-key">{issueKey(task, workspace)}</span>
-          <span className="jira-points" title="Story points">{task.points} <span className="sr-only">story points</span></span><Avatar name={task.assignee} /></span>
+          <span className="jira-points" title="Story points">{task.points} <span className="sr-only">story points</span></span>{peopleOn(task).length > 1 ? <span className="td-faces">{peopleOn(task).slice(0, 4).map((n) => <Avatar key={n} name={n} />)}</span> : <Avatar name={task.assignee} />}</span>
       </button>
     </div>
   );

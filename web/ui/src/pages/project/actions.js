@@ -11,14 +11,40 @@ import { changeTaskStatuses } from "../../../../dist/features/work-selection.js"
 import { applyBulkFields } from "../../../../dist/features/work-bulk-actions.js";
 import { createSprint, transitionSprint, addDevelopmentLink, isClosedSprintTask, assignSprint } from "../../../../dist/features/project-management.js";
 import { resolveClassification, addWorkType, removeWorkType, createEpic, deleteEpic, updateEpic } from "../../../../dist/features/work-classification.js";
+import { detailFields, applyRules, recordChanges, addComment, logTime, toggleWatch } from "../../../../dist/features/task-details.js";
 import { addMembers, removeMembers, removeAllMembers } from "./members.js";
 import { projectSeats, assertSeatCapacity, currentPlan } from "../../../../dist/features/plans.js";
 import { projectInviteEmails } from "../../../../dist/features/project-create-data.js";
 
+/** The name comments and history are saved under. */
+export const me = (workspace) => workspace.profile?.displayName || "You";
+export const commentOn = (taskId, text) => run((draft) => addComment(draft, taskId, me(draft), text));
+export const addTime = (taskId, text) => run((draft) => logTime(draft, taskId, me(draft), text));
+export const watch = (taskId) => run((draft) => toggleWatch(draft, taskId, me(draft)));
+export const setWipLimit = (projectId, statusId, limit) => run((draft) => {
+  const owner = project(draft, projectId), limits = { ...owner.wipLimits };
+  if (limit > 0) limits[statusId] = Math.min(999, Math.round(limit)); else delete limits[statusId];
+  owner.wipLimits = limits;
+});
+export const setRules = (projectId, rules) => run((draft) => { project(draft, projectId).rules = rules.slice(0, 30); });
+export const saveTemplate = (projectId, template) => run((draft) => {
+  const owner = project(draft, projectId), name = String(template.name || "").trim().slice(0, 60);
+  if (!name) throw Error("Name the template.");
+  owner.taskTemplates = [...(owner.taskTemplates || []).filter((t) => t.name !== name), { ...template, id: newId(), name }].slice(-20);
+});
+
 /** Runs a mutation. @param {(draft:object)=>unknown} fn Mutation. @returns {{ok:boolean,message:string,value:unknown}} Result; failures keep the workspace unchanged. */
 export function run(fn) {
   let value;
-  try { update((draft) => { value = fn(draft); }); return { ok: true, message: "", value }; }
+  try {
+    update((draft) => {
+      // Every change to work goes through here, so rules and history cannot be missed.
+      const before = structuredClone(draft.tasks || []);
+      value = fn(draft);
+      applyRules(draft, before);
+      recordChanges(draft, before, me(draft), (owner, key) => findStatus(owner, key)?.name || key);
+    });
+    return { ok: true, message: "", value }; }
   catch (error) { return { ok: false, message: error?.message || "That could not be saved. Nothing was changed.", value: undefined }; }
 }
 /** Completing blocked work is allowed, but said out loud. Deferred so the caller's own "saved" toast does not replace it. */
@@ -43,6 +69,7 @@ export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values
     id: existing?.id || newId(), key: existing?.key || allocateTaskKey(draft), title: title.slice(0, 120), description: String(values.description || "").slice(0, 2000),
     project: projectId, status: baseStatus(chosen), ...(isCustomised(owner) ? { stage: chosen.id } : {}), points, due: String(values.due || ""), ...(values.start !== undefined ? { start: String(values.start) } : {}), assignee: normalizeAssignee(draft, projectId, values.assignee),
     ...resolveClassification(draft, projectId, values.type, values.epic, existing?.type, String(values.parent || ""), existing?.id || ""),
+    ...detailFields(values),
   };
   if (!task.epic) delete task.epic;
   if (!task.parent) delete task.parent;

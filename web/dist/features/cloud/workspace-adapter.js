@@ -13,6 +13,10 @@ function list(value) {
 function overlay(original, fields) {
   return { ...structuredClone(original || {}), ...fields };
 }
+/** Joins two copies of the work feed by id, oldest first, keeping the newest 100. */
+function mergeActivity(a, b) {
+  return [...new Map([...list(a), ...list(b)].map((item) => [item.id, item])).values()].sort((x, y) => x.at - y.at).slice(-100);
+}
 /** Finds the original native record by stable ID. @param {Array} records Native collection. @param {string} id Stable ID. @returns {object} Original record. */
 function original(records, id) {
   return list(records).find((item) => item.id === id) || {};
@@ -108,6 +112,7 @@ export function fromNative(document, local) {
         owner: web.owner || state.profile.displayName,
       };
     if (record.vault) project.vault = record.vault;
+    if (record.workActivity || web.workActivity) project.workActivity = mergeActivity(web.workActivity, record.workActivity);
     const cached = local.projects?.find((item) => item.id === record.id);
     if (cached?.cloudSpaceId) project.cloudSpaceId = cached.cloudSpaceId;
     if (cached?.cloudMembers) {
@@ -152,6 +157,10 @@ export function fromNative(document, local) {
         sprintId: task.sprint || "",
         key: task.web?.key || `BLT-${task.issueNumber || index + 1}`,
         completedOn: task.completedOn || "",
+        // Fields the Android app writes at the top level of a task.
+        ...(typeof task.priority === "string" ? { priority: task.priority } : {}),
+        ...(typeof task.labels === "string" ? { labels: task.labels.split(",").map((l) => l.trim()).filter(Boolean) } : {}),
+        ...(task.issueComments ? { issueComments: task.issueComments } : {}),
       });
     for (const sprint of list(record.sprints)) {
       const start = Date.parse(`${sprint.start}T00:00:00Z`),
@@ -228,6 +237,7 @@ export function toNative(state) {
       delete record.web.vault;
       delete record.web.webVaultDevice;
       delete record.web.cloudMembers;
+      if (project.workActivity) record.workActivity = mergeActivity(prior.workActivity, project.workActivity);
       if (project.vault) record.vault = project.vault;
       else delete record.vault;
       record.notes = notes.map((note) => {
@@ -268,6 +278,9 @@ export function toNative(state) {
         for (const key of ["epic", "parent", "blockedBy"])
           if (!Object.hasOwn(task, key)) delete updated.web[key];
         if(Object.hasOwn(task,"due"))updated.due=task.due||"";
+        if (task.priority) updated.priority = task.priority;
+        if (task.labels) updated.labels = task.labels.join(",");
+        if (task.issueComments) updated.issueComments = task.issueComments;
         if(task.calendar)updated.calendar=task.calendar;
         if (task.assigneeUid) updated.assigneeUid = task.assigneeUid;
         else delete updated.assigneeUid;

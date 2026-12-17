@@ -8,6 +8,7 @@ import { Modal } from "./legacy.jsx";
 import { projectStatuses, statusOf, findStatus, carryStatus, CATEGORIES, STATUS_COLORS, STATUS_LIMIT } from "../../../../dist/features/workflow.js";
 import { FIELD_TYPES, FIELD_LIMIT, projectFields } from "../../../../dist/features/custom-fields.js";
 import { blockers, blocking } from "../../../../dist/features/task-dependencies.js";
+import { DetailFields, TaskExtras, RulesForm } from "./TaskDetails.jsx";
 
 const Actions = ({ onCancel, cancel = "Cancel", submit, extra }) => <div className="modal-actions">{extra}<button type="button" className="button secondary" onClick={onCancel}>{cancel}</button>{submit && <button className="button primary">{submit}</button>}</div>;
 const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -45,6 +46,14 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
   const [error, setError] = useState("");
   const [links, setLinks] = useState(() => ({ blockedBy: task ? blockers(workspace, task).map((t) => t.id) : [], blocks: task ? blocking(workspace, task).map((t) => t.id) : [] }));
   const [custom, setCustom] = useState(() => ({ ...task?.fields }));
+  const [detail, setDetail] = useState(() => ({ priority: task?.priority || "Normal", labels: (task?.labels || []).join(", "), coassignees: task?.coassignees || [], screenshots: task?.screenshots || [] }));
+  const live = task && workspace.tasks.find((t) => t.id === task.id);
+  const useTemplate = (id) => {
+    const t = (project.taskTemplates || []).find((x) => x.id === id);
+    if (!t) return;
+    setForm((f) => ({ ...f, title: t.title, description: t.description, type: t.type, points: t.points }));
+    setDetail((d) => ({ ...d, priority: t.priority, labels: t.labels.join(", ") }));
+  };
   const owner = workspace.projects.find((p) => p.id === projectId), fields = projectFields(owner);
   const candidates = workspace.tasks.filter((t) => t.project === projectId && t.id !== task?.id);
   // links never cross projects, so picking another project starts with none
@@ -54,7 +63,8 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
   const isTask = !!(parent || task?.parent);
   return (
     <Modal title={task ? (isTask ? "Task details" : "Work item details") : parent ? "Add task" : "Create work item"} onClose={onClose}>
-      <form id="task-form" onSubmit={(e) => { e.preventDefault(); const m = onSave(projectId, { ...form, status: findStatus(owner, form.status).id, fields: custom, blockedBy: kept(links.blockedBy), blocks: kept(links.blocks), id: task?.id, parent: parent?.id || task?.parent || "", sprintId }); if (m) setError(m); }}>
+      <form id="task-form" onSubmit={(e) => { e.preventDefault(); const m = onSave(projectId, { ...form, ...detail, status: findStatus(owner, form.status).id, fields: custom, blockedBy: kept(links.blockedBy), blocks: kept(links.blocks), id: task?.id, parent: parent?.id || task?.parent || "", sprintId }); if (m) setError(m); }}>
+        {!task && project.taskTemplates?.length ? <label>Start from a template<select defaultValue="" onChange={(e) => useTemplate(e.target.value)}><option value="">Blank</option>{project.taskTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label> : null}
         <label>{isTask ? "Task name" : "Work item name"}<input name="title" required maxLength={120} value={form.title} onChange={set("title")} placeholder="What needs to happen?" /></label>
         <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={2000} rows={3} value={form.description} onChange={set("description")} /></label>
         <label>Project<select name="project" value={projectId} onChange={(e) => { const next = workspace.projects.find((p) => p.id === e.target.value); setForm((f) => ({ ...f, status: carryStatus(owner, next, f.status) })); setProjectId(e.target.value); }}>{workspace.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -65,12 +75,14 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
         <div className="form-two"><label>Start date <span className="muted">(optional)</span><input name="start" type="date" value={form.start} max={form.due || undefined} onChange={set("start")} /></label>
         <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} min={form.start || undefined} onChange={set("due")} /></label></div>
         <label>Assignee<select name="assignee" value={normalizeAssignee(workspace, projectId, form.assignee)} onChange={set("assignee")}>{projectAssignees(workspace, projectId).map((n) => <option key={n}>{n}</option>)}</select></label>
+        <DetailFields workspace={workspace} projectId={projectId} value={{ ...detail, assignee: form.assignee }} onChange={({ assignee, ...next }) => setDetail(next)} />
         {fields.map((field) => <FieldInput key={field.id} field={field} value={custom[field.id]} onChange={(value) => setCustom((c) => ({ ...c, [field.id]: value }))} />)}
         <LinkPicker project={owner} label="Blocked by" chosen={kept(links.blockedBy)} candidates={candidates.filter((t) => !links.blocks.includes(t.id))} onChange={(blockedBy) => setLinks((l) => ({ ...l, blockedBy }))} />
         <LinkPicker project={owner} label="Blocks" chosen={kept(links.blocks)} candidates={candidates.filter((t) => !links.blockedBy.includes(t.id))} onChange={(blocks) => setLinks((l) => ({ ...l, blocks }))} />
         <p role="alert" id="project-action-error">{error}</p>
         <Actions onCancel={onClose} submit={task ? "Save changes" : parent ? "Add task" : "Create work item"} extra={task && canDelete ? <button type="button" className="text-link danger" onClick={() => onDelete(task)}>Delete work item</button> : null} />
       </form>
+      {live ? <TaskExtras workspace={workspace} project={project} task={live} draft={{ ...form, ...detail }} /> : null}
     </Modal>
   );
 }
@@ -200,4 +212,9 @@ export function TypesDialog({ project, onClose, onAdd, onRemove }) {
       </form>
     </Modal>
   );
+}
+
+export function RulesDialog({ workspace, project, onClose, onSave }) {
+  const [error, setError] = useState("");
+  return <Modal title="Automation rules" onClose={onClose}><RulesForm workspace={workspace} project={project} statuses={projectStatuses(project)} onSave={(rules) => setError(onSave(rules))} /><p role="alert">{error}</p></Modal>;
 }

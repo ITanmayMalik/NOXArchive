@@ -6,6 +6,7 @@ import { mountAppDownload } from "../../dist/features/app-download.js";
 import { getWorkspace, subscribe, persist } from "./core/workspace.js";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { routes } from "./routes.jsx";
+import { useTaskNotices } from "./core/taskNotices.js";
 import { useTheme } from "./core/theme.js";
 import LegacyShell from "./components/shell/LegacyShell.jsx";
 import { destinations } from "./components/shell/ShellParts.jsx";
@@ -19,6 +20,7 @@ function NoteRedirect() { const { id } = useParams(); return <Navigate to={`/doc
 function Shell() {
   const { pathname } = useLocation();
   useEffect(() => startSelectionMotion(), []);
+  useTaskNotices();
   const { theme, toggle } = useTheme();
   const page = pathname.split("/")[1] || "home";
   const active = page === "note" ? "docs" : page === "project" ? "projects" : page;
