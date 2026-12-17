@@ -213,7 +213,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, onDraf
   const onPaste = (e) => {
     if (edit) return; e.preventDefault();
     const { data: d, sel: s } = latest.current, text = e.clipboardData.getData("text/plain"); if (!text) return;
-    const { r1, c1 } = rangeOf(s), res = pasteText(d, r1, c1, text); if (!res) return;
+    const { r1, c1 } = rangeOf(s), res = pasteText(d, r1, c1, text, latest.current.hidden); if (!res) return;
     store.set(res.data); setSel({ ar: res.range.r1, ac: res.range.c1, fr: res.range.r2, fc: res.range.c2 });
   };
 

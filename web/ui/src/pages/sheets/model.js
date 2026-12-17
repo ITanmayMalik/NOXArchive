@@ -159,6 +159,12 @@ export function deleteRows(data, at, n = 1) {
   rows = rewriteAll(rows, (r, c, role) => (r >= at + n ? [r - n, c] : r < at ? [r, c] : role === "single" ? null : role === "start" ? [at, c] : at > 0 ? [at - 1, c] : null));
   return { ...data, rows, filter: shiftFilter(data.filter, "r", at, -n), charts: shiftCharts(data.charts, "r", at, -n), nRows: data.nRows - n, fmt: remapFmt(data.fmt, (r, c) => (r >= at && r < at + n ? null : [r >= at + n ? r - n : r, c])) };
 }
+/** Deletes the rows of a range that can be seen: rows a filter is hiding stay. */
+export function deleteShownRows(data, r1, r2, hidden = []) {
+  const skip = new Set(hidden); let next = data;
+  for (let r = r2; r >= r1; r--) if (!skip.has(r)) next = deleteRows(next, r);
+  return next;
+}
 export function insertCols(data, at, n = 1) {
   if (data.nCols + n > MAX_COLS || at < 0) return data;
   let rows = data.rows.map((row) => (at < row.length ? [...row.slice(0, at), ...Array(n).fill(""), ...row.slice(at)] : row));
@@ -207,12 +213,13 @@ export function rangeToTsv(data, { r1, c1, r2, c2 }, hidden = []) {
   return toTsv(out);
 }
 /** Pastes TSV text with its top-left corner at (r, c). @returns {{data:SheetData, range:{r1,c1,r2,c2}}|null} */
-export function pasteText(data, r, c, text) {
+export function pasteText(data, r, c, text, hidden = []) {
+  const skip = new Set(hidden);
   const { rows } = parseDelimited(text.replace(/\r?\n$/, ""), "\t");
   if (!rows.length) return null;
-  const edits = []; let width = 0;
-  rows.forEach((row, i) => { width = Math.max(width, row.length); row.forEach((v, j) => edits.push({ r: r + i, c: c + j, v })); });
-  const range = { r1: r, c1: c, r2: Math.min(r + rows.length - 1, MAX_ROWS - 1), c2: Math.min(c + width - 1, MAX_COLS - 1) };
+  const edits = []; let width = 0, at = r, last = r;
+  rows.forEach((row) => { while (skip.has(at)) at++; width = Math.max(width, row.length); row.forEach((v, j) => edits.push({ r: at, c: c + j, v })); last = at++; });
+  const range = { r1: r, c1: c, r2: Math.min(last, MAX_ROWS - 1), c2: Math.min(c + width - 1, MAX_COLS - 1) };
   return { data: setCells(data, edits), range };
 }
 
