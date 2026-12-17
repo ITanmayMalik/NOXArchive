@@ -1,0 +1,37 @@
+/* The quiet drop-down (Select.jsx) and the flat, rounded editor toolbars, in the manner of Google Docs and Sheets. */
+:root body button.nox-select { display: inline-flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; height: 30px; min-height: 30px; min-width: 0; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; cursor: pointer; box-shadow: none; }
+:root body button.nox-select > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root body button.nox-select > svg { flex: none; width: 8px; height: 5px; opacity: .7; }
+:root body button.nox-select:hover, :root body button.nox-select[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.nox-select-menu { position: fixed; z-index: 4000; margin: 0; padding: 6px; max-width: min(320px, calc(100vw - 16px)); overflow-y: auto; list-style: none; border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / 14%), 0 10px 28px rgb(0 0 0 / 16%); font-size: 14px; }
+.nox-select-menu li { display: flex; align-items: center; min-height: 34px; padding: 4px 14px 4px 30px; border-radius: 6px; white-space: nowrap; cursor: pointer; position: relative; }
+.nox-select-menu li[data-active] { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.nox-select-menu li[aria-selected="true"]::before { content: "✓"; position: absolute; left: 11px; }
+
+/* One soft bar, no boxes: controls show a fill only when pointed at or switched on. */
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 40px; margin: 6px 10px; padding: 4px 10px; border: 0; border-radius: 22px; background: var(--wash); box-shadow: none; backdrop-filter: none; }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(.doc-format-group, .sx-group) { display: flex; align-items: center; gap: 1px; margin: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none; }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(.doc-format-group, .sx-group) + :is(.doc-format-group, .sx-group) { border-left: 1px solid var(--border-strong); }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):not(.nox-select) { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; width: auto; height: 30px; min-height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ink); font-size: 14px; }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):not(.nox-select):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) :is(button, summary):disabled { opacity: .4; }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) summary { list-style: none; cursor: pointer; }
+:root body :is(.docs-app .doc-toolbar, .sx-app .sx-toolbar) summary::-webkit-details-marker { display: none; }
+
+/* Font size: − [12] + */
+.nox-size { display: inline-flex; align-items: center; gap: 2px; }
+:root body .nox-size input { width: 38px; height: 26px; min-height: 26px; padding: 0; border: 1px solid var(--border-strong); border-radius: 5px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; text-align: center; }
+
+/* Colour triggers: a letter or pen with the current colour under it. */
+.sx-paint > summary .paint-face { display: grid; justify-items: center; gap: 1px; line-height: 1; }
+.sx-paint > summary .paint-face b { font-size: 15px; font-weight: 500; }
+.sx-paint > summary .paint-face svg { width: 17px; height: 15px; }
+.sx-paint > summary .paint-face i { display: block; width: 18px; height: 4px; border-radius: 1px; }
+:root body .sx-menu-panel.sx-palette { display: block; width: 262px; max-width: calc(100vw - 16px); padding: 10px; }
+.sx-palette .paint-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.sx-palette .paint-grid.base { margin-bottom: 8px; }
+:root body :is(.docs-app, .sx-app) .sx-palette.sx-palette .paint-grid button { width: 100%; min-width: 0; min-height: 0; height: auto; aspect-ratio: 1; padding: 0; border: 1px solid rgb(0 0 0 / 10%); border-radius: 50%; }
+:root body :is(.docs-app, .sx-app) .sx-palette.sx-palette .paint-grid button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+:root body :is(.docs-app, .sx-app) .sx-palette.sx-palette :is(.sx-none, .paint-custom) { display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 32px; min-height: 32px; margin-top: 8px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font-size: 13px; }
+:root body :is(.docs-app, .sx-app) .sx-palette.sx-palette :is(.sx-none, .paint-custom):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }

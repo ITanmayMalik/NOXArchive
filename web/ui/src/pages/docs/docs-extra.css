@@ -33,3 +33,87 @@ body .version-tabs button.button[aria-pressed="true"] { background:var(--ink, Ca
 #note-body .doc-indent-1 { margin-left: 2.5em; } #note-body .doc-indent-2 { margin-left: 5em; } #note-body .doc-indent-3 { margin-left: 7.5em; } #note-body .doc-indent-4 { margin-left: 10em; }
 #note-body .doc-line-100 { line-height: 1.2; } #note-body .doc-line-115 { line-height: 1.4; } #note-body .doc-line-150 { line-height: 1.8; } #note-body .doc-line-200 { line-height: 2.4; }
 :root[data-theme="dark"] #note-body [style*="background-color"] { color: #111; }
+
+/* Every size from 5 to 75 points. */
+body[data-view="note"] #note-body .doc-size-5 { font-size: 6.667px; }
+body[data-view="note"] #note-body .doc-size-6 { font-size: 8px; }
+body[data-view="note"] #note-body .doc-size-7 { font-size: 9.333px; }
+body[data-view="note"] #note-body .doc-size-8 { font-size: 10.667px; }
+body[data-view="note"] #note-body .doc-size-9 { font-size: 12px; }
+body[data-view="note"] #note-body .doc-size-10 { font-size: 13.333px; }
+body[data-view="note"] #note-body .doc-size-11 { font-size: 14.667px; }
+body[data-view="note"] #note-body .doc-size-12 { font-size: 16px; }
+body[data-view="note"] #note-body .doc-size-13 { font-size: 17.333px; }
+body[data-view="note"] #note-body .doc-size-14 { font-size: 18.667px; }
+body[data-view="note"] #note-body .doc-size-15 { font-size: 20px; }
+body[data-view="note"] #note-body .doc-size-16 { font-size: 21.333px; }
+body[data-view="note"] #note-body .doc-size-17 { font-size: 22.667px; }
+body[data-view="note"] #note-body .doc-size-18 { font-size: 24px; }
+body[data-view="note"] #note-body .doc-size-19 { font-size: 25.333px; }
+body[data-view="note"] #note-body .doc-size-20 { font-size: 26.667px; }
+body[data-view="note"] #note-body .doc-size-21 { font-size: 28px; }
+body[data-view="note"] #note-body .doc-size-22 { font-size: 29.333px; }
+body[data-view="note"] #note-body .doc-size-23 { font-size: 30.667px; }
+body[data-view="note"] #note-body .doc-size-24 { font-size: 32px; }
+body[data-view="note"] #note-body .doc-size-25 { font-size: 33.333px; }
+body[data-view="note"] #note-body .doc-size-26 { font-size: 34.667px; }
+body[data-view="note"] #note-body .doc-size-27 { font-size: 36px; }
+body[data-view="note"] #note-body .doc-size-28 { font-size: 37.333px; }
+body[data-view="note"] #note-body .doc-size-29 { font-size: 38.667px; }
+body[data-view="note"] #note-body .doc-size-30 { font-size: 40px; }
+body[data-view="note"] #note-body .doc-size-31 { font-size: 41.333px; }
+body[data-view="note"] #note-body .doc-size-32 { font-size: 42.667px; }
+body[data-view="note"] #note-body .doc-size-33 { font-size: 44px; }
+body[data-view="note"] #note-body .doc-size-34 { font-size: 45.333px; }
+body[data-view="note"] #note-body .doc-size-35 { font-size: 46.667px; }
+body[data-view="note"] #note-body .doc-size-36 { font-size: 48px; }
+body[data-view="note"] #note-body .doc-size-37 { font-size: 49.333px; }
+body[data-view="note"] #note-body .doc-size-38 { font-size: 50.667px; }
+body[data-view="note"] #note-body .doc-size-39 { font-size: 52px; }
+body[data-view="note"] #note-body .doc-size-40 { font-size: 53.333px; }
+body[data-view="note"] #note-body .doc-size-41 { font-size: 54.667px; }
+body[data-view="note"] #note-body .doc-size-42 { font-size: 56px; }
+body[data-view="note"] #note-body .doc-size-43 { font-size: 57.333px; }
+body[data-view="note"] #note-body .doc-size-44 { font-size: 58.667px; }
+body[data-view="note"] #note-body .doc-size-45 { font-size: 60px; }
+body[data-view="note"] #note-body .doc-size-46 { font-size: 61.333px; }
+body[data-view="note"] #note-body .doc-size-47 { font-size: 62.667px; }
+body[data-view="note"] #note-body .doc-size-48 { font-size: 64px; }
+body[data-view="note"] #note-body .doc-size-49 { font-size: 65.333px; }
+body[data-view="note"] #note-body .doc-size-50 { font-size: 66.667px; }
+body[data-view="note"] #note-body .doc-size-51 { font-size: 68px; }
+body[data-view="note"] #note-body .doc-size-52 { font-size: 69.333px; }
+body[data-view="note"] #note-body .doc-size-53 { font-size: 70.667px; }
+body[data-view="note"] #note-body .doc-size-54 { font-size: 72px; }
+body[data-view="note"] #note-body .doc-size-55 { font-size: 73.333px; }
+body[data-view="note"] #note-body .doc-size-56 { font-size: 74.667px; }
+body[data-view="note"] #note-body .doc-size-57 { font-size: 76px; }
+body[data-view="note"] #note-body .doc-size-58 { font-size: 77.333px; }
+body[data-view="note"] #note-body .doc-size-59 { font-size: 78.667px; }
+body[data-view="note"] #note-body .doc-size-60 { font-size: 80px; }
+body[data-view="note"] #note-body .doc-size-61 { font-size: 81.333px; }
+body[data-view="note"] #note-body .doc-size-62 { font-size: 82.667px; }
+body[data-view="note"] #note-body .doc-size-63 { font-size: 84px; }
+body[data-view="note"] #note-body .doc-size-64 { font-size: 85.333px; }
+body[data-view="note"] #note-body .doc-size-65 { font-size: 86.667px; }
+body[data-view="note"] #note-body .doc-size-66 { font-size: 88px; }
+body[data-view="note"] #note-body .doc-size-67 { font-size: 89.333px; }
+body[data-view="note"] #note-body .doc-size-68 { font-size: 90.667px; }
+body[data-view="note"] #note-body .doc-size-69 { font-size: 92px; }
+body[data-view="note"] #note-body .doc-size-70 { font-size: 93.333px; }
+body[data-view="note"] #note-body .doc-size-71 { font-size: 94.667px; }
+body[data-view="note"] #note-body .doc-size-72 { font-size: 96px; }
+body[data-view="note"] #note-body .doc-size-73 { font-size: 97.333px; }
+body[data-view="note"] #note-body .doc-size-74 { font-size: 98.667px; }
+body[data-view="note"] #note-body .doc-size-75 { font-size: 100px; }
+/* Code blocks: their own box, with room at the top left for Copy. */
+body[data-view="note"] .doc-paper { position: relative; }
+body[data-view="note"] #note-body pre.doc-code { margin: 0.8em 0; padding: 40px 14px 12px; border-radius: 10px; background: var(--wash); border: 1px solid var(--border); color: var(--ink); font: 13px/1.6 ui-monospace, "JetBrains Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+body[data-view="note"] .doc-paper .doc-code-copy { position: absolute; z-index: 2; min-height: 26px; height: 26px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 12px; cursor: pointer; }
+body[data-view="note"] .doc-diagram-slot { position: absolute; }
+.doc-diagram { margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); text-align: center; }
+.doc-diagram img { max-width: 100%; max-height: 520px; }
+.doc-diagram p { margin: 0; font-size: 13px; color: var(--muted); }
+.doc-menu-setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body[data-view="note"] .doc-toolbar .doc-font-select { width: 132px; }
+body[data-view="note"] .doc-toolbar #doc-paragraph { width: 104px; }
