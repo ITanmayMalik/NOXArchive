@@ -30,13 +30,13 @@ test("dotenv imports are atomic, literal and round-trip Android-compatible quoti
 test("vault session publishes only redacted metadata and rolls back failed encrypted writes",async()=>{
  let stored="",save=true;const session=createVaultSession({getEnvelope:()=>stored,commit:(_,expected,next)=>{if(!save||stored!==expected)return false;stored=next;return true;}});
  await session.create("p",password);await session.add([{name:"API_KEY",value:"fixture-secret-value",environment:"Development"}]);const first=stored;
- assert(!JSON.stringify(session.snapshot()).includes("fixture-secret-value"));assert(!stored.includes("fixture-secret-value"));assert.equal(await session.reveal(session.snapshot().entries[0].id,password),"fixture-secret-value");
+ assert(!JSON.stringify(session.snapshot()).includes("fixture-secret-value"));assert(!stored.includes("fixture-secret-value"));assert.equal(session.reveal(session.snapshot().entries[0].id),"fixture-secret-value");
  save=false;await assert.rejects(session.add([{name:"OTHER",value:"not persisted",environment:"Production"}]));assert.equal(stored,first);assert.equal(session.snapshot().entries.length,1);save=true;
  await assert.rejects(session.add([{name:"API_KEY",value:"duplicate",environment:"Development"}]));assert.equal(stored,first);
- session.lock();assert.equal(session.snapshot().entries.length,0);await assert.rejects(session.reveal("missing",password));await session.unlock("p",password);assert.equal(session.snapshot().entries.length,1);
- const transfer=await session.transfer(session.snapshot().entries[0].id,password,"recipient transfer passphrase");await session.importTransfer(transfer,"recipient transfer passphrase","Production");assert.equal(session.snapshot().entries.length,2);
- const id=session.snapshot().entries[0].id;await session.edit(id,password,{name:"RENAMED",environment:"Development"});assert.equal(await session.reveal(id,password),"fixture-secret-value");await session.edit(id,password,{name:"RENAMED",environment:"Development",value:""});assert.equal(await session.reveal(id,password),"");
- await assert.rejects(session.remove(id,"incorrect"));assert.equal(session.snapshot().entries.length,2);await session.remove(id,password);assert.equal(session.snapshot().entries.length,1);
+ session.lock();assert.equal(session.snapshot().entries.length,0);assert.throws(()=>session.reveal("missing"));await session.unlock("p",password);assert.equal(session.snapshot().entries.length,1);
+ const transfer=await session.transfer(session.snapshot().entries[0].id,"recipient transfer passphrase");await session.importTransfer(transfer,"recipient transfer passphrase","Production");assert.equal(session.snapshot().entries.length,2);
+ const id=session.snapshot().entries[0].id;await session.edit(id,{name:"RENAMED",environment:"Development"});assert.equal(session.reveal(id),"fixture-secret-value");await session.edit(id,{name:"RENAMED",environment:"Development",value:""});assert.equal(session.reveal(id),"");
+ await assert.rejects(session.remove("missing"));assert.equal(session.snapshot().entries.length,2);await session.remove(id);assert.equal(session.snapshot().entries.length,1);
 });
 
 test("locking during password derivation prevents a late unlock or plaintext publication",async()=>{
@@ -45,4 +45,11 @@ test("locking during password derivation prevents a late unlock or plaintext pub
 
 test("cross-tab ciphertext changes merge only untouched fields and reject conflicting edits",()=>{
  const before={projects:[{id:"p",vault:"old"}]},next=structuredClone(before),storage={getItem:()=>JSON.stringify({projects:[{id:"p",vault:"remote"}]})};reconcileVaultStorage(before,next,storage);assert.equal(next.projects[0].vault,"remote");next.projects[0].vault="local edit";assert.throws(()=>reconcileVaultStorage(before,next,storage));
+});
+
+test("an open vault stays open past the two-factor window, for the same account only",async()=>{
+ const {vaultPermitted}=await import("../dist/features/vault/vault-access.js");
+ const stale={allowed:false,entitled:true,uid:"a"};
+ assert.equal(vaultPermitted(stale,true,"a"),true);assert.equal(vaultPermitted(stale,false,"a"),false);
+ assert.equal(vaultPermitted({...stale,uid:"b"},true,"a"),false);assert.equal(vaultPermitted({...stale,entitled:false},true,"a"),false);
 });

@@ -64,7 +64,6 @@ export default function Project() {
           <Breadcrumbs className="jira-breadcrumb" items={[{ label: "Projects", to: "/projects" }, { label: project.name, to: view === "summary" ? null : `${base}/summary` }, ...(view === "summary" ? [] : [{ label }])]} />
           <div className="project-title-row"><ProjectMark project={project} /><h1>{project.name}</h1>
             <button className="project-star" aria-pressed={starred} aria-label={`${starred ? "Unstar" : "Star"} ${project.name}`} title={starred ? "Remove from starred" : "Add to starred"} onClick={() => act.toggleStar("project", project.id)}>{starred ? "★" : "☆"}</button>
-            <button className="button secondary project-team-button" onClick={() => open({ kind: "settings", tab: "team" })}><Icon name="chats" /> Team <span data-testid="team-count">{memberCount(project)}</span></button>
             <button className="button secondary project-settings-button" aria-label="Project settings" onClick={() => open({ kind: "settings", tab: "general" })}><span aria-hidden="true">⚙</span><span className="project-settings-label"> Settings</span></button></div>
         </header>
         <nav className="project-workspace-tabs" aria-label="Project sections" role="tablist" onKeyDown={onTabKey}>

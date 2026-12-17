@@ -64,3 +64,20 @@
 }
 @media(prefers-reduced-transparency:reduce) { .vault-gate,.vault-unlock-card { background:var(--surface); } }
 @media(forced-colors:active) { .vault-gate,.vault-unlock-card,.vault-entry,.vault-row-menu > div { background:Canvas; color:CanvasText; border-color:CanvasText; box-shadow:none; } }
+
+/* Open-vault values and the password card */
+.vault-secret { -webkit-text-security:disc; }
+.vault-value { display:block; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; color:var(--muted); font-size:12px; letter-spacing:.15em; }
+.vault-value.shown { color:var(--ink); letter-spacing:0; white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; user-select:all; }
+.vault-entry-actions [data-vault-action="reveal"][aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); }
+.web-vault .vault-unlock-card { max-width:380px; text-align:center; }
+.vault-unlock-card .vault-hero-symbol { width:64px; height:64px; border-radius:22px; }
+.vault-unlock-card .vault-hero-symbol svg { width:30px; height:30px; }
+.vault-unlock-card input { text-align:center; min-height:50px; border-radius:99px; font-size:15px; }
+.vault-password-row { position:relative; display:block; }
+.web-vault .vault-password-row input { padding-inline:52px; }
+.vault-password-row .icon-button { position:absolute; right:5px; top:50%; translate:0 -50%; }
+.vault-unlock-card form > .button { min-height:48px; border-radius:99px; }
+.vault-row-menu button[data-vault-action="delete"] { position:relative; overflow:hidden; user-select:none; touch-action:none; }
+.vault-row-menu button[data-vault-action="delete"]::before { content:""; position:absolute; inset:0; background:currentColor; opacity:.18; transform:scaleX(0); transform-origin:left; transition:transform .5s ease-out; }
+.vault-row-menu button[data-vault-action="delete"].holding::before { transform:scaleX(1); transition:transform 2s linear; }

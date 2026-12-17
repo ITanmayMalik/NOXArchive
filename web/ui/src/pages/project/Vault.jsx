@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createWebVault } from "../../../../dist/features/vault/vault-controller.js";
 import { renderWebVault } from "../../../../dist/features/vault/vault-view.js";
+import { vaultState } from "../../../../dist/features/vault/vault-state.js";
 import { webVaultAccess } from "../../../../dist/features/vault/vault-access.js";
 import { rememberedSignIn, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
 import { getWorkspace, touch } from "../../core/workspace.js";
@@ -23,7 +24,13 @@ export default function Vault() {
   }, []);
   useEffect(() => { vault.current?.prepareRoute("project", project.id, "vault"); });
 
-  if (access.allowed) return <div dangerouslySetInnerHTML={{ __html: renderWebVault(getWorkspace(), project.id) }} />;
+  const open = access.allowed || (access.entitled && vaultState(project.id).unlocked);
+  const html = open ? renderWebVault(getWorkspace(), project.id) : "";
+  // A new object every second would redraw the vault and wipe the search, the Dev/Prod choice and any open menu.
+  const markup = useMemo(() => ({ __html: html }), [html]);
+  useLayoutEffect(() => { if (html) vault.current?.paint(); }, [html]);
+
+  if (open) return <div dangerouslySetInnerHTML={markup} />;
 
   const paid = access.plan !== "free" && access.plan !== "guest";
   const need = [[!!account, "Signed in"], [paid, "Premium, Business or Unlimited Solo"], [access.accountMfa, "Two-factor code entered in the last 5 minutes"]];

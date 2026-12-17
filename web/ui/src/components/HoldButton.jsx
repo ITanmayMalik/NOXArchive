@@ -5,7 +5,7 @@ import "./hold-button.css";
  * A button that must be held down. A bar fills while it is held and drains again as soon as it is let go; the action
  * runs only once the bar is full.
  */
-export default function HoldButton({ onConfirm, disabled, seconds = 3, children }) {
+export default function HoldButton({ onConfirm, disabled, seconds = 2, children }) {
   const [fill, setFill] = useState(0), holding = useRef(false), value = useRef(0), frame = useRef(0), done = useRef(onConfirm);
   done.current = onConfirm;
   const run = () => {
