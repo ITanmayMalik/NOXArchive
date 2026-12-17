@@ -30,7 +30,9 @@ export default memo(function Composer({ channel, name, direct }) {
   }, [editId, reply]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const sent = (e) => { if (e.detail === channel) { setText(""); setImage(""); } };
-    window.addEventListener("nox-chat-sent", sent); return () => window.removeEventListener("nox-chat-sent", sent);
+    const edited = (e) => { if (e.detail === channel) setText(before.current); };
+    window.addEventListener("nox-chat-sent", sent); window.addEventListener("nox-chat-edited", edited);
+    return () => { window.removeEventListener("nox-chat-sent", sent); window.removeEventListener("nox-chat-edited", edited); };
   }, [channel]);
   useEffect(() => { const el = ref.current; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 140)}px`; }, [text]);
   const cancel = () => { if (editing) setText(before.current); clear(); ref.current?.focus(); };

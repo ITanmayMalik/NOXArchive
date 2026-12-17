@@ -418,10 +418,23 @@ export function createCloudChat({ sdk, db, auth }, host) {
       return;
     }
     const ui = host.ui;
-    if (ui.chatEditingByChannel?.[channel] || ui.chatEditingId) {
-      host.notice(
-        "Editing sent messages is not supported by the Android chat protocol. Reply or send a new message instead.",
-      );
+    const editing = ui.chatEditingByChannel?.[channel] || ui.chatEditingId;
+    if (editing) {
+      sending = true;
+      try {
+        await sdk.updateDoc(sdk.doc(target.messages, editing), {
+          body: text,
+          editedAt: sdk.serverTimestamp(),
+        });
+        if (ui.chatEditingByChannel) delete ui.chatEditingByChannel[channel];
+        ui.chatEditingId = null;
+        window.dispatchEvent(new CustomEvent("nox-chat-edited", { detail: channel }));
+      } catch (error) {
+        console.warn("NOX Archive chat edit failed:", error.code || error.name);
+        host.notice("The change could not be saved. Your text is kept.");
+      } finally {
+        sending = false;
+      }
       return;
     }
     sending = true;
@@ -508,6 +521,22 @@ export function createCloudChat({ sdk, db, auth }, host) {
       !["edit", "react", "reaction", "forward", "unsend"].includes(action)
     )
       return;
+    // The page opens the editor and the reaction picker itself.
+    if (action === "react" || (action === "edit" && message.senderUid === uid)) return;
+    if (action === "reaction") {
+      // The page shows the change at once; this saves it for everyone else.
+      const target = context(message.channel), emoji = button.dataset.emoji;
+      if (!target || !emoji || message.unsentAt) return;
+      const mine = Object.keys(message.reactions || {}).filter((key) => message.reactions[key].includes("You"));
+      const next = mine.includes(emoji) ? mine.filter((key) => key !== emoji) : [...mine, emoji];
+      try {
+        await sdk.updateDoc(sdk.doc(target.messages, message.id), { [`reactions.${uid}`]: next });
+      } catch (error) {
+        console.warn("NOX Archive chat reaction failed:", error.code || error.name);
+        host.notice("The reaction could not be saved. Please try again.");
+      }
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     if (action === "unsend" && message.senderUid === uid)
