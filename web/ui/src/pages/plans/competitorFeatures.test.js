@@ -25,8 +25,6 @@ describe('selected subscription features', () => {
       expect(featureCell(feature,vendor,'standard').status).toBe('n');
       expect(featureCell(feature,vendor,'premium').status).toBe('y');
     }
-    expect(featureCell('Timeline or Gantt view','jira','standard').status).toBe('l');
-    expect(featureCell('Timeline or Gantt view','jira','premium').status).toBe('y');
   });
   it('never counts upcoming Archive features as available even on a paid tier', () => {
     for (const tier of ['free','premium','business','solo']) expect(featureCell('Voice and video calls','archive',tier).status).toBe('s');

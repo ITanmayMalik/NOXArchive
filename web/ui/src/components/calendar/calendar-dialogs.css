@@ -1,0 +1,8 @@
+.cal-dialog { display: grid; gap: 14px; }
+.cal-dialog p { margin: 0; }
+.cal-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-step { padding: 10px 12px; border-radius: 12px; background: var(--wash); }
+:root body .cal-drop { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 28px 16px; border: 2px dashed var(--border); border-radius: 18px; text-align: center; cursor: pointer; }
+:root body .cal-drop:hover, :root body .cal-drop:focus-within { border-color: var(--accent-ink); background: var(--wash); }
+.cal-drop span { color: var(--muted); font-size: 13px; }
+.cal-drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }

@@ -3,7 +3,7 @@ import { icon } from "../../../../dist/icons.js";
 import { svgElement } from "../project/svg.jsx";
 
 /** Legacy calendar header: title, import/export, and month controls (same markup as renderProjectCalendar). */
-export default function CalendarToolbar({ headingId, label, month, onPrev, onNext, onToday, onMonth, onImport, onExport }) {
+export default function CalendarToolbar({ headingId, label, month, onPrev, onNext, onToday, onMonth, onImport, onExport, onSync }) {
   return (
     <header className="calendar-toolbar">
       <div className="calendar-title">
@@ -17,6 +17,9 @@ export default function CalendarToolbar({ headingId, label, month, onPrev, onNex
         </button>
         <button type="button" className="button secondary" data-calendar-transfer="export" onClick={onExport}>
           {svgElement(icon("share"))} Export
+        </button>
+        <button type="button" className="button primary" data-calendar-transfer="subscribe" onClick={onSync}>
+          {svgElement(icon("link"))} Calendar sync
         </button>
       </div>
       <div className="calendar-controls">

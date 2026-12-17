@@ -1,6 +1,5 @@
 import { useNavigate, Link } from "react-router-dom";
 import markUrl from "../../../../dist/mark.svg?url";
-import { enterDemo } from "../../../../dist/features/demo-mode.js";
 import HomeBreadcrumb from "../../components/home/HomeBreadcrumb.jsx";
 import HomeIcon from "../../components/home/HomeIcon.jsx";
 
@@ -31,7 +30,6 @@ export default function FirstWorkspace() {
         <div className="nox-start-actions">
           <button type="button" className="button primary" data-action="new-project" onClick={() => navigate("/projects")}><HomeIcon name="plus" /> Create project</button>
           <Link className="button secondary" to="/docs">Open documents</Link>
-          <button type="button" className="button secondary" data-action="load-demo" onClick={() => enterDemo()}>Try the demo workspace</button>
         </div>
         <p className="nox-demo-hint">The demo fills this device with sample projects, sprints, notes and chats, and unlocks every plan limit for testing.</p>
       </section>

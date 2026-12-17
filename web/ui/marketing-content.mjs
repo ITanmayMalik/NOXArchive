@@ -3,12 +3,12 @@ export const content = {
   '/overview': {
     sections: [
       ['What NOX Archive is', [
-        'NOX Archive is a project workspace that keeps the plan, the writing and the conversation about a project in the same place. A project holds its tasks, its Kanban board, its backlog and sprints, its timeline and calendar, its documents and sheets, its team chat and an encrypted vault for API keys. You open a project and everything about it is there, without hopping between a tracker, a document tool, a chat app and a notes folder.',
+        'NOX Archive is a project workspace that keeps the plan, the writing and the conversation about a project in the same place. A project holds its tasks, its Kanban board, its backlog and sprints, its calendar, its documents and sheets, its team chat and an encrypted vault for API keys. You open a project and everything about it is there, without hopping between a tracker, a document tool, a chat app and a notes folder.',
         'It runs in the browser and on Android. You can try it as a guest, with your work stored on your own device, and create an account when you want to sync it or invite other people.',
       ]],
       ['Plan the work', [
         'Every project has a backlog for ideas and requests that are not scheduled yet. Order it, give items story points, mark their type and group them into epics. When you are ready, move work into a sprint with a start date, an end date and a goal.',
-        'The board shows each item by status, and you can define the statuses your team really uses. The timeline lays work out across weeks, the calendar shows what is due, and task dependencies make it clear what is waiting on what. Reports show story points completed and remaining so a review starts from facts.',
+        'The board shows each item by status, and you can define the statuses your team really uses. The calendar shows what is due, and task dependencies make it clear what is waiting on what. Reports show story points completed and remaining so a review starts from facts.',
       ]],
       ['Write and calculate', [
         'Documents open on real Letter size pages with headers, footers and page numbers. The editor has paragraph styles, more than fifty fonts, sizes from 5 to 75, colours and highlights, lists, links, images, code blocks with a copy button and Mermaid diagrams. Images are compressed on your own device before they are stored.',
@@ -59,7 +59,7 @@ export const content = {
     sections: [
       ['Planning that stays close to the code', [
         'Software work has a plan, a pile of technical notes and a handful of secrets. NOX Archive gives each of them a proper home inside the same project: a backlog and sprints for the plan, documents for the notes and an encrypted vault for the keys.',
-        'Story points, epics, task types, dependencies and a timeline cover the parts of delivery that teams actually track, without a week of configuration first.',
+        'Story points, epics, task types, dependencies and a calendar cover the parts of delivery that teams actually track, without a week of configuration first.',
       ]],
       ['Notes written for engineers', [
         'Documents take code blocks with a copy button, and a Mermaid block draws itself as a flowchart, sequence diagram or other figure under the code. Architecture notes, runbooks, release checklists and incident write ups can sit beside the tasks they explain.',
@@ -87,7 +87,7 @@ export const content = {
         'Backlogs make the queue visible, so new requests are ordered in the open instead of arriving in private messages.',
       ]],
       ['Plan and review with evidence', [
-        'Sprints give each period a scope and a goal. Progress reports show story points completed and remaining, the timeline shows how work spreads across weeks and dependencies show where one team is waiting for another.',
+        'Sprints give each period a scope and a goal. Progress reports show story points completed and remaining, dependencies show where one team is waiting for another.',
         'Because notes live beside the plan, a review can open the decision record in the same place as the chart.',
       ]],
       ['Seats and ownership', [

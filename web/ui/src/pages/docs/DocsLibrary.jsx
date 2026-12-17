@@ -20,14 +20,14 @@ const VIEWS = [["all", "All files"], ["recent", "Recent"], ["shared", "Shared wi
 const stored = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
 const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private browsing */ } };
 
-/** The Docs home, laid out like a drive: folders first, then files as cards or rows. */
-export default function DocsLibrary({ open }) {
+/** Docs laid out like a drive: folders first, then files. Given a project, it shows only that project's. */
+export default function DocsLibrary({ open, project: only = null }) {
   const state = useWorkspace(), plan = accountPlan();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(""), [dialog, setDialog] = useState(null), [folderDialog, setFolderDialog] = useState(null), [drop, setDrop] = useState([]);
-  const [view, setView] = useState("all"), [scope, setScope] = useState("all");
+  const [view, setView] = useState("all"), [picked, setScope] = useState("all"), scope = only ? only.id : picked;
   const [sort, setSort] = useState(() => stored("nox-docs-sort", "opened")), [layout, setLayout] = useState(() => stored("nox-docs-layout", "grid"));
-  const here = params.get("folder") || "", home = params.get("in") || "";
+  const here = params.get("folder") || "", home = only ? only.id : params.get("in") || "";
   // Watches the address, so the header button also works when this page is already open.
   useEffect(() => { if (params.get("import")) { setDialog({ type: "import" }); const n = new URLSearchParams(params); n.delete("import"); setParams(n, { replace: true }); } }, [params, setParams]);
   const all = useMemo(() => listDocuments(state, query), [state, query]);
@@ -51,7 +51,7 @@ export default function DocsLibrary({ open }) {
   }) : [];
   const groups = sort === "project" && view !== "recent" ? [...new Set(docs.map((n) => n.projectName))].map((name) => [name, docs.filter((n) => n.projectName === name)]) : [["Files", docs]];
 
-  const goFolder = (project, path) => setParams(path ? { folder: path, ...(project ? { in: project } : {}) } : {});
+  const goFolder = (project, path) => setParams(path ? { folder: path, ...(project && !only ? { in: project } : {}) } : {});
   const place = () => (here ? { project: home, folder: here } : { project: scope === "all" || scope === "personal" ? "" : scope });
   const create = () => {
     const id = crypto.randomUUID();
@@ -88,30 +88,30 @@ export default function DocsLibrary({ open }) {
   const trail = here ? here.split("/") : [];
   const nothing = !docs.length && !shown.length;
   return (
-    <div className="docs-library drive" onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); importing([...e.dataTransfer.files]); } }}>
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs" }]} />
-      <header className="page-heading"><div className="heading-row"><div><h1>Docs</h1></div>
+    <div className={`docs-library drive${only ? " in-project" : ""}`} onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); importing([...e.dataTransfer.files]); } }}>
+      {!only && <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs" }]} />}
+      <header className="page-heading"><div className="heading-row"><div>{only ? <h2>Documents</h2> : <h1>Docs</h1>}</div>
         <div className="document-library-actions">
           <span className="docs-meter" data-unlimited={!totalBytes} data-high={totalBytes ? usage / totalBytes > 0.9 : false}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>
             {totalBytes ? <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes} aria-valuenow={usage}><i style={{ transform: `scaleX(${Math.max(usage / totalBytes, 0.01)})` }} /></span> : null}</span>
           <button className="button secondary" onClick={() => setFolderDialog({ type: "new" })}><Icon name="projects" /> New folder</button>
-          <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button>
+          {!only && <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button>}
           <button className="button secondary sx-new-sheet" aria-label="New sheet" title="New sheet" onClick={createSheet}><SheetIcon /><span>New sheet</span></button>
           <button className="button primary" onClick={create}><FileIcon /> New document</button></div></div></header>
       <label className="search-field"><Icon name="search" /><input id="docs-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={120} placeholder="Search in Docs" aria-label="Search documents" /></label>
       <div className="drive-bar">
         <div className="drive-tabs" role="tablist" aria-label="Which files">{VIEWS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? "active" : ""} onClick={() => { setView(id); if (here) setParams({}); }}>{label}</button>)}</div>
         <div className="drive-filters">
-          {!here && <Select label="Project" value={scope} onChange={setScope} options={[{ value: "all", label: "All projects" }, { value: "personal", label: "Personal" }, ...state.projects.map((p) => ({ value: p.id, label: p.name }))]} />}
+          {!here && !only && <Select label="Project" value={scope} onChange={setScope} options={[{ value: "all", label: "All projects" }, { value: "personal", label: "Personal" }, ...state.projects.map((p) => ({ value: p.id, label: p.name }))]} />}
           {view !== "recent" && <Select label="Sort by" value={sort} onChange={(v) => { setSort(v); keep("nox-docs-sort", v); }} options={SORTS.map(([value, label]) => ({ value, label }))} />}
           <div className="drive-layout" role="tablist" aria-label="Layout">{[["grid", "Cards"], ["list", "List"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={layout === id} className={layout === id ? "active" : ""} onClick={() => { setLayout(id); keep("nox-docs-layout", id); }}>{label}</button>)}</div>
         </div>
       </div>
       {here && inside && <nav className="drive-trail" aria-label="Folder">
-        <button type="button" onClick={() => setParams({})}>All files</button>{home && <><span aria-hidden="true">/</span><span className="drive-place">{projectName(home)}</span></>}
+        <button type="button" onClick={() => setParams({})}>All files</button>{home && !only && <><span aria-hidden="true">/</span><span className="drive-place">{projectName(home)}</span></>}
         {trail.map((name, i) => <span key={i} className="drive-step"><span aria-hidden="true">/</span><button type="button" aria-current={i === trail.length - 1 ? "page" : undefined} onClick={() => goFolder(home, trail.slice(0, i + 1).join("/"))}>{name}</button></span>)}
       </nav>}
-      <SharedSheets onOpen={(id) => open(id, "sheet")} />
+      {!only && <SharedSheets onOpen={(id) => open(id, "sheet")} />}
       {shown.length > 0 && <section aria-label="Folders"><h2 className="drive-heading">Folders</h2><div className="drive-folders">
         {shown.map((f) => <div key={f.key} className="drive-folder-card" onContextMenu={(e) => { e.preventDefault(); setFolderDialog({ type: "options", folder: f }); }}>
           <button type="button" className="drive-folder" onClick={() => goFolder(f.project, f.path)} onDragOver={(e) => { if (e.dataTransfer.types.includes("text/nox-doc")) e.preventDefault(); }} onDrop={(e) => dropOnFolder(e, f)}>

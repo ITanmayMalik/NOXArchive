@@ -30,10 +30,9 @@ export function accountPlan() {
 export function planConfirmed() {
   return !account || planRead;
 }
-/** Reports the local-only demo flag; it never applies to a signed-in account and grants nothing server-side. @returns {boolean} Whether demo mode is on. */
+/** The demo workspace was removed; kept so the places that ask still get an answer. @returns {boolean} Always false. */
 export function demoActive() {
-  if (account) return false;
-  try { return localStorage.getItem("nox.demo.v1") === "1"; } catch { return false; }
+  return false;
 }
 /** Publishes a non-sensitive sync state. @param {string} value Current phase. */
 export function setSyncPhase(value) {

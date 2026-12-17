@@ -56,3 +56,7 @@
 .drive .drive-folder-card { position: relative; min-width: 0; }
 :root body .drive .drive-folder-card .drive-folder { width: 100%; padding-right: 52px; }
 .drive .drive-folder-card .drive-folder-more { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+
+/* Inside a project every file is that project's, so the label under it is left out. */
+.drive.in-project .drive-where { display: none; }
+.drive.in-project .page-heading { margin-top: 0; }

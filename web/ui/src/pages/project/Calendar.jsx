@@ -1,13 +1,16 @@
 import { Icon as Glyph } from "../../components/shell/ShellParts.jsx";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import CalendarDialogs from "../../components/calendar/CalendarDialogs.jsx";
+import { downloadCalendar } from "../calendar/calendarTransfer.js";
 import { calendarAgenda, calendarDate, calendarDays, validCalendarDay } from "../../../../dist/features/project-calendar.js";
 import { useProjectContext } from "./context.js";
 import { Icon } from "../../components/project/legacy.jsx";
 
 /** Legacy renderProjectCalendar(): month grid with a day agenda. */
 export default function Calendar() {
-  const { project, workspace, openTask, base, setSprintId } = useProjectContext(), navigate = useNavigate();
+  const { project, workspace, openTask, base, setSprintId } = useProjectContext();
+  const [dialog, setDialog] = useState(""), [status, setStatus] = useState("");
   const today = calendarDate(new Date()), [sel, setSel] = useState({});
   const month = /^\d{4}-\d{2}$/.test(sel.month || "") && validCalendarDay(`${sel.month}-01`) ? sel.month : today.slice(0, 7);
   const day = validCalendarDay(sel.day) && sel.day.startsWith(month) ? sel.day : today.startsWith(month) ? today : `${month}-01`;
@@ -20,12 +23,14 @@ export default function Calendar() {
     const d = new Date(`${b.dataset.calendarDay}T12:00:00`), wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() + { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -wd, End: 6 - wd }[e.key]);
     if (d.getFullYear() < 1900 || d.getFullYear() > 9999) return; const next = calendarDate(d); choose(next, `[data-calendar-day="${next}"]`);
   };
-  const go = () => navigate("/calendar");
+  const exportFile = () => { try { downloadCalendar(workspace, project.id); setStatus("Calendar exported."); } catch (error) { setStatus(error.message); } };
   return (
     <section className="project-calendar" data-calendar-project={project.id} data-calendar-month={month}>
       <header className="calendar-toolbar"><div className="calendar-title"><span className="calendar-eyebrow">NOX ARCHIVE · PROJECT RHYTHM</span><h2>{label}</h2><p>Your work, with a little room to plan.</p></div>
-        <div className="calendar-transfer"><button className="button secondary" onClick={go}><Icon name="download" /> Import</button><button className="button secondary" onClick={go}><Icon name="share" /> Export</button><button className="button primary" onClick={go}><Icon name="link" /> Calendar sync</button></div>
+        <div className="calendar-transfer"><button className="button secondary" onClick={() => setDialog("import")}><Icon name="download" /> Import</button><button className="button secondary" onClick={exportFile}><Icon name="share" /> Export</button><button className="button primary" onClick={() => setDialog("sync")}><Icon name="link" /> Calendar sync</button></div>
         <div className="calendar-controls"><button className="icon-button" data-calendar-step="-1" aria-label="Previous month" onClick={() => step(-1)}><Glyph name="chevron-left" /></button><label><span className="sr-only">Calendar month</span><input type="month" id="project-calendar-month" value={month} min="1900-01" max="9999-12" onChange={(e) => e.target.validity.valid && e.target.value && choose(`${e.target.value}-01`, "#project-calendar-month")} /></label><button className="icon-button" data-calendar-step="1" aria-label="Next month" onClick={() => step(1)}><Glyph name="chevron-right" /></button><button className="button secondary" data-calendar-today onClick={() => choose(today, "[data-calendar-today]")}>Today</button></div></header>
+      {status ? <p role="status" className="calendar-status">{status}</p> : null}
+      {dialog ? <CalendarDialogs key={dialog} kind={dialog} projects={[project]} projectId={project.id} onClose={() => setDialog("")} onDone={setStatus} /> : null}
       <div className="calendar-pulse"><span><strong>{workspace.tasks.filter((t) => t.project === project.id && t.due?.startsWith(month)).length}</strong> dated work items this month</span><span><strong>{agenda.tasks.length}</strong> on your selected day</span><span><strong>{undated}</strong> unscheduled</span></div>
       <div className="calendar-layout">
         <div className="calendar-month"><h3 id="calendar-month-title" className="sr-only">{label}</h3>

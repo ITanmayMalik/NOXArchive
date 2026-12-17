@@ -165,27 +165,6 @@
         ]
       },
       {
-        "feature": "Timeline or Gantt view",
-        "values": [
-          {
-            "status": "y"
-          },
-          {
-            "status": "q"
-          },
-          {
-            "status": "y"
-          },
-          {
-            "status": "y",
-            "note": "2"
-          },
-          {
-            "status": "y"
-          }
-        ]
-      },
-      {
         "feature": "Task dependencies",
         "values": [
           {

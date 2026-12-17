@@ -10,7 +10,6 @@ import Summary from "./project/Summary.jsx";
 import Backlog from "./project/Backlog.jsx";
 import Sprint from "./project/Sprint.jsx";
 import Board from "./project/Board.jsx";
-import Timeline from "./project/Timeline.jsx";
 import Calendar from "./project/Calendar.jsx";
 import Docs from "./project/Docs.jsx";
 import Vault from "./project/Vault.jsx";
@@ -20,8 +19,8 @@ import { TaskDialog, SprintDialog, CompleteSprintDialog, LinkDialog, EpicDialog,
 import SettingsDialog from "../components/project/SettingsDialog.jsx";
 
 const Development = lazy(fresh(() => import("./project/Development.jsx")));
-const VIEWS = [["summary", "Summary"], ["backlog", "Backlog"], ["sprint", "Sprint"], ["board", "Board"], ["timeline", "Timeline"], ["calendar", "Calendar"], ["docs", "Docs"], ["vault", "Vault"], ["development", "Development"], ["reports", "Reports"]];
-const PANELS = { summary: Summary, backlog: Backlog, sprint: Sprint, board: Board, timeline: Timeline, calendar: Calendar, docs: Docs, vault: Vault, reports: Reports };
+const VIEWS = [["summary", "Summary"], ["backlog", "Backlog"], ["sprint", "Sprint"], ["board", "Board"], ["calendar", "Calendar"], ["docs", "Docs"], ["vault", "Vault"], ["development", "Development"], ["reports", "Reports"]];
+const PANELS = { summary: Summary, backlog: Backlog, sprint: Sprint, board: Board, calendar: Calendar, docs: Docs, vault: Vault, reports: Reports };
 
 /** Project workspace at /project/:id/*. Renders the legacy markup; owns popups and the toast. */
 export default function Project() {

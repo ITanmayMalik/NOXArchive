@@ -1,0 +1,18 @@
+.prio-icon { flex: none; }
+.prio-icon[data-priority="Urgent"], .prio-icon[data-priority="High"] { color: #d64541; }
+.prio-icon[data-priority="Normal"] { color: #d9a400; }
+.prio-icon[data-priority="Low"] { color: #2f9e5b; }
+:root body .prio-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.prio-picker legend { margin-bottom: 4px; padding: 0; }
+:root body .prio-picker label { position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
+:root body .prio-picker input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+:root body .prio-picker label:has(input:checked) { border-color: var(--accent-ink); background: var(--accent-soft); }
+:root body .prio-picker label:has(input:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* The popup stays compact: everything optional is folded away. */
+:root body #modal:has(#task-form) { width: min(520px, calc(100vw - 24px)); }
+#task-form { display: grid; gap: 12px; }
+#task-form label { margin: 0; }
+.task-more > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.task-more > div { display: grid; gap: 12px; padding-top: 10px; }
+.epic-new { display: flex; gap: 8px; }
+.epic-new input { flex: 1; min-width: 0; }
