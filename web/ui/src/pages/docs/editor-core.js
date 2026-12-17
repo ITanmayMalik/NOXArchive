@@ -3,8 +3,9 @@
 import { sanitizeDocumentHtml, plainDocumentHtml, documentLink, DOCUMENT_HTML_LIMIT, DOCUMENT_TEXT_LIMIT } from "../../../../dist/features/documents-sanitize.js";
 import { DOC_FONT_IDS } from "../../../../dist/features/document-fonts.js";
 
-const SIZES = ["10", "12", "14", "18", "24", "36"];
-const BLOCKS = "p,h1,h2,h3,blockquote,li";
+/** Point sizes the editor offers and keeps. */
+export const SIZES = Array.from({ length: 71 }, (_, i) => String(i + 5));
+const BLOCKS = "p,h1,h2,h3,blockquote,li,pre";
 
 /**
  * @param {object} o
@@ -51,14 +52,14 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     }
     let font = null, size = null, el = parent;
     while (el && editor.contains(el)) {
-      for (const name of el.classList) { if (!font && /^doc-font-[a-z]+$/.test(name)) font = name.slice(9); if (!size && /^doc-size-(10|12|14|18|24|36)$/.test(name)) size = name.slice(9); }
+      for (const name of el.classList) { if (!font && /^doc-font-[a-z]+$/.test(name)) font = name.slice(9); if (!size && /^doc-size-\d+$/.test(name)) size = name.slice(9); }
       el = el.parentElement;
     }
     const coloured = (name) => { for (let e = parent; e && e !== editor && editor.contains(e); e = e.parentElement) if (e.style[name]) return toHex(e.style[name]); return ""; };
-    const p = parent.closest("p,h1,h2,h3,blockquote"), block = p && editor.contains(p) ? p.tagName.toLowerCase() : "p";
+    const p = parent.closest("p,h1,h2,h3,blockquote,pre"), block = p && editor.contains(p) ? p.tagName.toLowerCase() : "p";
     const words = text ? text.split(/\s+/u).length : 0;
     onState({
-      pressed, block, color: coloured("color"), highlight: coloured("backgroundColor"), line: /doc-line-(\d+)/.exec(parent.closest(BLOCKS)?.className || "")?.[1] || "", font: typing.get("font")?.className.slice(9) || font || "sans", size: typing.get("size")?.className.slice(9) || size || ({ h1: "24", h2: "18", h3: "14" }[block]) || "12",
+      pressed, block, color: coloured("color"), highlight: coloured("backgroundColor"), line: /doc-line-(\d+)/.exec(parent.closest(BLOCKS)?.className || "")?.[1] || "", font: typing.get("doc-font-")?.className.slice(9) || font || "sans", size: typing.get("doc-size-")?.className.slice(9) || size || ({ h1: "24", h2: "18", h3: "14" }[block]) || "12",
       canUndo: index > 0, canRedo: index < history.length - 1, words, chars: Array.from(text).length, empty: !text,
       headings: [...editor.querySelectorAll("h1,h2,h3")].map((h) => ({ tag: h.tagName.toLowerCase(), text: h.textContent || "Untitled heading" })),
     });
@@ -154,6 +155,20 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     element.append(selected.extractContents()); selected.insertNode(element); selected.selectNodeContents(element); selectRange(selected); changed();
   }
 
+  /** A new font or size replaces the old one on the selected text instead of wrapping round it again. */
+  function restyle(prefix, className) {
+    const selected = selectionRange(), node = selected.commonAncestorContainer, parent = node.nodeType === 1 ? node : node.parentElement;
+    const holder = parent.closest(`span[class^="${prefix}"]`);
+    if (holder && editor.contains(holder) && holder.textContent === selected.toString()) {
+      holder.className = className;
+      for (const inner of holder.querySelectorAll(`span[class^="${prefix}"]`)) inner.replaceWith(...inner.childNodes);
+      const all = document.createRange(); all.selectNodeContents(holder); selectRange(all); changed(); return;
+    }
+    inline(prefix, "span", className);
+    const made = parentOf(selectionRange())?.closest(`span.${className}`);
+    if (made) for (const inner of made.querySelectorAll(`span[class^="${prefix}"]`)) inner.replaceWith(...inner.childNodes);
+    changed();
+  }
   function blocks() {
     const selected = selectionRange();
     let result = [...editor.querySelectorAll(BLOCKS)].filter((e) => selected.intersectsNode(e) && !e.querySelector("p,h1,h2,h3,li"));
@@ -161,8 +176,28 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     if (!result.length) { const p = document.createElement("p"); while (editor.firstChild) p.append(editor.firstChild); editor.append(p); result = [p]; }
     return result;
   }
+  /** Code is one block of plain text, so several paragraphs join into it and split out of it line by line. */
+  function codeBlock(tag, chosen) {
+    let first;
+    if (tag === "pre") {
+      first = document.createElement("pre"); first.className = "doc-code";
+      first.textContent = chosen.map((b) => (b.tagName === "PRE" ? b.textContent : b.innerText).replace(/\n$/, "")).join("\n");
+      const top = chosen[0].closest("ul,ol") || chosen[0]; top.before(first);
+      for (const b of chosen) { const list = b.parentElement; b.remove(); if (list?.matches("ul,ol") && !list.children.length) list.remove(); }
+      if (!first.nextElementSibling) { const p = document.createElement("p"); p.append(document.createElement("br")); first.after(p); }
+    } else {
+      for (const b of chosen) {
+        const made = b.textContent.replace(/\n$/, "").split("\n").map((line) => { const r = document.createElement(tag); r.append(line || document.createElement("br")); return r; });
+        first ||= made[0]; b.replaceWith(...made);
+      }
+    }
+    range = null; changed();
+    const caret = document.createRange(); caret.selectNodeContents(first); caret.collapse(false); selectRange(caret);
+  }
   function paragraph(tag) {
-    for (const b of blocks()) { const r = document.createElement(tag); r.className = b.className; while (b.firstChild) r.append(b.firstChild); b.replaceWith(r); }
+    const chosen = blocks();
+    if (tag === "pre" || chosen.some((b) => b.tagName === "PRE")) return codeBlock(tag, chosen);
+    for (const b of chosen) { const r = document.createElement(tag); r.className = b.className; while (b.firstChild) r.append(b.firstChild); b.replaceWith(r); }
     range = null; changed(); selectRange(selectionRange());
   }
   function align(a) { for (const b of blocks()) { b.classList.remove("doc-align-left", "doc-align-center", "doc-align-right", "doc-align-justify"); b.classList.add(`doc-align-${a}`); } changed(); selectRange(selectionRange()); }
@@ -268,6 +303,7 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
   function command(action, value) {
     if (action === "undo") restoreHistory(-1);
     else if (action === "redo") restoreHistory(1);
+    else if (["bold", "italic", "underline", "strike", "color", "highlight", "font", "size", "bullets", "numbers"].includes(action) && parentOf(selectionRange())?.closest("pre")) onStatus("Code blocks stay plain text.");
     else if (action === "bold") inline(action, "strong");
     else if (action === "italic") inline(action, "em");
     else if (action === "underline") inline(action, "u");
@@ -277,9 +313,9 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
     else if (action === "line") spacing(["100", "115", "150", "200"].includes(value) ? value : "");
     else if (action.startsWith("align-")) align(action.slice(6));
     else if (action === "bullets" || action === "numbers") list(action === "bullets" ? "ul" : "ol");
-    else if (action === "block" && ["p", "h1", "h2", "h3", "blockquote"].includes(value)) paragraph(value);
-    else if (action === "font" && DOC_FONT_IDS.includes(value)) inline("font", "span", `doc-font-${value}`);
-    else if (action === "size" && SIZES.includes(value)) inline("size", "span", `doc-size-${value}`);
+    else if (action === "block" && ["p", "h1", "h2", "h3", "blockquote", "pre"].includes(value)) paragraph(value);
+    else if (action === "font" && DOC_FONT_IDS.includes(value)) restyle("doc-font-", `doc-font-${value}`);
+    else if (action === "size" && SIZES.includes(value)) restyle("doc-size-", `doc-size-${value}`);
     else if (action === "clear") unformat();
     else if (action === "select-all") { const all = document.createRange(); all.selectNodeContents(editor); selectRange(all); }
     else if (action === "save") saveNow(true);
@@ -293,14 +329,33 @@ export function createEditorCore({ editor, save, onStatus, onState, onSaveState,
       insert(node);
     }
   };
+  /** The code block the caret is in, if any. */
+  const inCode = () => { const pre = parentOf(selectionRange())?.closest("pre"); return pre && editor.contains(pre) ? pre : null; };
   const onPaste = (e) => {
     e.preventDefault();
-    const plain = e.clipboardData.getData("text/plain");
+    const plain = e.clipboardData.getData("text/plain").replace(/\r/g, "");
     if (plain.length > DOCUMENT_TEXT_LIMIT - editor.innerText.length + selectionRange().toString().length) { onStatus("That paste exceeds the 8 MB text limit. Nothing was inserted."); return; }
+    if (inCode()) return insert(document.createTextNode(plain));
     try { insert(document.createRange().createContextualFragment(sanitizeDocumentHtml(e.clipboardData.getData("text/html") || plainDocumentHtml(plain)))); } catch (error) { onStatus(error.message); }
   };
   const onDrop = (e) => { e.preventDefault(); const t = e.dataTransfer.getData("text/plain"); if (t && t.length <= DOCUMENT_TEXT_LIMIT - editor.innerText.length) insert(document.createTextNode(t)); };
   const onKey = (e) => {
+    const pre = e.key === "Enter" && !e.ctrlKey && !e.metaKey ? inCode() : null;
+    if (pre) {
+      e.preventDefault();
+      const at = selectionRange(), rest = document.createRange(); rest.selectNodeContents(pre); rest.setStart(at.endContainer, at.endOffset);
+      const atEnd = !rest.toString().replace(/\n/g, "");
+      // Enter on an empty last line leaves the block.
+      if (atEnd && at.collapsed && /\n\n$/.test(pre.textContent)) {
+        pre.textContent = pre.textContent.replace(/\n+$/, "");
+        const p = document.createElement("p"); p.append(document.createElement("br")); pre.after(p);
+        const caret = document.createRange(); caret.setStart(p, 0); caret.collapse(true); selectRange(caret); changed(); return;
+      }
+      // A final newline only shows once something follows it.
+      insert(document.createTextNode(atEnd && !pre.textContent.endsWith("\n") ? "\n\n" : "\n"));
+      if (atEnd) { const caret = document.createRange(); caret.selectNodeContents(pre); caret.collapse(false); const last = pre.lastChild; if (last?.nodeType === 3 && last.textContent.endsWith("\n\n")) caret.setStart(last, last.length - 1), caret.collapse(true); selectRange(caret); }
+      return;
+    }
     if (!(e.ctrlKey || e.metaKey)) return;
     const action = { b: "bold", i: "italic", u: "underline", s: "save", z: e.shiftKey ? "redo" : "undo", y: "redo" }[e.key.toLowerCase()];
     if (action) { e.preventDefault(); command(action); }

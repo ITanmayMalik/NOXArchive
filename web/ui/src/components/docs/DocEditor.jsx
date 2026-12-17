@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
 import { Breadcrumbs, NoteDialog } from "./NoteDialog.jsx";
 import { createEditorCore } from "../../pages/docs/editor-core.js";
+import Select from "../Select.jsx";
+import SizeStepper from "../SizeStepper.jsx";
+import CodeBlocks, { useZoom, ZOOMS, PAGE } from "./CodeBlocks.jsx";
 import { sanitizeDocumentHtml, plainDocumentHtml, squeezeBlankLines } from "../../../../dist/features/documents-sanitize.js";
 import { DOC_FONTS } from "../../../../dist/features/document-fonts.js";
 import { assertNoteCapacity, currentPlan } from "../../../../dist/features/plans.js";
@@ -17,6 +20,9 @@ import { exportText } from "../../pages/docs/export.js";
 import { editorTitle } from "../../pages/docs/library.js";
 import { rowsToCsv } from "../../pages/docs/import.js";
 import { useEditorView, NavToggle } from "./focus.jsx";
+
+const BLOCK_STYLES = [["p", "Body text"], ["h1", "Title"], ["h2", "Heading 1"], ["h3", "Heading 2"], ["blockquote", "Quote"], ["pre", "Code"]].map(([value, label]) => ({ value, label }));
+const FONT_OPTIONS = [...DOC_FONTS].sort((a, b) => a.label.localeCompare(b.label)).map((f) => ({ value: f.id, label: f.label, style: { fontFamily: f.stack } }));
 
 /** Records the document (or an earlier state of it) in its history. */
 function keepVersion(draft, noteId, source) {
@@ -68,6 +74,7 @@ function RichView({ note, onBack }) {
   const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
+  const areaRef = useRef(null), scale = useZoom(zoom, areaRef);
 
   useEffect(() => { const m = matchMedia("(max-width:600px)"), f = () => setCompact(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
   useLayoutEffect(() => { const root = rootRef.current, tb = root.querySelector(".doc-toolbar"), f = () => root.style.setProperty("--doc-toolbar-height", `${tb.offsetHeight}px`); const o = new ResizeObserver(f); o.observe(tb); f(); return () => o.disconnect(); }, []);
@@ -132,6 +139,7 @@ function RichView({ note, onBack }) {
     else if (a === "link") setUtil({ type: "link", text: c.selectionRange().toString() });
     else if (a === "outline") setOutline((v) => !v);
     else if (a === "zoom-reset") setZoom("100");
+    else if (a === "code") c.command("block", "pre");
     else if (a === "versions") { c.saveNow(); setHistory(true); }
     else if (a === "download") exportText(title, ed.innerText);
     else if (a === "print") window.print();
@@ -150,7 +158,7 @@ function RichView({ note, onBack }) {
   const paint = (action, value) => core.current.command(action, NAMED[action === "color" ? "fg" : "bg"][value] ?? value);
   const secondary = <>
     <Group name="Paragraph alignment" kind="doc-secondary-format"><Tool run={run} action="align-left" label="Align left" icon="align-left" /><Tool run={run} action="align-center" label="Align center" icon="align-center" /><Tool run={run} action="align-right" label="Align right" icon="align-right" /><Tool run={run} action="align-justify" label="Justify">≡</Tool></Group>
-    <Group name="Line spacing" kind="doc-secondary-format"><select className="doc-line-select" aria-label="Line spacing" title="Line spacing" value={st.line || ""} onChange={(e) => run("line", e.target.value)}><option value="">Spacing</option><option value="100">Single</option><option value="115">1.15</option><option value="150">1.5</option><option value="200">Double</option></select></Group>
+    <Group name="Line spacing" kind="doc-secondary-format"><Select label="Line spacing" value={st.line || ""} onChange={(v) => run("line", v)} options={[{ value: "", label: "Spacing" }, { value: "100", label: "Single" }, { value: "115", label: "1.15" }, { value: "150", label: "1.5" }, { value: "200", label: "Double" }]} /></Group>
     <Group name="Lists" kind="doc-secondary-format"><Tool run={run} action="bullets" label="Bulleted list" icon="bullets" /><Tool run={run} action="numbers" label="Numbered list" icon="numbers" /><Tool run={run} action="outdent" label="Decrease indent">⇤</Tool><Tool run={run} action="indent" label="Increase indent">⇥</Tool></Group>
     <Group name="Insert" kind="doc-secondary-format"><Tool run={run} action="link" label="Insert link" icon="link" /></Group>
     <Group name="Clear" kind="doc-secondary-format"><Tool run={run} action="clear" label="Clear formatting"><s>T</s><sub>×</sub></Tool></Group></>;
@@ -165,8 +173,8 @@ function RichView({ note, onBack }) {
             <button type="button" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "move", id: note.id }); }}>Move to project…</button>
             <button type="button" className="danger" onClick={() => { closeMenus(rootRef.current); setNoteDialog({ type: "delete", id: note.id }); }}>Delete document…</button></>} />
           <Menu run={run} label="Edit" actions={[["undo", "Undo"], ["redo", "Redo"], ["select-all", "Select all"], ["shortcuts", "Keyboard shortcuts"]]} />
-          <Menu run={run} label="View" actions={[["outline", "Show / hide document outline"], ["zoom-reset", "Reset zoom"], ["word-count", "Word count"]]} extra={<label className="doc-menu-setting">Zoom<select id="doc-zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label>} />
-          <Menu run={run} label="Insert" actions={[["link", "Link"], ["bullets", "Bulleted list"], ["numbers", "Numbered list"]]} />
+          <Menu run={run} label="View" actions={[["outline", "Show / hide document outline"], ["zoom-reset", "Reset zoom"], ["word-count", "Word count"]]} extra={<div className="doc-menu-setting">Zoom<Select id="doc-zoom" label="Zoom level" value={zoom} onChange={setZoom} options={ZOOMS} /></div>} />
+          <Menu run={run} label="Insert" actions={[["link", "Link"], ["bullets", "Bulleted list"], ["numbers", "Numbered list"], ["code", "Code block"]]} />
           <Menu run={run} label="Format" actions={[["bold", "Bold"], ["italic", "Italic"], ["underline", "Underline"], ["strike", "Strikethrough"], ["align-justify", "Justify"], ["indent", "Increase indent"], ["outdent", "Decrease indent"], ["clear", "Clear formatting"]]} />
         </div></div>
         <div className="doc-header-actions"><span id="doc-save-status" data-account-sync-label role="status" aria-live="polite">{saveText}</span>
@@ -176,11 +184,13 @@ function RichView({ note, onBack }) {
       </header>
       <div className="doc-toolbar" role="toolbar" aria-label="Text formatting">
         <Group name="Dictation">{voiceSupported && <button type="button" className="voice-button doc-tool" data-voice-target="#note-body" aria-pressed="false" aria-label="Start voice typing" title="Voice typing"><Icon name="mic" /></button>}</Group>
-        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" icon="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" icon="redo" disabled={!st.canRedo} /><Tool run={run} action="print" label="Print (Ctrl+P)">⎙</Tool><select className="doc-zoom-select" aria-label="Zoom" title="Zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>{["75", "90", "100", "110", "125", "150"].map((z) => <option key={z} value={z}>{z}%</option>)}</select></Group>
+        <Group name="History"><Tool run={run} action="undo" label="Undo (Ctrl+Z)" icon="undo" disabled={!st.canUndo} /><Tool run={run} action="redo" label="Redo (Ctrl+Shift+Z)" icon="redo" disabled={!st.canRedo} /><Tool run={run} action="print" label="Print (Ctrl+P)">⎙</Tool><Select label="Zoom" value={zoom} onChange={setZoom} options={ZOOMS} /></Group>
         <Group name="Text style">
-          <label className="sr-only" htmlFor="doc-paragraph">Paragraph style</label><select id="doc-paragraph" title="Paragraph style" value={st.block} onChange={(e) => run("block", e.target.value)}><option value="p">Body text</option><option value="h1">Title</option><option value="h2">Heading 1</option><option value="h3">Heading 2</option><option value="blockquote">Quote</option></select>
-          <label className="sr-only" htmlFor="doc-font">Font family</label><select id="doc-font" title="Font family" value={st.font} onChange={(e) => run("font", e.target.value)}>{DOC_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>
-          <label className="sr-only" htmlFor="doc-size">Font size</label><select id="doc-size" title="Font size" value={st.size} onChange={(e) => run("size", e.target.value)}>{[10, 12, 14, 18, 24, 36].map((s) => <option key={s} value={s}>{s}</option>)}</select></Group>
+          <Select id="doc-paragraph" label="Paragraph style" value={st.block} onChange={(v) => run("block", v)} options={BLOCK_STYLES} />
+          </Group>
+        <Group name="Font">
+          <Select id="doc-font" className="doc-font-select" label="Font" value={st.font} onChange={(v) => run("font", v)} options={FONT_OPTIONS} /></Group>
+        <Group name="Font size"><SizeStepper id="doc-size" value={st.size} min={5} max={75} onChange={(v) => run("size", v)} /></Group>
         <Group name="Text emphasis"><Tool run={run} action="bold" label="Bold (Ctrl+B)" pressed={!!st.pressed.bold}><strong>B</strong></Tool><Tool run={run} action="italic" label="Italic (Ctrl+I)" pressed={!!st.pressed.italic}><em>I</em></Tool><Tool run={run} action="underline" label="Underline (Ctrl+U)" pressed={!!st.pressed.underline}><u>U</u></Tool><Tool run={run} action="strike" label="Strikethrough" pressed={!!st.pressed.strike}><s>S</s></Tool><ColorPicker label="Text" value={st.color} onPick={(v) => paint("color", v)} /><ColorPicker label="Highlight" none="No highlight" value={st.highlight} onPick={(v) => paint("highlight", v)} /></Group>
         {!compact && secondary}
         <details className="doc-compact-more"><summary aria-label="More formatting" title="More formatting">···</summary><div className="doc-more-panel">{compact && secondary}</div></details>
@@ -189,8 +199,9 @@ function RichView({ note, onBack }) {
       <div className="doc-workspace" id="doc-workspace">
         <aside className={`doc-outline${outline ? "" : " doc-outline-hidden"}`} aria-label="Document outline"><div className="doc-outline-title">Document outline</div><div id="doc-outline-items">
           {st.headings.length ? st.headings.map((h, i) => <button key={i} type="button" data-doc-outline={i} className={`outline-${h.tag}`} onClick={() => { editorRef.current.querySelectorAll("h1,h2,h3")[i]?.scrollIntoView({ block: "center", behavior: "smooth" }); editorRef.current.focus({ preventScroll: true }); }}>{h.text}</button>) : <p>Headings you add to the document will appear here.</p>}</div></aside>
-        <div className={`doc-sheet-area doc-zoom-${zoom}`} id="doc-sheet-area"><div className="doc-ruler" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-          <div className="doc-paper"><div ref={editorRef} id="note-body" role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning spellCheck data-placeholder="Start writing…" dangerouslySetInnerHTML={{ __html: initial }} />
+        <div ref={areaRef} className="doc-sheet-area" id="doc-sheet-area"><div className="doc-ruler" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+          <div className="doc-paper" style={zoom === "fit" || zoom === "fill" ? { zoom: scale, width: PAGE, maxWidth: "none" } : { zoom: scale }}><div ref={editorRef} id="note-body" role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning spellCheck data-placeholder="Start writing…" dangerouslySetInnerHTML={{ __html: initial }} />
+            <CodeBlocks editorRef={editorRef} version={st} />
             <section className="doc-empty-hint" hidden={!st.empty || writing}><FileIcon /><h3>Your next idea starts here</h3><p>Write directly on the page. Type / to insert a block.</p><button type="button" className="doc-start-writing button primary" data-doc-action="start-writing" onClick={() => run("start-writing")}>Start writing</button></section></div>
           <div className="doc-page-caption">NOX Archive document · <span data-account-sync-label>{saveText}</span></div></div>
         <aside className="note-comments" id="note-comments" aria-label="Note comments" hidden={!commentsOpen}><header><div><h2>Comments <span id="note-comment-count">0</span></h2><p>Comments stay linked to the text you select.</p></div><button type="button" data-comment-action="close" aria-label="Close comments"><Icon name="close" /></button></header><div id="note-comment-list" aria-live="polite"></div><p id="note-comment-selection-help">Select text on the page, then choose <strong>+</strong> beside the selection.</p>

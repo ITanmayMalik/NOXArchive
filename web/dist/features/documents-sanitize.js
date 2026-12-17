@@ -1,6 +1,7 @@
-const tags = new Set(["P", "H1", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "SPAN", "BR", "UL", "OL", "LI", "BLOCKQUOTE", "A"]);
+import { DOC_FONT_IDS } from "./document-fonts.js";
+const tags = new Set(["PRE", "P", "H1", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "SPAN", "BR", "UL", "OL", "LI", "BLOCKQUOTE", "A"]);
 const discard = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "IMG", "VIDEO", "AUDIO", "LINK", "META", "FORM", "INPUT", "BUTTON"]);
-const classes = /^doc-(?:font-(?:sans|serif|mono|inter|opensans|roboto|lato|merriweather|lora|playfair|sourcecode|caveat)|size-(?:10|12|14|18|24|36)|align-(?:left|center|right|justify)|indent-[1-4]|line-(?:100|115|150|200))$/;
+const classes = new RegExp(`^doc-(?:font-(?:${DOC_FONT_IDS.join("|")})|size-(?:[5-9]|[1-6][0-9]|7[0-5])|align-(?:left|center|right|justify)|indent-[1-4]|line-(?:100|115|150|200)|code)$`);
 // Text and highlight colours are the only styles kept. rgb(1, 2, 3) is the editor's "default colour" marker.
 const colour = /^(?:#[0-9a-f]{3,6}|rgb\(\d{1,3}, \d{1,3}, \d{1,3}\))$/i;
 export const documentColor = (value) => (colour.test(value || "") && value !== "rgb(1, 2, 3)" ? value : "");
@@ -61,6 +62,13 @@ export function sanitizeDocumentHtml(value, owner = document) {
     const safe = owner.createElement(tag.toLowerCase());
     for (const name of node.classList) if (documentClass(name)) safe.classList.add(name);
     for (const name of ["color", "backgroundColor"]) if (documentColor(node.style?.[name])) safe.style[name] = node.style[name];
+    // A code block holds plain text only: line breaks are kept, all markup inside is dropped.
+    if (tag === "PRE") {
+      const copy = node.cloneNode(true);
+      for (const bad of copy.querySelectorAll("script,style,iframe,object,embed,svg,math,form,button")) bad.remove();
+      for (const br of copy.querySelectorAll("br")) br.replaceWith("\n");
+      safe.className = "doc-code"; safe.textContent = copy.textContent; target.append(safe); return;
+    }
     if (tag === "A") {
       const href = documentLink(node.getAttribute("href") || "");
       if (href) { safe.setAttribute("href", href); safe.setAttribute("rel", "noopener noreferrer"); }
