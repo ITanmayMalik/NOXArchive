@@ -18,15 +18,97 @@
 .project-workspace .gh-initials { font-size: 6.5px; }
 .project-workspace .gh-lane-pill { padding: 0 8px; font-size: .6875rem; line-height: 16px; }
 .project-workspace .gh-date { font-size: 9px; }
-/* (b) Settings dialog: one fixed size whichever tab is open; the panels scroll inside. */
-#modal.project-fixed-dialog { width: min(42rem, calc(100vw - 2rem)); height: min(36rem, 90dvh); max-height: 90dvh; overflow: hidden; }
+/* (b) Settings dialog: sidebar-menu layout matching Account & settings so nothing scrolls unnecessarily. */
+#modal.project-fixed-dialog { width: min(860px, calc(100vw - 32px)); height: min(620px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; }
 #modal.project-fixed-dialog[open] { display: flex; flex-direction: column; }
-#modal.project-fixed-dialog .project-settings-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-#modal.project-fixed-dialog .modal-heading, #modal.project-fixed-dialog .project-settings-tabs { flex: none; }
-.project-settings-tabs [role="tab"]:focus-visible, .project-workspace-tabs a:focus-visible, .gh-tabs button:focus-visible, .gh-subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#modal.project-fixed-dialog > .modal-heading { flex: none; min-height: 60px; margin: 0; padding: 12px 18px 12px 24px; border-bottom: 1px solid var(--border); }
+#modal.project-fixed-dialog > .modal-heading h2 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+#modal.project-fixed-dialog > .modal-heading .icon-button { width: 36px; height: 36px; min-height: 36px; min-width: 36px; }
+.project-settings-shell { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 204px minmax(0, 1fr); overflow: hidden; }
+.project-settings-nav { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; background: var(--wash); border-right: 1px solid var(--border); overflow-y: auto; scrollbar-width: thin; }
+.project-settings-nav-head { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 10px; padding: 2px 6px 12px; border-bottom: 1px solid var(--border); }
+.project-settings-nav-head .project-identity-icon { width: 34px; height: 34px; font-size: 18px; border-radius: 10px; }
+.project-settings-nav-head > div { min-width: 0; display: grid; gap: 1px; }
+.project-settings-nav-head strong { font-size: 13.5px; font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-settings-nav-head small { font-size: 12px; color: var(--muted); }
+.project-settings-nav [role="tab"] { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.project-settings-nav [role="tab"] svg { width: 17px; height: 17px; flex: none; }
+.project-settings-nav [role="tab"]:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.project-settings-nav [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.project-settings-nav [role="tab"].is-danger:hover:not([aria-selected="true"]) { color: #b3261e; background: color-mix(in srgb, #d13438 10%, transparent); }
+:root[data-theme="dark"] .project-settings-nav [role="tab"].is-danger:hover:not([aria-selected="true"]) { color: #ff8a80; }
+.project-settings-nav [role="tab"].is-danger[aria-selected="true"] { background: #b3261e; color: #fff; }
+.project-settings-nav-count { margin-left: auto; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, currentColor 14%, transparent); }
+.project-settings-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+#modal.project-fixed-dialog .project-settings-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 22px 26px 20px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 32%, transparent) transparent; }
+#modal.project-fixed-dialog :is(.project-settings-scroll, .project-settings-nav)::-webkit-scrollbar { width: 6px; height: 6px; }
+#modal.project-fixed-dialog :is(.project-settings-scroll, .project-settings-nav)::-webkit-scrollbar-track { background: transparent; margin-block: 12px; }
+#modal.project-fixed-dialog :is(.project-settings-scroll, .project-settings-nav)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 28%, transparent); border-radius: 999px; }
+#modal.project-fixed-dialog :is(.project-settings-scroll, .project-settings-nav)::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 46%, transparent); }
+.project-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.project-panel-heading h3 { margin: 0 0 2px; font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
+.project-panel-heading p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.project-seats-pill { flex: none; padding: 5px 11px; border-radius: 999px; background: var(--wash); border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+#modal.project-fixed-dialog .project-settings { gap: 14px; }
+#modal.project-fixed-dialog .project-settings label { gap: 6px; font-size: 13.5px; font-weight: 600; }
+#modal.project-fixed-dialog .project-settings label > span { display: inline-flex; align-items: baseline; gap: 4px; }
+#modal.project-fixed-dialog .project-settings :is(input, textarea) { min-height: 42px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 1.45; }
+#modal.project-fixed-dialog .project-settings textarea { min-height: 96px; resize: vertical; }
+.project-appearance-preview { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--wash); }
+.project-appearance-preview .project-identity-icon { width: 42px; height: 42px; font-size: 22px; border-radius: 12px; }
+.project-appearance-preview > div { min-width: 0; display: grid; gap: 2px; }
+.project-appearance-preview strong { font-size: 14.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-appearance-preview small { font-size: 12.5px; color: var(--muted); text-transform: capitalize; }
+#modal.project-fixed-dialog .project-icon-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; justify-items: stretch; }
+#modal .project-icon-grid button, .project-icon-options .project-icon-grid button { width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 auto; }
+#modal.project-fixed-dialog .project-color-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.project-team-section-title { margin: 0 0 8px; font-size: 13.5px; font-weight: 650; color: var(--ink); }
+#modal.project-fixed-dialog .project-team-list li { padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+#modal.project-fixed-dialog .project-team-list .avatar { width: 36px; height: 36px; font-size: 13px; flex: none; }
+#modal.project-fixed-dialog .project-team-name strong { font-size: 14px; font-weight: 600; }
+#modal.project-fixed-dialog .project-team-name small { font-size: 12px; }
+#modal.project-fixed-dialog .project-team-remove { min-height: 34px; padding: 0 13px; font-size: 13px; font-weight: 550; border-radius: 999px; background: transparent; border: 1px solid var(--border-strong); color: var(--ink); box-shadow: none; flex: none; }
+#modal.project-fixed-dialog .project-team-remove:hover:not(:disabled) { border-color: #d13438; color: #b3261e; background: color-mix(in srgb, #d13438 10%, transparent); }
+:root[data-theme="dark"] #modal.project-fixed-dialog .project-team-remove:hover:not(:disabled) { color: #ff8a80; }
+.project-team-card { display: grid; gap: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--wash); }
+.project-team-card .project-team-add { gap: 8px; }
+.project-team-card .project-team-add h4 { font-size: 13.5px; font-weight: 650; margin: 0; }
+.project-team-card .project-team-invite { display: flex; gap: 8px; align-items: center; }
+#modal.project-fixed-dialog .project-team-invite input { min-height: 40px; padding: 8px 14px; font-size: 14px; border-radius: 12px; }
+#modal.project-fixed-dialog .project-team-invite .button { min-height: 40px; padding: 0 18px; font-size: 13.5px; flex: none; }
+.project-team-card .muted { margin: 0; font-size: 12.5px; }
+.project-team-add-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#modal.project-fixed-dialog .project-team-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 3px 12px 3px 5px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+#modal.project-fixed-dialog .project-team-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+#modal.project-fixed-dialog .project-team-chip .avatar { width: 24px; height: 24px; font-size: 10px; }
+#modal.project-fixed-dialog .project-team-chip b { font-size: 12px; font-weight: 650; color: var(--accent); }
+#modal.project-fixed-dialog .project-danger { margin-top: 0; padding: 16px 18px; border-radius: 16px; gap: 10px; }
+#modal.project-fixed-dialog .project-danger h4 { margin: 0; font-size: 15px; font-weight: 650; color: #a1242a; }
+:root[data-theme="dark"] #modal.project-fixed-dialog .project-danger h4 { color: #ff8a80; }
+.project-danger-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.project-danger-actions .hold-button { flex: 1 1 200px; }
+.project-settings-footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px; border-top: 1px solid var(--border); background: var(--surface); }
+.project-settings-footer-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+#modal.project-fixed-dialog .project-settings-footer .button { min-height: 40px; padding: 0 18px; font-size: 14px; }
+#project-settings-error { margin: 0; font-size: 13px; color: #b3261e; }
+#project-settings-error:empty { display: none; }
+:root[data-theme="dark"] #project-settings-error { color: #ff8a80; }
+.project-settings-tabs [role="tab"]:focus-visible, .project-settings-nav [role="tab"]:focus-visible, .project-workspace-tabs a:focus-visible, .gh-tabs button:focus-visible, .gh-subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The production CSS minifier merges two legacy rules and raises the specificity of the older one (assignee column 164px instead of 72px). Restate the intended legacy value with enough specificity. */
 body[data-view="project"] .jira-table-wrap .jira-issue-table th:nth-last-child(2) { width: 72px; }
-/* Room for a field's focus ring, which the scrolling area would otherwise cut off. */
-#modal.project-fixed-dialog .project-settings-scroll { padding: 4px 8px 6px 6px; margin-inline: -6px -8px; }
-/* Icon choices are square, so no glyph is squeezed. */
-#modal .project-icon-grid button, .project-icon-options .project-icon-grid button { width: 44px; height: 44px; min-height: 44px; padding: 0; }
+@media (max-width: 650px) {
+  #modal.project-fixed-dialog { width: 100%; height: 92dvh; max-height: 92dvh; padding: 0; }
+  #modal.project-fixed-dialog > .modal-heading { margin: 0; padding-inline: 18px 14px; }
+  .project-settings-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .project-settings-nav { flex-direction: row; overflow-x: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .project-settings-nav-head { display: none; }
+  .project-settings-nav [role="tab"] { flex: none; min-height: 40px; padding: 8px 14px; }
+  #modal.project-fixed-dialog .project-settings-scroll { padding: 18px; }
+  .project-settings-footer { padding: 12px 18px; flex-wrap: wrap; }
+  #project-settings-error:not(:empty) { flex-basis: 100%; }
+}
+@media (pointer: coarse) {
+  .project-settings-nav [role="tab"],
+  #modal.project-fixed-dialog .project-team-remove,
+  #modal.project-fixed-dialog .project-team-chip { min-height: 44px; }
+}

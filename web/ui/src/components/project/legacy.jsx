@@ -41,7 +41,7 @@ export function Modal({ title, onClose, fixed = false, children }) {
     const onNativeClose = () => close.current();
     host.addEventListener("close", onNativeClose);
     host.showModal();
-    host.querySelector("input,textarea,select")?.focus({ preventScroll: true });
+    (fixed ? host.querySelector('[role="tab"][aria-selected="true"]') : host.querySelector("input,textarea,select"))?.focus({ preventScroll: true });
     return () => { host.removeEventListener("close", onNativeClose); host.classList.remove("project-fixed-dialog"); if (host.open) host.close(); };
   }, [host, fixed]);
   if (!host) return null;
