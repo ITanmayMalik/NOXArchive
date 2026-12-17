@@ -72,11 +72,12 @@ function RichView({ note, onBack }) {
   const starred = useWorkspace((s) => !!s.starred?.some((i) => i.kind === "note" && i.id === note.id));
   const commentList = useWorkspace((s) => s.notes.find((n) => n.id === note.id)?.comments), commentCount = commentList || [];
   const [st, setSt] = useState({ pressed: {}, block: "p", font: "sans", size: "12", words: 0, chars: 0, empty: true, headings: [], canUndo: false, canRedo: false });
-  const [saveText, setSaveText] = useState("Saved on this browser"), [message, setMessage] = useState(""), [zoom, setZoom] = useState("100"), [outline, setOutline] = useState(false);
+  const [saveText, setSaveText] = useState("Saved on this browser"), [message, setMessage] = useState(""), [zoom, setZoom] = useState("100"), [outline, setOutline] = useState(() => matchMedia("(min-width:1100px)").matches);
   const [writing, setWriting] = useState(false), [util, setUtil] = useState(null), [noteDialog, setNoteDialog] = useState(null), [compact, setCompact] = useState(() => matchMedia("(max-width:600px)").matches);
   const [commentsOpen, setCommentsOpen] = useState(false), [history, setHistory] = useState(false);
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
+  useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 3000); return () => clearTimeout(timer); }, [message]);
   const areaRef = useRef(null), imageInput = useRef(null);
   // Phones keep one continuous column; a Letter page would be too small to read there.
   const paged = !compact, [layout, setLayout] = useState(""), scale = useZoom(zoom, areaRef, paged);
@@ -92,6 +93,8 @@ function RichView({ note, onBack }) {
   useEffect(() => { if (util) utilDialog.current?.showModal(); }, [util]);
   useEffect(() => bindVoiceTyping({ onNotice: setMessage }), []);
   // The comments binder opens and closes the panel itself; follow it so a re-render cannot undo that.
+  // On a wide screen comments sit beside the page from the start, as headings do on the other side.
+  useEffect(() => { if (!matchMedia("(min-width:1360px)").matches) return; const timer = setTimeout(() => { if (rootRef.current?.querySelector("#note-comments")?.hidden) rootRef.current.querySelector('[data-comment-action="toggle"]')?.click(); }, 300); return () => clearTimeout(timer); }, [note.id]);
   useEffect(() => { const panel = rootRef.current.querySelector("#note-comments"), sync = () => setCommentsOpen(!panel.hidden); const o = new MutationObserver(sync); o.observe(panel, { attributes: true, attributeFilter: ["hidden"] }); return () => o.disconnect(); }, []);
 
   useEffect(() => {
@@ -209,7 +212,7 @@ function RichView({ note, onBack }) {
         <details className="doc-compact-more"><summary aria-label="More formatting" title="More formatting">···</summary><div className="doc-more-panel">{compact && secondary}</div></details>
       </div>
       <input ref={imageInput} type="file" accept={IMAGE_ACCEPT} multiple hidden aria-label="Choose images" onChange={(e) => { const files = [...e.target.files]; e.target.value = ""; void core.current.addImages(files); }} />
-      {message && <div className="doc-recovery-notice" role="status">{message}</div>}
+      {message && <div className="doc-recovery-notice doc-message" role="status"><span>{message}</span><button type="button" aria-label="Dismiss message" onClick={() => setMessage("")}><Icon name="close" /></button></div>}
       <div className="doc-workspace" id="doc-workspace">
         <aside className={`doc-outline${outline ? "" : " doc-outline-hidden"}`} aria-label="Document outline"><div className="doc-outline-title">Document outline</div><div id="doc-outline-items">
           {st.headings.length ? st.headings.map((h, i) => <button key={i} type="button" data-doc-outline={i} className={`outline-${h.tag}`} onClick={() => { editorRef.current.querySelectorAll("h1,h2,h3")[i]?.scrollIntoView({ block: "center", behavior: "smooth" }); editorRef.current.focus({ preventScroll: true }); }}>{h.text}</button>) : <p>Headings you add to the document will appear here.</p>}</div></aside>

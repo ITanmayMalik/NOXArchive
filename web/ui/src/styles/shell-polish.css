@@ -260,3 +260,16 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
 :root body .chat-thread form.composer .send-button:hover { transform: scale(1.06); }
 @media (max-width: 640px) { :root body .chat-thread form.composer { margin: 6px 10px 10px; } }
 @media (prefers-reduced-motion: reduce) { :root body .chat-thread form.composer .send-button { transition: none; } }
+/* Documents and spreadsheets show their own icon, with nothing behind it. */
+:root body .project-document-name .jira-doc-icon { background: transparent; }
+.project-new-documents { display: flex; flex-wrap: wrap; gap: 8px; }
+.docs-meter[data-unlimited="true"] { align-self: center; }
+/* Headings on the left and comments on the right, both in place beside the page. */
+:root body[data-view="note"] .doc-message { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+:root body[data-view="note"] .doc-message button { display: grid; place-items: center; flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+:root body[data-view="note"] .doc-message button svg { width: 14px; height: 14px; }
+@media (min-width: 1100px) {
+  :root body[data-view="note"] .docs-app:not(.sx-app) .doc-workspace { max-width: none; flex-wrap: nowrap; }
+  :root body[data-view="note"] .doc-outline:not(.doc-outline-hidden) { position: sticky; left: auto; top: 160px; align-self: flex-start; flex: 0 0 220px; width: 220px; padding: 8px 4px; border: 0; background: transparent; box-shadow: none; }
+  :root body[data-view="note"] .doc-sheet-area { flex: 1; min-width: 0; }
+}

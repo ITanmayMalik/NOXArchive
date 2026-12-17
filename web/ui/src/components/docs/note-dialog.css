@@ -1,0 +1,6 @@
+:root body .note-management-options { display: grid; gap: 2px; }
+:root body .note-management-options button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--ink); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+:root body .note-management-options button:hover, :root body .note-management-options button:focus-visible { background: var(--wash); }
+:root body .note-management-options button svg { width: 18px; height: 18px; }
+:root body .note-management-options button.danger { margin-top: 8px; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; color: var(--danger, #b3261e); }
+:root body .note-management .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }

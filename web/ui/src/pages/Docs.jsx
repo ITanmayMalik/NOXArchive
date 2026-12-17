@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import "./docs/docs-extra.css";
 import { useWorkspace, update } from "../core/workspace.js";
 import { accountPlan } from "../../../dist/features/cloud/account-session.js";
@@ -18,17 +18,19 @@ import { Breadcrumbs, NoteDialog } from "../components/docs/NoteDialog.jsx";
 import DocEditor from "../components/docs/DocEditor.jsx";
 
 export default function Docs() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams(), navigate = useNavigate();
   const noteId = params.get("note") || params.get("sheet"); // SHEETS HOOK: #/docs?sheet=ID
   const note = useWorkspace((s) => (noteId ? s.notes.find((n) => n.id === noteId) : null));
   const open = (id, kind) => setParams(id ? { [kind === "sheet" ? "sheet" : "note"]: id } : {}); // SHEETS HOOK: kind
+  // A project's own document goes back to that project, not to the list of everything.
+  const back = () => (note?.project ? navigate(`/project/${encodeURIComponent(note.project)}/docs`) : open(null));
   useEffect(() => {
     if (!note) return;
     update((d) => { d.recent = [{ kind: "note", id: note.id, openedAt: Date.now() }, ...(d.recent || []).filter((r) => !(r.kind === "note" && r.id === note.id))].slice(0, 50); });
   }, [note?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (noteId && !note) return <><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs", href: "/docs" }, { label: "Document" }]} /><section className="empty-state"><h1>Document not found</h1><a href="/docs">Back to documents</a></section></>;
-  if (note?.kind === "sheet") return <SheetEditor key={note.id} note={note} onBack={() => open(null)} />; // SHEETS HOOK
-  if (note) return <DocEditor key={note.id} note={note} onBack={() => open(null)} />;
+  if (note?.kind === "sheet") return <SheetEditor key={note.id} note={note} onBack={back} />; // SHEETS HOOK
+  if (note) return <DocEditor key={note.id} note={note} onBack={back} />;
   return <Library open={open} />;
 }
 
@@ -54,8 +56,8 @@ function Library({ open }) {
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs" }]} />
       <header className="page-heading"><div className="heading-row"><div><h1>Docs</h1><p>Personal and project documents, together.</p></div>
         <div className="document-library-actions">
-          <span className="docs-meter" data-high={totalBytes ? usage / totalBytes > 0.9 : false}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>
-            <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes ?? Math.max(usage, 1)} aria-valuenow={usage}><i style={{ transform: `scaleX(${totalBytes ? Math.max(usage / totalBytes, 0.01) : 0.04})` }} /></span></span>
+          <span className="docs-meter" data-unlimited={!totalBytes} data-high={totalBytes ? usage / totalBytes > 0.9 : false}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>
+            {totalBytes ? <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes} aria-valuenow={usage}><i style={{ transform: `scaleX(${Math.max(usage / totalBytes, 0.01)})` }} /></span> : null}</span>
           <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button><button className="button secondary sx-new-sheet" aria-label="New sheet" title="New sheet" onClick={createSheet}><SheetIcon /><span>New sheet</span></button>{newButton("primary")}</div></div></header>
       <label className="search-field"><Icon name="search" /><input id="docs-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={120} placeholder="Find a document" aria-label="Search documents" /></label>
       <SharedSheets onOpen={(id) => open(id, "sheet")} />
