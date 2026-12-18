@@ -45,7 +45,7 @@ export default function Backlog() {
           return (
             <section key={g.key || "backlog"} className={`project-planning-group${over === g.key && !done ? " drop-target" : ""}`} aria-label={g.title} {...(done ? { "data-sprint-readonly": "true" } : { "data-drop-sprint": g.key, "data-drop-project": project.id })}
               onDragOver={(e) => { if (done || !draggedTask()) return; e.preventDefault(); setOver(g.key); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }} onDrop={(e) => !done && drop(e, g)}>
-              <header><div><h3>{g.title}</h3><p>{g.items.length} work items · {totals(g.items).total} story points{g.sprint ? ` · ${g.sprint.status} · ${g.sprint.start} to ${g.sprint.end}` : ""}</p></div>
+              <header><div><h3>{g.title}</h3><p>{g.items.length} {g.items.length === 1 ? "work item" : "work items"} · {totals(g.items).total} {totals(g.items).total === 1 ? "story point" : "story points"}{g.sprint ? ` · ${g.sprint.status} · ${g.sprint.start} to ${g.sprint.end}` : ""}</p></div>
                 {g.sprint ? <Link className="button secondary" to={`${base}/sprint`} onClick={() => setSprintId(g.sprint.id)}>Open sprint</Link> : null}</header>
               {g.items.length ? <IssueTable tasks={g.items} workspace={workspace} selected={sel.selected} onSelect={sel.onSelect} sort={sort} onSort={(c) => setSort(nextSort(sort, c))} readOnlySprint={done} sprintColumn
                 onEdit={openTask} onAddSubtask={openSubtask} onStatus={(id, s) => announce(moveStatus(id, s, null), "Status updated.")} onAssign={(id, n) => announce(setAssignee(id, n), "Assignee updated.")} onPoints={(id, v) => announce(setPoints(id, v), "Points updated.")} />

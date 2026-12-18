@@ -204,8 +204,8 @@
 @media (prefers-reduced-motion: reduce) { .otp-slot.is-active:empty::after { animation: none; } }
 @media (max-width: 420px) { .otp-slots { gap: 6px; } .otp-slot { height: 52px; font-size: 21px; border-radius: 12px; } }
 
-/* Multi-step onboarding (profile, date of birth, optional password linking for Google accounts) */
-:root body dialog#modal:has(.cloud-onboarding) { width: min(500px, calc(100vw - 32px)); }
+/* Multi-step onboarding (profile, date of birth, optional survey, optional password linking) */
+:root body dialog#modal:has(.cloud-onboarding) { width: min(520px, calc(100vw - 32px)); }
 .cloud-onboarding { width: 100%; text-align: left; }
 .cloud-onboarding .cloud-steps { margin-bottom: 18px; }
 .cloud-onboarding h3, .cloud-onboarding > p { text-align: center; }
@@ -214,4 +214,11 @@
 .cloud-field { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); text-align: left; }
 .cloud-onboarding .cloud-username-state { text-align: left; margin-top: -4px; }
 .cloud-skip-password { width: 100%; margin-top: 8px; }
+.cloud-survey { margin: 4px 0 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--wash); display: grid; gap: 8px; }
+.cloud-survey legend { padding: 0 4px; font-size: 13px; font-weight: 650; color: var(--ink); }
+.cloud-optional { font-weight: 450; color: var(--muted); }
+.cloud-survey-hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.cloud-survey-grid { display: grid; gap: 10px; }
+.cloud-survey-other { margin-top: 2px; }
+.cloud-survey-other[hidden] { display: none; }
 @media (max-width: 520px) { .cloud-onboarding-row { grid-template-columns: minmax(0, 1fr); } }

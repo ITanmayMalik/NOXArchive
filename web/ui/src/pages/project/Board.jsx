@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useProjectContext } from "./context.js";
+import { update } from "../../core/workspace.js";
 import { useSelection, filterTasks } from "./WorkShared.jsx";
 import { moveStatus } from "./actions.js";
 import { canManageLocalProject } from "../../../../dist/features/cloud/project-ownership.js";
@@ -10,6 +11,11 @@ import { Icon } from "../../components/project/legacy.jsx";
 export default function Board() {
   const { project, workspace, announce, openStatuses, openRules, openTask } = useProjectContext();
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!workspace.onboarding?.steps?.board) {
+      update((d) => { d.onboarding ||= {}; d.onboarding.steps ||= {}; d.onboarding.steps.board = true; });
+    }
+  }, [workspace.onboarding?.steps?.board]);
   const tasks = useMemo(() => filterTasks(workspace.tasks.filter((t) => t.project === project.id), query), [workspace.tasks, project.id, query]);
   const sel = useSelection(tasks);
   const manage = canManageLocalProject(project);

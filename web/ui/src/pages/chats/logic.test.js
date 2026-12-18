@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toggleId, pruneSelection, hideMessages, selectionLabel, swipeOffset, swipeTriggers, canSwipeReply, windowStart, linkParts, markParts, projectDocRefs, messageParts, docMentionQuery, filterProjectDocs } from "./logic.js";
+import { toggleId, pruneSelection, hideMessages, selectionLabel, swipeOffset, swipeTriggers, canSwipeReply, windowStart, linkParts, markParts, projectDocRefs, messageParts, docMentionQuery, filterProjectDocs, mentionMembers, atMentionQuery, filterMentions, messageMentionsUser, hasEveryoneMention } from "./logic.js";
 const msgs = [{ id: "a" }, { id: "b" }, { id: "c" }];
 describe("selection", () => {
   it("toggles ids immutably", () => {
@@ -55,5 +55,36 @@ describe("project document links", () => {
     expect(filterProjectDocs(p1Docs, m.query).map((d) => d.id)).toEqual(["n1", "n2"]);
     expect(filterProjectDocs(p1Docs, "Document 1 ")).toEqual([]);
     expect(docMentionQuery("1/2 is half", 3)).toBeNull();
+  });
+});
+describe("@mentions", () => {
+  const ws = {
+    projects: [{ id: "p1", members: ["You", "Tan", "Maya Chen"], cloudMembers: [{ name: "Tan", username: "tan" }, { name: "Maya Chen", username: "maya" }] }],
+    groupChats: [{ id: "g1", members: ["Tan", "Sam"] }],
+    directs: [{ id: "d1", name: "Maya Chen" }],
+  };
+  it("collects unique members and only includes @everyone when allowed", () => {
+    expect(mentionMembers(ws, "p1", { canEveryone: false }).map((m) => m.name)).toEqual(["Tan", "Maya Chen"]);
+    expect(mentionMembers(ws, "p1", { canEveryone: true }).map((m) => m.id)).toEqual(["tan", "maya", "everyone"]);
+  });
+  it("detects and filters @queries without matching email addresses", () => {
+    expect(atMentionQuery("email me@tan", 12)).toBeNull();
+    const q = atMentionQuery("Hey @ta", 7);
+    expect(q).toEqual({ trigger: "@", start: 4, end: 7, query: "ta" });
+    expect(filterMentions(mentionMembers(ws, "p1"), q.query).map((m) => m.name)).toEqual(["Tan"]);
+  });
+  it("matches self mentions and @everyone safely", () => {
+    expect(messageMentionsUser("Ping @tan please", ["tan"])).toBe(true);
+    expect(messageMentionsUser("Ping @tanya", ["tan"])).toBe(false);
+    expect(messageMentionsUser("Heads up @everyone", ["tan"], { allowEveryone: false })).toBe(false);
+    expect(messageMentionsUser("Heads up @everyone", ["tan"], { allowEveryone: true })).toBe(true);
+    expect(hasEveryoneMention("Check this @everyone!")).toBe(true);
+  });
+  it("splits @mention chips inside messageParts", () => {
+    const parts = messageParts("Hi @tan and @everyone", [], { mentionPeople: mentionMembers(ws, "p1", { canEveryone: true }), selfNames: ["tan"], allowEveryone: true });
+    expect(parts.filter((p) => p.mention).map((p) => [p.text, p.mention.isSelf, p.mention.isEveryone])).toEqual([
+      ["@tan", true, false],
+      ["@everyone", true, true],
+    ]);
   });
 });

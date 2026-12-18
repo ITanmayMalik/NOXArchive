@@ -104,18 +104,40 @@ export function recordChanges(draft, before, actor, statusName = (project, key) 
   }
 }
 
-export const mentions = (text, name) => !!name && new RegExp(`(^|\\s)@${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`, "i").test(text);
-/** Notices for one person: mentions of them, and other people's changes to work they watch. */
-export function taskNotices(state, me, since = 0) {
+export const mentions = (text, name, allowEveryone = false) => {
+  const s = String(text ?? "");
+  if (!s.includes("@")) return false;
+  if (allowEveryone && /(^|[\s([{"'“‘,:;])@everyone(?![\w])/i.test(s)) return true;
+  if (!name) return false;
+  return new RegExp(`(^|[\\s([{"'“‘,:;])@${String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`, "i").test(s);
+};
+/** Notices for one person: mentions of them (including doc comments), and other people's changes to work they watch. */
+export function taskNotices(state, me, since = 0, { allowEveryone = false, includeNotes = true } = {}) {
   if (!me) return [];
   const out = [];
   for (const task of list(state.tasks)) {
     const href = `/project/${task.project}/board`, about = `${task.key || ""} ${task.title}`.trim();
     for (const c of list(task.issueComments))
-      if (c.author !== me && c.at > since && mentions(c.name, me)) out.push({ id: `mention:${c.id}`, title: `${c.author} mentioned you`, body: `${about}: ${c.name}`, href, at: c.at, actor: c.author });
+      if (c.author !== me && c.at > since && mentions(c.name, me, allowEveryone)) out.push({ id: `mention:${c.id}`, kind: "mention", title: `${c.author} mentioned you`, body: `${about}: ${c.name}`, href, at: c.at, actor: c.author });
     if (!list(task.watchers).includes(me)) continue;
     for (const a of activityFor(list(state.projects).find((p) => p.id === task.project), task.id))
-      if (a.actor !== me && a.at > since) out.push({ id: `watch:${a.id}`, title: `${a.actor} ${a.name}`, body: about, href, at: a.at, actor: a.actor });
+      if (a.actor !== me && a.at > since) out.push({ id: `watch:${a.id}`, kind: "task", title: `${a.actor} ${a.name}`, body: about, href, at: a.at, actor: a.actor });
+  }
+  if (includeNotes) {
+    for (const note of list(state.notes)) {
+      const href = `/docs?${note.kind === "sheet" ? "sheet" : "note"}=${encodeURIComponent(note.id)}`;
+      const title = note.title || "Untitled document";
+      for (const c of list(note.comments)) {
+        if (c.author !== me && (c.createdAt || 0) > since && mentions(c.body || c.name, me, allowEveryone)) {
+          out.push({ id: `mention:note:${c.id}`, kind: "mention", title: `${c.author} mentioned you in ${title}`, body: c.body || c.name || "", href, at: c.createdAt || Date.now(), actor: c.author });
+        }
+        for (const r of list(c.replies)) {
+          if (r.author !== me && (r.createdAt || 0) > since && mentions(r.body || r.name, me, allowEveryone)) {
+            out.push({ id: `mention:reply:${r.id}`, kind: "mention", title: `${r.author} mentioned you in ${title}`, body: r.body || r.name || "", href, at: r.createdAt || Date.now(), actor: r.author });
+          }
+        }
+      }
+    }
   }
   return out;
 }

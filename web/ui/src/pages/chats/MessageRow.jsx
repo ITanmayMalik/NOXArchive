@@ -8,7 +8,7 @@ import { youtubeId } from "../../core/youtube.js";
 import MessageText from "../../components/chats/MessageText.jsx";
 import { useChatUi } from "./store.js";
 import { reactTo } from "./actions.js";
-import { LONG_PRESS_MS, canSwipeReply, swipeOffset, swipeTriggers } from "./logic.js";
+import { LONG_PRESS_MS, canSwipeReply, messageMentionsUser, swipeOffset, swipeTriggers } from "./logic.js";
 
 const REACTIONS = messageReactions();
 const clean = (m, emoji) => (Array.isArray(m.reactions?.[emoji]) ? [...new Set(m.reactions[emoji].filter((p) => typeof p === "string"))] : []);
@@ -60,8 +60,9 @@ function Options({ m, menu }) {
 }
 
 /** One message. Memoised on a content signature, so menus and selection elsewhere never re-render it. */
-function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQuote, projectDocs }) {
+function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQuote, projectDocs, mentionOpts }) {
   const own = m.sender === "You", unsent = !!m.unsentAt, color = own ? "mine" : m.sender === "Maya Chen" ? "peach" : "blue";
+  const mentioned = !unsent && !!mentionOpts && messageMentionsUser(m.body, mentionOpts.selfNames, { allowEveryone: mentionOpts.allowEveryone });
   const menu = useChatUi((s) => (s.menu?.id === m.id ? s.menu : null));
   const selecting = useChatUi((s) => s.selecting);
   const checked = useChatUi((s) => s.selected.includes(m.id));
@@ -125,7 +126,7 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
 
   return (
     <article id={`message-${m.id}`} data-message-id={m.id} aria-label={`Message from ${m.sender}`} onClick={rowClick}
-      className={`message ${own ? "own" : ""} ${grouped ? "message-grouped" : ""} ${open ? "message-menu-open" : ""} ${checked ? "is-selected" : ""} ${flash ? "message-flash" : ""}`.replace(/\s+/g, " ").trim()}>
+      className={`message ${own ? "own" : ""} ${mentioned ? "is-mentioned" : ""} ${grouped ? "message-grouped" : ""} ${open ? "message-menu-open" : ""} ${checked ? "is-selected" : ""} ${flash ? "message-flash" : ""}`.replace(/\s+/g, " ").trim()}>
       <input type="checkbox" className="message-select-box" checked={checked} onChange={() => getUi().toggleSelected(m.id)} onClick={(e) => e.stopPropagation()} aria-label={`Select message from ${m.sender}`} tabIndex={selecting ? 0 : -1} />
       <span className={`avatar small ${color}`} aria-hidden="true">{m.photo ? <img src={m.photo} alt="" /> : initials(m.sender)}</span>
       <div className="message-content" ref={swipeRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { clearTimer(); press.current.mode = ""; reset(true); }}>
@@ -139,7 +140,7 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
         <div className={`message-bubble ${unsent ? "message-tombstone" : ""}`} dir="auto" onContextMenu={onContext}>
           {unsent ? "You unsent this message." : <>
             {chatImage(m.image) && <a className="message-photo" href={m.image} download="nox-photo" onClick={(e) => e.stopPropagation()}><img src={m.image} alt={`Photo from ${m.sender}`} /></a>}
-            {chatImage(m.image) && m.body === PHOTO_TEXT ? null : <MessageText text={m.body} query={query} projectDocs={projectDocs} />}
+            {chatImage(m.image) && m.body === PHOTO_TEXT ? null : <MessageText text={m.body} query={query} projectDocs={projectDocs} mentionOpts={mentionOpts} />}
             {youtubeId(m.body) && <YouTube id={youtubeId(m.body)} />}
           </>}
         </div>
@@ -177,4 +178,4 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
     </article>
   );
 }
-export default memo(MessageRow, (a, b) => a.sig === b.sig && a.grouped === b.grouped && a.parentUnsent === b.parentUnsent && a.query === b.query && a.flash === b.flash && a.onQuote === b.onQuote && a.projectDocs === b.projectDocs);
+export default memo(MessageRow, (a, b) => a.sig === b.sig && a.grouped === b.grouped && a.parentUnsent === b.parentUnsent && a.query === b.query && a.flash === b.flash && a.onQuote === b.onQuote && a.projectDocs === b.projectDocs && a.mentionOpts === b.mentionOpts);

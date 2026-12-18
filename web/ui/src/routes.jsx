@@ -14,6 +14,7 @@ export const routes = [
   { path: "login", el: lazy(fresh(() => import("./pages/Auth.jsx"))) },
   { path: "signup", el: lazy(fresh(() => import("./pages/Auth.jsx"))) },
   { path: "calendar", el: lazy(fresh(() => import("./pages/Calendar.jsx"))) },
+  { path: "help", el: lazy(fresh(() => import("./pages/Help.jsx"))) },
 ];
 
 /** Fetches the main pages while the browser is idle, so moving between them does not wait on the network. */

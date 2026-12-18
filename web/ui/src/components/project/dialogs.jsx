@@ -10,6 +10,7 @@ import { FIELD_TYPES, FIELD_LIMIT, projectFields } from "../../../../dist/featur
 import { blockers, blocking } from "../../../../dist/features/task-dependencies.js";
 import { DetailFields, TaskExtras, RulesForm } from "./TaskDetails.jsx";
 import { PriorityPicker } from "./priority.jsx";
+import { REPEAT_OPTIONS } from "../../pages/calendar/calendarModel.js";
 import { newEpic } from "../../pages/project/actions.js";
 import { PRIORITIES } from "../../../../dist/features/task-details.js";
 import { getWorkspace } from "../../core/workspace.js";
@@ -46,7 +47,7 @@ function LinkPicker({ label, chosen, candidates, project, onChange }) {
 export function TaskDialog({ workspace, project: initialProject, task, status = "Not started", parent = null, sprintId = "", canDelete, pickProject = false, onClose, onSave, onDelete }) {
   const [projectId, setProjectId] = useState(parent?.project || task?.project || initialProject.id);
   const project = workspace.projects.find((p) => p.id === projectId) || initialProject;
-  const [form, setForm] = useState({ title: task?.title || "", description: task?.description || "", status: task ? statusOf(workspace.projects.find((p) => p.id === task.project), task).id : status, points: task?.points ?? 0, start: task?.start || "", type: task?.type || "Story", epic: task?.epic || "", due: task?.due || "", assignee: task?.assignee || "Unassigned" });
+  const [form, setForm] = useState({ title: task?.title || "", description: task?.description || "", status: task ? statusOf(workspace.projects.find((p) => p.id === task.project), task).id : status, points: task?.points ?? 0, start: task?.start || "", type: task?.type || "Story", epic: task?.epic || "", due: task?.due || "", repeat: task?.repeat || "", assignee: task?.assignee || "Unassigned" });
   const [error, setError] = useState("");
   const [links, setLinks] = useState(() => ({ blockedBy: task ? blockers(workspace, task).map((t) => t.id) : [], blocks: task ? blocking(workspace, task).map((t) => t.id) : [] }));
   const [custom, setCustom] = useState(() => ({ ...task?.fields }));
@@ -93,8 +94,9 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
         <div className="form-two"><label>Assignee<select name="assignee" value={normalizeAssignee(workspace, projectId, form.assignee)} onChange={set("assignee")}>{projectAssignees(workspace, projectId).map((n) => <option key={n}>{n}</option>)}</select></label>
           <label>Story points<input type="number" name="points" min="0" max="999" step="1" value={form.points} onChange={set("points")} /></label></div>
         <PriorityPicker value={detail.priority} options={PRIORITIES} onChange={(priority) => setDetail((d) => ({ ...d, priority }))} />
-        {task ? <div className="form-two"><label>Start date <span className="muted">(optional)</span><input name="start" type="date" value={form.start} max={form.due || undefined} onChange={set("start")} /></label>
-          <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} min={form.start || undefined} onChange={set("due")} /></label></div> : null}
+        <div className="form-two"><label>Start date <span className="muted">(optional)</span><input name="start" type="date" value={form.start} max={form.due || undefined} onChange={set("start")} /></label>
+          <label>Due date <span className="muted">(optional)</span><input name="due" type="date" value={form.due} min={form.start || undefined} onChange={set("due")} /></label></div>
+        <label>Repeat<select name="repeat" value={form.repeat} onChange={set("repeat")}>{REPEAT_OPTIONS.map(([val, lbl]) => <option key={val || "none"} value={val}>{lbl}</option>)}</select></label>
         <details className="task-more" open={!!task}><summary>More options</summary><div>
           {!task && project.taskTemplates?.length ? <label>Start from a template<select defaultValue="" onChange={(e) => useTemplate(e.target.value)}><option value="">Blank</option>{project.taskTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label> : null}
           <DetailFields workspace={workspace} projectId={projectId} value={{ ...detail, assignee: form.assignee }} onChange={({ assignee, ...next }) => setDetail(next)} />
@@ -112,7 +114,7 @@ export function TaskDialog({ workspace, project: initialProject, task, status = 
 
 export function SprintDialog({ count, onClose, onCreate }) {
   const today = new Date(), end = new Date(today); end.setDate(end.getDate() + 14);
-  const [f, setF] = useState({ title: "", start: localDate(today), end: localDate(end) }), [error, setError] = useState("");
+  const [f, setF] = useState({ title: `Sprint ${count + 1}`, start: localDate(today), end: localDate(end) }), [error, setError] = useState("");
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <Modal title="Create sprint" onClose={onClose}>

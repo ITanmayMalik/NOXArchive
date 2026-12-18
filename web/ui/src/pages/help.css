@@ -1,0 +1,151 @@
+.nox-help-page {
+  display: grid;
+  gap: 22px;
+  max-width: 1040px;
+}
+.nox-help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.nox-help-card {
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.nox-help-card h2,
+.nox-help-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.nox-help-card p,
+.nox-help-card li {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.nox-help-card ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.nox-help-section {
+  padding: 22px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 14px;
+}
+.nox-help-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nox-help-section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.nox-help-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+.nox-help-plan-tile {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--wash);
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.nox-help-plan-tile strong { font-size: 14px; color: var(--ink); }
+.nox-help-plan-tile span { font-size: 13px; font-weight: 650; color: var(--accent); }
+.nox-help-plan-tile small { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.nox-changelog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.nox-changelog-list li {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--wash);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 4px;
+}
+.nox-changelog-list time {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.nox-changelog-list p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.nox-feedback-form {
+  display: grid;
+  gap: 12px;
+}
+.nox-feedback-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.nox-feedback-form :is(select, input, textarea) {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.nox-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.nox-feedback-receipt {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  display: grid;
+  gap: 8px;
+}
+.nox-feedback-receipt p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.nox-help-diagnostics summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.nox-help-diagnostics ul {
+  margin: 10px 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+}

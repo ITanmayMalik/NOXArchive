@@ -1,48 +1,40 @@
 // Framework-free plan catalog shared with the legacy app (dist/features). Keeps prices and rules identical.
 import { PLANS, annualCents, currentPlan, price } from "../../../../dist/features/plans.js";
+import { planFeatures, planStorageLabel } from "../../../../dist/features/plan-features.js";
 import { pricingBreakdown } from "../../../../dist/features/pricing-data.js";
 import { seatQuote, BUSINESS_SEATS } from "../../../../dist/features/seat-pricing.js";
 import { ENTERPRISE_CONTACT } from "../../../../dist/features/enterprise-contact.js";
 import { signedInAccount } from "../../../../dist/features/cloud/account-session.js";
 
-export { PLANS, annualCents, currentPlan, price, pricingBreakdown, seatQuote, BUSINESS_SEATS, ENTERPRISE_CONTACT, signedInAccount };
+export { PLANS, annualCents, currentPlan, price, pricingBreakdown, seatQuote, BUSINESS_SEATS, ENTERPRISE_CONTACT, signedInAccount, planFeatures, planStorageLabel };
 
-/** Tier cards and comparison columns, in the legacy order. */
-export const CARD_PLANS = [PLANS.free, PLANS.premium, PLANS.business, PLANS.solo];
+/** All five published tiers in card order. */
+export const CARD_PLANS = [PLANS.guest, PLANS.free, PLANS.premium, PLANS.business, PLANS.solo];
 
-/** Card heading and one-line description, matching the legacy copy. */
+/** Card heading and one-line description. */
 export function planTitle(plan) {
   return plan.id === "business" ? "Business" : plan.name;
 }
 export function planDescription(plan) {
-  if (plan.id === "free") return "For getting started.";
+  if (plan.id === "guest") return "No account, this device only.";
+  if (plan.id === "free") return "Free forever · No card needed.";
   if (plan.id === "premium") return "For growing teams.";
-  if (plan.id === "solo") return "Everything, on one account.";
-  return "For larger organizations.";
+  if (plan.id === "solo") return "Business limits on one individual account.";
+  return "For business owners buying seats for their team.";
 }
 
-const storageLabel = (plan) => plan.storageBytes === null ? "no storage cap" : plan.storageBytes >= 1_000_000_000 ? `${plan.storageBytes / 1_000_000_000} GB storage` : `${plan.storageBytes / 1_000_000} MB storage`;
+/** Short pooled storage summary for tables and dialogs (never promises unlimited storage). */
+export const storageLabel = (plan) => planStorageLabel(plan);
 
-/** Feature rows for one plan, using the same labels and inclusion rules as legacy plan-features.js. */
-export function planFeatures(plan) {
-  return [
-    { name: "Projects", label: plan.projects === null ? "Unlimited projects" : `${plan.projects} projects total · owned & joined`, included: true },
-    { name: "People", label: plan.id === "solo" ? "One account · unlimited people per project" : plan.perSeat ? "2 to 99 paid seats · 10% off at 11+" : plan.members === null ? "Unlimited people per project" : plan.members === 1 ? "One person" : `Up to ${plan.members} people per project`, included: true },
-    { name: "Notes & uploads", label: `${plan.noteBytes / 1_000_000} MB per note · ${plan.uploadBytes / 1_000_000} MB per upload · ${storageLabel(plan)}`, included: true },
-    { name: "Documents & tasks", label: "Documents, tasks & sprints", included: true },
-    { name: "Project chats", label: "Project chats", included: plan.chats },
-    { name: "Direct messages", label: "Direct messages", included: plan.directMessages },
-    { name: "Send invitations", label: "Send project invitations", included: plan.invitations },
-    { name: "Standalone group chats", label: "Standalone group chats", included: plan.standaloneGroups },
-    { name: "Encrypted vault", label: "Encrypted vault with account 2FA", included: plan.vault },
-    { name: "Cross-device sync", label: "Web & Android sync", included: plan.sync },
-  ];
-}
-
-/** Comparison cell text: the first three rows show limits, the rest show included or not. */
+/** Comparison cell text across all 5 tiers and 12 checklist rows. */
 export function comparisonCell(plan, rowIndex, feature) {
-  if (rowIndex === 0) return plan.projects ?? "Unlimited";
-  if (rowIndex === 1) return plan.perSeat ? "2 to 99 paid seats" : plan.members === null ? "Unlimited" : String(plan.members);
-  if (rowIndex === 2) return `${plan.noteBytes / 1_000_000} MB note · ${plan.uploadBytes / 1_000_000} MB upload · ${storageLabel(plan)}`;
+  if (rowIndex === 0) return plan.id === "guest" ? "Unlimited local" : plan.projects === null ? "Unlimited" : `${plan.projects} total`;
+  if (rowIndex === 1) return plan.id === "guest" ? "1 (this device)" : plan.perSeat ? `Up to ${plan.members} / project · 2–99 seats` : plan.id === "solo" ? `Up to ${plan.members} / project (own account)` : `Up to ${plan.members} / project`;
+  if (rowIndex === 2) return `${plan.noteBytes / 1_000_000} MB note · ${plan.uploadBytes / 1_000_000} MB upload · ${planStorageLabel(plan)}`;
+  if (rowIndex === 4) return plan.id === "free" ? "Project chats only" : feature.included ? "Included" : "Not included";
+  if (rowIndex === 8) return !feature.included ? "Not included" : plan.id === "business" ? `${plan.vaultKeys} keys / project (shared)` : `${plan.vaultKeys} keys / project`;
+  if (rowIndex === 9) return feature.included ? "Reports live · Automations soon" : "Not included";
+  if (rowIndex === 10) return feature.included ? "Included (coming soon)" : "Not included";
+  if (rowIndex === 11) return feature.included ? "Included" : "No sync or backup";
   return feature.included ? "Included" : "Not included";
 }

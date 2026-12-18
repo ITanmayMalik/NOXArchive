@@ -4,7 +4,7 @@ import CalendarToolbar from "../components/calendar/CalendarToolbar.jsx";
 import MonthGrid from "../components/calendar/MonthGrid.jsx";
 import DayPanel from "../components/calendar/DayPanel.jsx";
 import CalendarDialogs from "../components/calendar/CalendarDialogs.jsx";
-import { calendarDate, dayItems, monthLabel, monthOf, projectSchedule, shiftMonth, validCalendarDay } from "./calendar/calendarModel.js";
+import { calendarDate, dayItems, localTimezoneLabel, monthLabel, monthOf, projectSchedule, shiftMonth, validCalendarDay } from "./calendar/calendarModel.js";
 import { downloadCalendar } from "./calendar/calendarTransfer.js";
 
 /** Project calendar with the legacy project markup; the month grid is the only redesigned part. */
@@ -79,9 +79,10 @@ export default function Calendar() {
         />
 
         <div className="calendar-pulse">
-          <span><strong>{monthCount}</strong> dated work items this month</span>
+          <span><strong>{monthCount}</strong> {monthCount === 1 ? "dated work item" : "dated work items"} this month</span>
           <span><strong>{items.tasks.length}</strong> on your selected day</span>
           <span><strong>{schedule.undated}</strong> unscheduled</span>
+          <span>Times in <strong>{localTimezoneLabel()}</strong></span>
         </div>
 
         {status && <p role="status" className="calendar-status">{status}</p>}

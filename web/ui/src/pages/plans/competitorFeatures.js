@@ -21,8 +21,11 @@ export function featureCell(feature, vendor, tier = 'free') {
   if (vendor === 'archive') {
     const plan = PLANS[tier];
     if (!plan || tier === 'guest') throw new Error('Unknown Archive plan.');
-    const flag = { 'Team or project chat':'chats', 'Direct messages':'directMessages', 'Group chats':'standaloneGroups', 'Encrypted secrets vault':'vault' }[feature];
-    if (flag) result = plan[flag] ? yes() : no('Requires a paid plan');
+    if (feature === 'Team or project chat') result = plan.chats ? (plan.id === 'free' ? limited('Project chats only') : yes()) : no('Requires an account');
+    else if (feature === 'Direct messages') result = plan.directMessages ? yes() : no('Requires Premium or above');
+    else if (feature === 'Group chats') result = plan.standaloneGroups ? yes() : no('Requires Premium or above');
+    else if (feature === 'Encrypted secrets vault') result = plan.vault ? yes() : no('Requires Premium or above');
+    else if (feature === 'Audit logs') result = tier === 'business' ? soon('Business · coming soon') : no('Business only (coming soon)');
     if (['Automation rules','Message threads','Voice and video calls','Screen sharing','Voice or video clips','iOS app','Built-in AI features'].includes(feature)) result = soon();
   }
   if (vendor === 'slack') {

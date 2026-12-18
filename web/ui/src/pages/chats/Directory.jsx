@@ -12,25 +12,26 @@ const Row = memo(function Row({ id, name, preview, time, unread, selected, direc
 });
 
 /** Group/Direct tabs. The sliding highlight comes from core/selectionMotion.js, as on every other tab bar. */
-export const Tabs = memo(function Tabs({ tab, onTab }) {
+export const Tabs = memo(function Tabs({ tab, onTab, canGroups = true }) {
   const ref = useRef(null);
   const key = (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); onTab(tab === "direct" ? "project" : "direct"); requestAnimationFrame(() => ref.current?.querySelector('[aria-selected="true"]')?.focus()); } };
   const direct = tab === "direct";
   return (
     <div className="chat-tabs" role="tablist" aria-label="Conversation type" ref={ref} onKeyDown={key}>
-      <button role="tab" id="project-chat-tab" aria-controls="chat-conversation-panel" tabIndex={direct ? -1 : 0} aria-selected={!direct} data-action="chat-tab" data-id="project" className={!direct ? "selected" : ""} onClick={() => onTab("project")}>Group chats</button>
+      <button role="tab" id="project-chat-tab" aria-controls="chat-conversation-panel" tabIndex={direct ? -1 : 0} aria-selected={!direct} data-action="chat-tab" data-id="project" className={!direct ? "selected" : ""} onClick={() => onTab("project")}>{canGroups ? "Group chats" : "Project chats"}</button>
       <button role="tab" id="direct-chat-tab" aria-controls="chat-conversation-panel" tabIndex={direct ? 0 : -1} aria-selected={direct} data-action="chat-tab" data-id="direct" className={direct ? "selected" : ""} onClick={() => onTab("direct")}>Direct Messages</button>
     </div>
   );
 });
 
-export default memo(function Directory({ tab, onTab, query, onQuery, rows, count, empty, onOpen, onNew }) {
+export default memo(function Directory({ tab, onTab, query, onQuery, rows, count, empty, canDirect = true, canGroups = true, onOpen, onNew }) {
+  const canStartSocial = canDirect || canGroups;
   return (
     <aside className="chat-directory" id="chat-directory" aria-label="Conversations">
       <header className="chat-directory-heading"><h2>Chats</h2>
-        <button className="icon-button chat-new-message" data-action="new-message" aria-label="New message" title="New message" onClick={onNew}><Icon name="plus" /></button>
+        <button className="icon-button chat-new-message" data-action="new-message" disabled={!canStartSocial} aria-label={canStartSocial ? "New message" : "Direct messages and groups require Premium or above"} title={canStartSocial ? "New message" : "Direct messages and standalone group chats require Premium or above"} onClick={onNew}><Icon name="plus" /></button>
       </header>
-      <Tabs tab={tab} onTab={onTab} />
+      <Tabs tab={tab} onTab={onTab} canGroups={canGroups} />
       <label className="search-field chat-search"><Icon name="search" /><input id="chat-search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Find a conversation" aria-label="Search conversations" /></label>
       <div className="chat-section-heading"><span>{query ? "Search results" : "Conversations"}</span><span>{count}</span></div>
       <div className="conversation-list" id="chat-conversation-panel" role="tabpanel" aria-labelledby={tab === "direct" ? "direct-chat-tab" : "project-chat-tab"}>

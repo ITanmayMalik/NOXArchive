@@ -42,12 +42,11 @@ export default function PlanComparison() {
           <p className="savings-amount">{quote.saving === null ? 'Not available' : cad(Math.abs(quote.saving))}<span>{quote.saving === null ? '' : ` / ${period}`}</span></p>
           {quote.saving !== null && <p>{quote.saving > 0 ? `About ${cad(annual ? quote.saving / 12 : quote.saving * 12)} ${annual ? 'per month equivalent' : 'over 12 months'}.` : quote.saving === 0 ? 'Free compared with free costs the same. Features and limits still differ.' : 'Use the feature checklist to decide which tool fits your work.'}</p>}
           <dl className="savings-totals"><div><dt>Your selected tools</dt><dd>{quote.valid ? cad(quote.competitors) : 'Plan limit exceeded'}</dd></div><div><dt>NOX Archive {PLANS[planId].name}</dt><dd>{cad(quote.archive)}</dd></div></dl>
-          {planId === 'solo' && annual && <p className="compare-small">First-year price; renewal is {cad(PLANS.solo.annualRenewalCents)} / year.</p>}
           <details className="cost-breakdown"><summary>Cost breakdown &amp; billing details</summary>
           <ul className="savings-breakdown">{quote.rows.map(row => <li key={row.vendor.id}><span>{row.vendor.name} {row.plan.name}<small>{row.note}</small></span><strong>{row.unavailable ? 'Not available' : cad(row.total)}</strong></li>)}</ul>
           {!quote.rows.length && <p className="compare-small">No tools included in the cost total.</p>}
-          <p className="compare-small">{planId === 'solo' && annual ? `Solo uses the first-year price; renewal is ${cad(PLANS.solo.annualRenewalCents)} / year. ` : ''}{annual ? 'Annual totals are paid upfront. ' : ''}Premium is modelled as one paid account per person, not one subscription for an entire team. Business uses paid seats, including its 11+ seat discount. Solo is for one person.</p>
-          <p className="compare-small">This estimates subscription costs; features and limits differ. Taxes, card conversion fees, promotions and add-ons are excluded. Free allows 10 people per project; Premium allows 25.</p>
+          <p className="compare-small">{annual ? 'Annual totals are paid upfront. ' : ''}Premium is modelled as one paid account per person, not one subscription for an entire team. Business uses owner-bought paid seats, including its 11+ seat discount. Unlimited Solo is for one individual account.</p>
+          <p className="compare-small">This estimates subscription costs; features and limits differ. Taxes, card conversion fees, promotions and add-ons are excluded. Free allows 5 people per project; Premium allows 15; Business and Unlimited Solo allow 50.</p>
           </details>
         </div>
       </section>

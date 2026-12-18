@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BUSINESS_SEATS, ENTERPRISE_CONTACT, planTitle, price, pricingBreakdown, seatQuote, signedInAccount } from "../../pages/plans/planData.js";
+import { BUSINESS_SEATS, ENTERPRISE_CONTACT, planTitle, price, pricingBreakdown, seatQuote, signedInAccount, storageLabel } from "../../pages/plans/planData.js";
 import { Icon } from "./PlanIcons.jsx";
 
 const { minimum: MIN, maximum: MAX } = BUSINESS_SEATS;
@@ -92,10 +92,10 @@ export default function PlanReviewDialog({ plan, annual, onClose }) {
             </>
           )}
           <dl className="payment-summary-lines">
-            <div><dt>Projects</dt><dd>{plan.projects ?? "Unlimited"}</dd></div>
-            <div><dt>People per project</dt><dd>{plan.perSeat ? "Covered by paid team seats" : plan.members ?? "Unlimited"}</dd></div>
-            <div><dt>Note / upload limit</dt><dd>{plan.noteBytes / 1_000_000} MB note · {plan.uploadBytes / 1_000_000} MB upload</dd></div>
-            <div><dt>Encrypted vault</dt><dd>{plan.vault ? "Included" : "Not included"}</dd></div>
+            <div><dt>Projects</dt><dd>{plan.projects === null ? "Unlimited" : `${plan.projects} total`}</dd></div>
+            <div><dt>People per project</dt><dd>{plan.perSeat ? `Up to ${plan.members} (2–99 owner-bought seats)` : plan.id === "solo" ? `Up to ${plan.members} (individual account)` : `Up to ${plan.members}`}</dd></div>
+            <div><dt>Notes &amp; storage</dt><dd>{plan.noteBytes / 1_000_000} MB/note · {plan.uploadBytes / 1_000_000} MB/upload · {storageLabel(plan)}</dd></div>
+            <div><dt>Encrypted vault</dt><dd>{plan.vault ? `Included · up to ${plan.vaultKeys} keys/project${plan.vaultKeys >= 50 ? " (contact for more)" : ""}` : "Not included"}</dd></div>
           </dl>
           {paid && valid && (
             <dl className="payment-price-breakdown">
@@ -117,7 +117,7 @@ export default function PlanReviewDialog({ plan, annual, onClose }) {
                 : !paid
                   ? "Create an account to use Free. No payment or card required."
                   : annual
-                    ? `One payment of ${price(quote.total)} per year · ${price(Math.round(quote.total / 12))}/month equivalent · ${plan.annualRenewalCents ? `about 2 months free in the first year; renews at ${price(plan.annualRenewalCents)}/year` : `saves ${price(seatQuote(plan, false, quote.quantity).total * 12 - quote.total)} versus monthly`}`
+                    ? `One payment of ${price(quote.total)} per year · ${price(Math.round(quote.total / 12))}/month equivalent · saves ${price(seatQuote(plan, false, quote.quantity).total * 12 - quote.total)} versus monthly`
                     : `Billed monthly at ${price(quote.total)}`}
             </p>
           </div>

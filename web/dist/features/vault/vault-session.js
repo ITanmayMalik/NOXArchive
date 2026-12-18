@@ -7,7 +7,7 @@ export function validateSecrets(value){
 }
 
 /** Owns a single short-lived decrypted vault; snapshots never expose secret values or keys. @param {object} options Ciphertext read/write adapters. @param {Function} options.getEnvelope Current project envelope. @param {Function} options.commit Atomically saves ciphertext against an expected revision. @returns {object} Operations of a password-opened vault. */
-export function createVaultSession({getEnvelope,commit}){
+export function createVaultSession({getEnvelope,commit,maxKeys=()=>1000}){
   let key=null,salt=null,entries=[],projectId="",envelope="",generation=0,busy=false;
   /** Drops in-memory references and invalidates in-flight crypto results. */
   function lock(){generation++;key=null;salt?.fill(0);salt=null;entries.length=0;entries=[];envelope="";busy=false;}
@@ -24,7 +24,7 @@ export function createVaultSession({getEnvelope,commit}){
   /** Checks the current revision before a password recheck or a write. */
   function ready(){if(!key)throw Error("Unlock the vault first.");let current;try{current=getEnvelope(projectId);}catch(error){lock();throw error;}if(current!==envelope){lock();throw Error("The vault changed. Unlock the latest version before continuing.");}}
   /** Writes one encrypted revision and publishes plaintext only after successful storage. @param {Array<object>} next Proposed entries. @param {Function} alive Session generation check. @returns {Promise<void>} Successful commit. */
-  async function write(next,alive){ready();const safe=validateSecrets(next),serialized=JSON.stringify(safe);if(new TextEncoder().encode(serialized).length>VAULT_MAX_BYTES)throw Error("This local vault exceeds 1 MiB.");const encrypted=await encryptVault(key,salt,projectId,serialized);alive();ready();if(!commit(projectId,envelope,encrypted))throw Error("The encrypted change could not be saved. The existing vault was kept.");envelope=encrypted;entries=safe;}
+  async function write(next,alive){ready();const safe=validateSecrets(next);const cap=typeof maxKeys==="function"?maxKeys():maxKeys;if(Number.isFinite(cap)&&cap>=0&&safe.length>cap&&safe.length>entries.length){if(cap===0)throw Error("Encrypted vault requires Premium, Business, or Unlimited Solo with account 2FA.");if(cap===10)throw Error("Premium allows up to 10 encrypted vault keys per project across all environments. Delete an old key or upgrade to Business or Unlimited Solo for up to 50.");throw Error(`This plan allows up to ${cap} encrypted vault keys per project across all environments. Contact us to request higher limits.`);}const serialized=JSON.stringify(safe);if(new TextEncoder().encode(serialized).length>VAULT_MAX_BYTES)throw Error("This local vault exceeds 1 MiB.");const encrypted=await encryptVault(key,salt,projectId,serialized);alive();ready();if(!commit(projectId,envelope,encrypted))throw Error("The encrypted change could not be saved. The existing vault was kept.");envelope=encrypted;entries=safe;}
   /** One decrypted record of the open vault. @param {string} id Secret identity. @returns {object} Record. */
   function record(id){ready();const secret=entries.find(item=>item.id===id);if(!secret)throw Error("This key no longer exists.");return secret;}
   /** Opens an existing encrypted project vault. @param {string} id Project identity. @param {string} password Vault password. @returns {Promise<void>} Verified unlocked session. */

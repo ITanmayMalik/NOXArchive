@@ -19,6 +19,9 @@ import VersionsDialog, { versionHtml, historyPlan } from "./VersionsDialog.jsx";
 import { bindNoteComments } from "../../../../dist/features/note-comments.js";
 import { bindDocumentCommands } from "../../../../dist/features/document-commands.js";
 import { voiceSupported, bindVoiceTyping } from "../../../../dist/features/voice-typing.js";
+import { signedInAccount } from "../../../../dist/features/cloud/account-session.js";
+import { canPerform } from "../../../../dist/features/project-roles.js";
+import { mentionMembers, selfMentionNames } from "../../pages/chats/logic.js";
 import { getWorkspace, update, useWorkspace } from "../../core/workspace.js";
 import { exportText } from "../../pages/docs/export.js";
 import { editorTitle, TITLE_MAX } from "../../pages/docs/library.js";
@@ -81,14 +84,24 @@ function RichView({ note, onBack }) {
   const initial = useMemo(() => { try { return note.html ? sanitizeDocumentHtml(note.html) : plainDocumentHtml(note.body); } catch { return plainDocumentHtml(note.body); } }, [note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = editorTitle(note);
   const rename = (name) => update((d) => { const n = d.notes.find((x) => x.id === note.id); if (n) { n.title = name; n.updatedAt = Date.now(); } });
-  // Hands the text to the device's share sheet; where there is none, it goes to the clipboard.
+  // Hands signed-in text to the device's share sheet or clipboard; warns guests that local links cannot open elsewhere.
   const share = async () => {
+    if (!signedInAccount()) {
+      setUtil({ type: "guest-share" });
+      return;
+    }
     const text = editorRef.current?.innerText || "";
     try {
       if (navigator.share) return await navigator.share({ title, text });
       await navigator.clipboard.writeText(`${title}\n\n${text}`);
       setMessage("Copied to share.");
     } catch (error) { if (error?.name !== "AbortError") setMessage("This could not be shared here."); }
+  };
+  const copyPlainText = async () => {
+    const text = editorRef.current?.innerText || "";
+    try { await navigator.clipboard.writeText(`${title}\n\n${text}`); setMessage("Plain text copied to clipboard."); }
+    catch { setMessage("Could not copy text here."); }
+    utilDialog.current?.close();
   };
   useEffect(() => { if (!/^(Document (is already )?saved|Copied to share)/i.test(message)) return; const timer = setTimeout(() => setMessage(""), 2000); return () => clearTimeout(timer); }, [message]);
   const areaRef = useRef(null), imageInput = useRef(null);
@@ -138,6 +151,12 @@ function RichView({ note, onBack }) {
     // Comments: legacy binder works on a private copy of the note and writes thread changes back to the workspace.
     const local = structuredClone(getWorkspace().notes.find((n) => n.id === note.id));
     comments = bindNoteComments({ root, editor, note: local, flush: () => c.saveNow(), onNotice: setMessage,
+      selfNames: selfMentionNames(getWorkspace(), signedInAccount()),
+      getMembers: () => (note.project ? mentionMembers(getWorkspace(), note.project, { selfName: getWorkspace().profile?.displayName || "You" }) : []),
+      canEveryone: () => {
+        const ws = getWorkspace(), proj = ws.projects.find((p) => p.id === note.project), acc = signedInAccount(), plan = currentPlan();
+        return !!proj && !!acc && (plan.priceCents || 0) > 0 && (canPerform(proj, ws.profile?.displayName || "You", "mentionEveryone") || canPerform(proj, "You", "mentionEveryone"));
+      },
       save: () => { update((d) => { const n = d.notes.find((x) => x.id === note.id); if (n) n.comments = structuredClone(local.comments || []); }); return true; } });
     const blocks = bindDocumentCommands({ root, editor, note: local, getRange: c.selectionRange, selectRange: c.selectRange, command: (a) => c.command(a), paragraph: c.paragraph, changed: c.changed, saveNow: () => c.saveNow(), onStatus: setMessage });
     const click = (e) => { // legacy menus close on outside click
@@ -262,8 +281,16 @@ function RichView({ note, onBack }) {
       </div>
       <footer className="doc-statusbar"><span id="doc-word-count">{st.words} {st.words === 1 ? "word" : "words"} · {st.chars} characters</span><span>Editing</span></footer>
       <dialog className="doc-dialog" id="doc-dialog" ref={utilDialog} aria-labelledby="doc-dialog-title" onClose={() => setUtil(null)}><form method="dialog" onSubmit={(e) => e.preventDefault()}>
-        <div className="doc-dialog-heading"><h2 id="doc-dialog-title">{{ link: "Insert link", words: "Word count", shortcuts: "Keyboard shortcuts", about: "About this document", layout: "Header, footer & page numbers" }[util?.type]}</h2><button type="button" aria-label="Close dialog" onClick={() => run("close-dialog")}><Icon name="close" /></button></div>
+        <div className="doc-dialog-heading"><h2 id="doc-dialog-title">{{ link: "Insert link", words: "Word count", shortcuts: "Keyboard shortcuts", about: "About this document", layout: "Header, footer & page numbers", "guest-share": "Saved only on this device" }[util?.type]}</h2><button type="button" aria-label="Close dialog" onClick={() => run("close-dialog")}><Icon name="close" /></button></div>
         <div id="doc-dialog-content">
+          {util?.type === "guest-share" && <>
+            <p>This document is stored only in this browser. Anyone you send a link to will <strong>not</strong> be able to open your local guest data.</p>
+            <p>Create a free account to sync and share work across devices.</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
+              <a className="button primary" href="/signup">Create free account</a>
+              <button type="button" className="button secondary" onClick={() => void copyPlainText()}>Copy text only</button>
+            </div>
+          </>}
           {util?.type === "link" && <><label>Text<input id="doc-link-text" maxLength={500} defaultValue={util.text} placeholder="Text to display" autoFocus /></label><label>Link<input id="doc-link-url" type="url" placeholder="https://example.com" /></label><p id="doc-link-error" role="status">{util.error}</p><button type="button" className="doc-save-button" onClick={applyLink}>Apply link</button></>}
           {util?.type === "layout" && <>
             <label>Header<input maxLength={200} value={draft.header} placeholder="Shown at the top of every page" onChange={(e) => setDraft({ ...draft, header: e.target.value })} autoFocus /></label>

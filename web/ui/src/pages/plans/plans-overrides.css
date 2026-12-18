@@ -1,17 +1,49 @@
-/* The only intentional visual difference from legacy: the "Save more" ribbon.
-   Legacy text is 10px (already under the 0.8125rem floor), so the text size is kept and the box is
-   scaled to 75% of a 4px/8px pill. No animation. */
+/* Gold SAVE MORE ribbon badge on the annual toggle (zero orange). */
 .nox-pricing .plan-cycle button span.plan-save-ribbon {
-  display: inline;
-  margin-left: 3.75px;
-  padding: 0 4.5px;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
   border-radius: 99px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 10px;
-  line-height: 1.2;
+  background: #e8c96b;
+  color: #352806;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+:root[data-theme="dark"] .nox-pricing .plan-cycle button span.plan-save-ribbon {
+  background: #d8b654;
+  color: #261c04;
 }
 
-/* Intentional difference: the "Owned" tag sits in the card corner so it does not change card height. */
+/* Five-tier grid and preserved visual identity: sage canvas, white cards, mint/dark-green Premium highlight, dark green buttons. */
+.plans-page.nox-pricing { max-width: 1380px; }
 .nox-pricing .plan-card { position: relative; }
 .nox-pricing .plan-card .plan-current-badge { position: absolute; top: 14px; right: 14px; }
+:root body[data-view="plans"] .nox-pricing .plan-review-button {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+:root body[data-view="plans"] .nox-pricing .plan-review-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+  border-color: color-mix(in srgb, var(--accent) 88%, #000);
+}
+.plan-comparison .plan-comparison-table-five { min-width: 920px; }
+.plan-comparison .plan-comparison-table-five tbody th { width: 24%; }
+
+@media (min-width: 1280px) {
+  .nox-pricing .plan-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .nox-pricing .plan-card-content { padding: 20px; }
+}
+@media (min-width: 900px) and (max-width: 1279px) {
+  .nox-pricing .plan-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+@media (min-width: 640px) and (max-width: 899px) {
+  .nox-pricing .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+@media (max-width: 639px) {
+  .nox-pricing .plan-grid { grid-template-columns: 1fr; gap: 16px; }
+}

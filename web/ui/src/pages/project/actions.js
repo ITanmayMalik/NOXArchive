@@ -14,7 +14,9 @@ import { resolveClassification, addWorkType, removeWorkType, createEpic, deleteE
 import { detailFields, applyRules, recordChanges, addComment, logTime, toggleWatch } from "../../../../dist/features/task-details.js";
 import { addMembers, removeMembers, removeAllMembers } from "./members.js";
 import { projectSeats, assertSeatCapacity, currentPlan } from "../../../../dist/features/plans.js";
+import { canManageLocalProject } from "../../../../dist/features/cloud/project-ownership.js";
 import { projectInviteEmails } from "../../../../dist/features/project-create-data.js";
+import { nextRecurringDue, validCalendarDay } from "../calendar/calendarModel.js";
 
 /** The name comments and history are saved under. */
 export const me = (workspace) => workspace.profile?.displayName || "You";
@@ -50,9 +52,37 @@ function warnIfBlocked(ids, result) {
 }
 const project = (draft, projectId) => { const found = draft.projects.find((p) => p.id === projectId); if (!found) throw Error("This project no longer exists."); return found; };
 
+/** Spawns the next recurring task occurrence once when a recurring item moves into Done. */
+function spawnNextRecurrence(draft, task, prevStatus) {
+  if (!task || !task.repeat || task.repeatSpawned) return;
+  if (task.status !== "Done" || prevStatus === "Done") return;
+  if (!validCalendarDay(task.due)) return;
+  const nextDue = nextRecurringDue(task.due, task.repeat);
+  if (!nextDue) return;
+  task.repeatSpawned = true;
+  draft.tasks.push({
+    id: newId(),
+    key: allocateTaskKey(draft),
+    project: task.project,
+    title: task.title,
+    description: task.description || "",
+    type: task.type || "Task",
+    status: "Not started",
+    points: task.points || 0,
+    due: nextDue,
+    repeat: task.repeat,
+    repeatSpawned: false,
+    assignee: task.assignee || "Unassigned",
+    ...(task.priority ? { priority: task.priority } : {}),
+    ...(task.labels?.length ? { labels: [...task.labels] } : {}),
+    ...(task.epic ? { epic: task.epic } : {}),
+  });
+}
+
 /** Creates or updates a work item in one project. @param {object} values Form values plus optional `id` and `sprintId`. */
 export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values.id] : [], run((draft) => {
   const existing = values.id ? draft.tasks.find((t) => t.id === values.id) : undefined;
+  const prevStatus = existing?.status || "";
   if (existing && isClosedSprintTask(draft, existing)) throw Error("Completed sprint work is read-only.");
   const title = String(values.title || "").trim();
   if (!title) throw Error("Enter a work item title.");
@@ -60,16 +90,17 @@ export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values
   if (!Number.isInteger(points) || points < 0 || points > 999) throw Error("Story points must be a whole number from 0 to 999.");
   if (values.start && values.due && values.start > values.due) throw Error("The start date cannot be after the due date.");
   const owner = draft.projects.find((p) => p.id === projectId), chosen = findStatus(owner, values.status);
+  const repeat = ["daily", "weekly", "monthly"].includes(values.repeat) ? values.repeat : "";
   const task = {
     id: existing?.id || newId(), key: existing?.key || allocateTaskKey(draft), title: title.slice(0, 120), description: String(values.description || "").slice(0, 2000),
-    project: projectId, status: baseStatus(chosen), ...(isCustomised(owner) ? { stage: chosen.id } : {}), points, due: String(values.due || ""), ...(values.start !== undefined ? { start: String(values.start) } : {}), assignee: normalizeAssignee(draft, projectId, values.assignee),
+    project: projectId, status: baseStatus(chosen), ...(isCustomised(owner) ? { stage: chosen.id } : {}), points, due: String(values.due || ""), ...(repeat ? { repeat } : {}), ...(values.start !== undefined ? { start: String(values.start) } : {}), assignee: normalizeAssignee(draft, projectId, values.assignee),
     ...resolveClassification(draft, projectId, values.type, values.epic, existing?.type, String(values.parent || ""), existing?.id || ""),
     ...detailFields(values),
   };
   if (!task.epic) delete task.epic;
   if (!task.parent) delete task.parent;
   if (existing && existing.project !== projectId) removeLinks(draft, existing.id);
-  if (existing) { const merged = { ...existing, ...task }; if (!task.epic) delete merged.epic; if (!task.parent) delete merged.parent; draft.tasks[draft.tasks.indexOf(existing)] = merged; }
+  if (existing) { const merged = { ...existing, ...task }; if (!task.epic) delete merged.epic; if (!task.parent) delete merged.parent; if (!repeat) { delete merged.repeat; delete merged.repeatSpawned; } draft.tasks[draft.tasks.indexOf(existing)] = merged; }
   else { if (values.sprintId) task.sprintId = values.sprintId; draft.tasks.push(task); }
   const saved = draft.tasks.find((t) => t.id === task.id), story = saved.parent && draft.tasks.find((t) => t.id === saved.parent);
   if (story && !draft.sprints?.some((s) => s.id === saved.sprintId && s.status === "completed")) saved.sprintId = story.sprintId || "";
@@ -77,6 +108,7 @@ export const saveTask = (projectId, values) => warnIfBlocked(values.id ? [values
   // values belong to the project's own fields, so a move to another project drops the old ones
   if (values.fields || saved.fields) saved.fields = cleanValues(projectFields(draft.projects.find((p) => p.id === projectId)), values.fields || saved.fields);
   if (values.blockedBy || values.blocks) setLinks(draft, saved.id, { blockedBy: values.blockedBy, blocks: values.blocks });
+  spawnNextRecurrence(draft, saved, prevStatus);
   return saved.id;
 }));
 
@@ -104,10 +136,12 @@ export const moveStatus = (taskId, statusId, beforeId = null) => {
   return warnIfBlocked(baseStatus(target) === "Done" ? [taskId] : [], run((draft) => {
     const task = draft.tasks.find((t) => t.id === taskId);
     if (isClosedSprintTask(draft, task)) throw Error("Completed sprint work is read-only.");
+    const prevStatus = task.status;
     const project = draft.projects.find((p) => p.id === task.project), stage = task.stage;
     const moved = moveTask(draft, taskId, baseStatus(target), beforeId);
     const now = draft.tasks.find((t) => t.id === taskId);
     applyStatus(project, now, target.id);
+    spawnNextRecurrence(draft, now, prevStatus);
     return moved || now.stage !== stage;
   }));
 };
@@ -160,7 +194,7 @@ export const removePeople = (projectId, names) => run((draft) => { removeMembers
 export const removeEveryone = (projectId) => run((draft) => { removeAllMembers(project(draft, projectId)); });
 export const invitePeople = (projectId, raw) => run((draft) => {
   const p = project(draft, projectId), plan = currentPlan();
-  if (!plan.invitations) throw Error("Your plan does not include invitations. A paid plan is required.");
+  if (!plan.invitations) throw Error("Guest mode does not include invitations. Create a free account to invite teammates.");
   const emails = projectInviteEmails(raw);
   if (!emails.length) throw Error("Enter an email address to invite.");
   const taken = new Set((p.pendingInvites || []).map((i) => String(i.email).toLowerCase())), fresh = emails.filter((e) => !taken.has(e));
@@ -169,6 +203,11 @@ export const invitePeople = (projectId, raw) => run((draft) => {
   p.pendingInvites = [...(p.pendingInvites || []), ...fresh.map((email, i) => ({ id: `${at}-invite-${i}`, email, status: "pending", createdAt: at }))];
 });
 export const cancelInvite = (projectId, inviteId) => run((draft) => { const p = project(draft, projectId); p.pendingInvites = (p.pendingInvites || []).filter((i) => i.id !== inviteId); });
+export const setMemberRole = (projectId, memberName, roleId) => run((draft) => {
+  const p = project(draft, projectId);
+  if (!canManageLocalProject(p)) throw Error("Only the project owner can change roles.");
+  p.memberRoles = { ...(p.memberRoles || {}), [String(memberName || "").trim()]: roleId };
+});
 
 export const saveProjectDetails = (projectId, fields) => run((draft) => {
   const p = project(draft, projectId), name = String(fields.name || "").trim();
@@ -198,6 +237,5 @@ export const dropStatus = (projectId, id, moveTo) => {
 export const newType = (projectId, name) => run((draft) => addWorkType(draft, projectId, name));
 export const dropType = (projectId, name) => run((draft) => removeWorkType(draft, projectId, name));
 
-import { canManageLocalProject } from "../../../../dist/features/cloud/project-ownership.js";
 /** Only the owner may delete work items (legacy rule). */
 export const canDeleteIn = (project) => canManageLocalProject(project);

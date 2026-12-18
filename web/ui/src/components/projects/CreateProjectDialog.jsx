@@ -177,7 +177,7 @@ export default function CreateProjectDialog({ onClose, onCreated }) {
 
         {!plan.invitations ? (
           <p className="project-create-help">
-            Your plan does not include invitations. A paid plan is required to invite teammates.
+            Guest mode stays on this device only. Create a free account to invite teammates (up to 5 people per project).
           </p>
         ) : (
           <section aria-labelledby="project-create-people">

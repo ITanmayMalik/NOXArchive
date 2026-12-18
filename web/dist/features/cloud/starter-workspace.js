@@ -12,8 +12,12 @@ export function seedStarterWorkspace(state) {
   if (hasProjects || hasNotes) return false;
 
   const now = Date.now();
+  const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const startDay = localDay(new Date(now));
+  const endDay = localDay(new Date(now + 14 * 86_400_000));
   const author = String(state.profile?.displayName || "You").trim() || "You";
   const projectId = crypto.randomUUID();
+  const sprintId = crypto.randomUUID();
   const sheetId = crypto.randomUUID();
   const docId = crypto.randomUUID();
   const tourId = crypto.randomUUID();
@@ -23,18 +27,31 @@ export function seedStarterWorkspace(state) {
     id: projectId,
     name: "Getting Started",
     color: "green",
-    description: "Sample project with an interactive walkthrough, a note template, and a budget spreadsheet.",
+    description: "Sample project with an interactive walkthrough, sprint, note template, and budget spreadsheet.",
     members: [author],
     owner: author,
     icon: "✳",
     docFolders: ["Templates"],
+    isSample: true,
+  });
+
+  state.sprints = state.sprints || [];
+  state.sprints.push({
+    id: sprintId,
+    project: projectId,
+    title: "Sprint 1",
+    start: startDay,
+    end: endDay,
+    status: "active",
+    startingPoints: 8,
+    startedAt: now,
   });
 
   state.tasks = state.tasks || [];
   state.tasks.push(
-    { id: crypto.randomUUID(), project: projectId, title: "Explore the interactive walkthrough doc", status: "Done", points: 2, assignee: author, type: "Task" },
-    { id: crypto.randomUUID(), project: projectId, title: "Try formulas in Budget Tracker", status: "In progress", points: 3, assignee: author, type: "Story" },
-    { id: crypto.randomUUID(), project: projectId, title: "Link a document in Chat using #", status: "Not started", points: 3, assignee: author, type: "Task" },
+    { id: crypto.randomUUID(), project: projectId, sprintId, title: "Explore the interactive walkthrough doc", status: "Done", points: 2, assignee: author, type: "Task" },
+    { id: crypto.randomUUID(), project: projectId, sprintId, title: "Try formulas in Budget Tracker", status: "In progress", points: 3, assignee: author, type: "Story" },
+    { id: crypto.randomUUID(), project: projectId, sprintId, title: "Link a document in Chat using #", status: "Not started", points: 3, assignee: author, type: "Task" },
   );
 
   const sheetRows = [
@@ -136,4 +153,27 @@ export function seedStarterWorkspace(state) {
     },
   );
   return true;
+}
+
+/** Deletes the seeded sample project and its tasks, sprints, and docs in one click. */
+export function removeSampleProject(state) {
+  if (!state || !Array.isArray(state.projects)) return false;
+  const sampleIds = new Set(
+    state.projects
+      .filter((p) => p?.isSample || p?.name === "Getting Started")
+      .map((p) => p.id),
+  );
+  if (!sampleIds.size) return false;
+  state.projects = state.projects.filter((p) => !sampleIds.has(p.id));
+  state.tasks = (state.tasks || []).filter((t) => !sampleIds.has(t.project));
+  state.sprints = (state.sprints || []).filter((s) => !sampleIds.has(s.project));
+  state.notes = (state.notes || []).filter((n) => !sampleIds.has(n.project));
+  return true;
+}
+
+/** Seeds the local sample project for a guest workspace without touching any server. */
+export function loadGuestSampleWorkspace(state) {
+  if (!state) return false;
+  state.starterSeeded = false;
+  return seedStarterWorkspace(state);
 }

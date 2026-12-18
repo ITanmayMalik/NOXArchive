@@ -33,6 +33,8 @@ function projection(state) {
     displayName: state.profile?.displayName || "",
     ...(state.webTheme ? { webTheme: state.webTheme } : {}),
     ...(state.profile?.birthDate ? { birthDate: state.profile.birthDate } : {}),
+    ...(state.profile?.onboardingSurvey ? { onboardingSurvey: state.profile.onboardingSurvey } : {}),
+    ...(state.onboarding ? { onboarding: state.onboarding } : {}),
     ...(state.starterSeeded ? { starterSeeded: true } : {}),
     ...(state.docFolders?.length ? { docFolders: state.docFolders } : {}),
   };
@@ -111,6 +113,12 @@ export function fromNative(document, local) {
       }
       if (typeof pw.birthDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(pw.birthDate)) {
         state.profile.birthDate = pw.birthDate;
+      }
+      if (pw.onboardingSurvey && typeof pw.onboardingSurvey === "object") {
+        state.profile.onboardingSurvey = structuredClone(pw.onboardingSurvey);
+      }
+      if (pw.onboarding && typeof pw.onboarding === "object") {
+        state.onboarding = structuredClone(pw.onboarding);
       }
       if (pw.starterSeeded) state.starterSeeded = true;
       if (Array.isArray(pw.docFolders) && pw.docFolders.length) state.docFolders = [...pw.docFolders];
@@ -334,6 +342,8 @@ export function toNative(state) {
   const personalMeta = {
     ...(state.webTheme ? { webTheme: state.webTheme } : {}),
     ...(state.profile?.birthDate ? { birthDate: state.profile.birthDate } : {}),
+    ...(state.profile?.onboardingSurvey ? { onboardingSurvey: state.profile.onboardingSurvey } : {}),
+    ...(state.onboarding ? { onboarding: state.onboarding } : {}),
     ...(state.starterSeeded ? { starterSeeded: true } : {}),
     ...(state.docFolders?.length ? { docFolders: state.docFolders } : {}),
   };

@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PRIORITIES, RULE_ACTIONS, SCREENSHOT_LIMIT, activityFor, assigneesOf, cleanLabels, formatMinutes, loggedMinutes, mentions } from "../../../../dist/features/task-details.js";
+import { currentPlan } from "../../../../dist/features/plans.js";
+import { signedInAccount } from "../../../../dist/features/cloud/account-session.js";
+import { canPerform } from "../../../../dist/features/project-roles.js";
 import { projectAssignees } from "../../../../dist/store.js";
+import { atMentionQuery, filterMentions, hasEveryoneMention, mentionMembers, selfMentionNames } from "../../pages/chats/logic.js";
+import MessageText from "../chats/MessageText.jsx";
 import { compressImage, IMAGE_ACCEPT } from "../../pages/docs/image-compress.js";
 import { addTime, commentOn, me, saveTemplate, watch } from "../../pages/project/actions.js";
 import { PriorityIcon } from "./priority.jsx";
@@ -39,10 +44,39 @@ export function DetailFields({ workspace, projectId, value, onChange }) {
 /** Watching, time, comments, history and templates for a saved item. Each of these saves at once. */
 export function TaskExtras({ workspace, project, task, draft }) {
   const [comment, setComment] = useState(""), [time, setTime] = useState(""), [note, setNote] = useState(""), [tab, setTab] = useState("comments");
-  const name = me(workspace), watching = (task.watchers || []).includes(name), people = (project.members || []).filter((n) => n !== name);
+  const [cursor, setCursor] = useState(0), [menuIdx, setMenuIdx] = useState(0), [confirmAll, setConfirmAll] = useState(false);
+  const boxRef = useRef(null);
+  const name = me(workspace), signedIn = signedInAccount(), paidPlan = (currentPlan().priceCents || 0) > 0;
+  const canEveryone = !!signedIn && paidPlan && (canPerform(project, name, "mentionEveryone") || canPerform(project, "You", "mentionEveryone"));
+  const mentionPeople = useMemo(() => mentionMembers(workspace, project.id, { canEveryone, selfName: name }), [workspace, project.id, canEveryone, name]);
+  const selfNames = useMemo(() => selfMentionNames(workspace, signedIn), [workspace, signedIn]);
+  const mentionOpts = useMemo(() => ({ mentionPeople, selfNames, allowEveryone: paidPlan }), [mentionPeople, selfNames, paidPlan]);
+  const watching = (task.watchers || []).includes(name), people = (project.members || []).filter((n) => n !== name);
   const say = (result, done) => { setNote(result.ok ? done || "" : result.message); return result.ok; };
   const comments = [...(task.issueComments || [])].sort((a, b) => a.at - b.at), history = activityFor(project, task.id);
-  const post = () => { if (say(commentOn(task.id, comment))) setComment(""); };
+  const atQ = useMemo(() => (mentionPeople.length ? atMentionQuery(comment, cursor) : null), [mentionPeople.length, comment, cursor]);
+  const suggestions = useMemo(() => (atQ ? filterMentions(mentionPeople, atQ.query) : []), [mentionPeople, atQ]);
+  const activeOpt = suggestions.length ? Math.min(menuIdx, suggestions.length - 1) : 0;
+  const pickMention = (person) => {
+    if (!atQ) return;
+    const inserted = `@${person.handle || person.name} `;
+    const next = `${comment.slice(0, atQ.start)}${inserted}${comment.slice(atQ.end)}`;
+    const pos = atQ.start + inserted.length;
+    setComment(next); setCursor(pos); setMenuIdx(0); setConfirmAll(false);
+    requestAnimationFrame(() => { boxRef.current?.focus({ preventScroll: true }); boxRef.current?.setSelectionRange(pos, pos); });
+  };
+  const submitPost = () => { if (say(commentOn(task.id, comment))) { setComment(""); setCursor(0); setConfirmAll(false); } };
+  const post = () => {
+    if (canEveryone && hasEveryoneMention(comment) && !confirmAll) { setConfirmAll(true); return; }
+    submitPost();
+  };
+  const onCommentKey = (e) => {
+    if (!atQ || !suggestions.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setMenuIdx((activeOpt + 1) % suggestions.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setMenuIdx((activeOpt - 1 + suggestions.length) % suggestions.length); }
+    else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pickMention(suggestions[activeOpt]); }
+    else if (e.key === "Escape") { e.preventDefault(); setCursor(-1); }
+  };
   return (
     <section className="td-extras" aria-label="Activity on this item">
       <div className="td-row">
@@ -57,8 +91,32 @@ export function TaskExtras({ workspace, project, task, draft }) {
         {[["comments", `Comments (${comments.length})`], ["history", "History"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}
       </div>
       {tab === "comments" ? <>
-        <ul className="td-list">{comments.map((c) => <li key={c.id}><strong>{c.author}</strong> <small className="muted">{when(c.at)}</small><p className={mentions(c.name, name) ? "td-mentioned" : ""}>{c.name}</p></li>)}</ul>
-        <textarea rows={2} maxLength={4000} aria-label="Comment" placeholder="Write a comment. Use @name to mention someone." value={comment} onChange={(e) => setComment(e.target.value)} />
+        <ul className="td-list">{comments.map((c) => <li key={c.id}><strong>{c.author}</strong> <small className="muted">{when(c.at)}</small><p className={mentions(c.name, name, paidPlan) ? "td-mentioned" : ""}><MessageText text={c.name} mentionOpts={mentionOpts} /></p></li>)}</ul>
+        <div className="td-comment-wrap">
+          {atQ && suggestions.length > 0 && (
+            <div className="td-mention-menu" role="listbox" aria-label="Mention teammate">
+              {suggestions.map((person, i) => (
+                <button key={person.id} type="button" role="option" aria-selected={i === activeOpt}
+                  className={i === activeOpt ? "is-active" : ""} onMouseDown={(e) => e.preventDefault()} onClick={() => pickMention(person)}>
+                  <strong>{person.isEveryone ? "@everyone" : person.name}</strong>
+                  <small>{person.isEveryone ? "Notify whole project" : person.handle ? `@${person.handle}` : "Member"}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          <textarea ref={boxRef} rows={2} maxLength={4000} aria-label="Comment" placeholder="Write a comment. Type @ to mention someone." value={comment}
+            onChange={(e) => { setComment(e.target.value); setCursor(e.target.selectionStart ?? e.target.value.length); setConfirmAll(false); }}
+            onClick={(e) => setCursor(e.currentTarget.selectionStart ?? comment.length)}
+            onKeyUp={(e) => setCursor(e.currentTarget.selectionStart ?? comment.length)}
+            onKeyDown={onCommentKey} />
+        </div>
+        {confirmAll && (
+          <div className="td-everyone-confirm" role="alert">
+            <span>Notify <strong>@everyone</strong> in this project?</span>
+            <button type="button" className="button secondary" onClick={() => setConfirmAll(false)}>Cancel</button>
+            <button type="button" className="button primary" onClick={submitPost}>Post &amp; notify</button>
+          </div>
+        )}
         <div className="td-row">{people.map((n) => <button key={n} type="button" className="td-mention" onClick={() => setComment((c) => `${c}${c && !/\s$/.test(c) ? " " : ""}@${n} `)}>@{n}</button>)}
           <button type="button" className="button secondary td-post" disabled={!comment.trim()} onClick={post}>Comment</button></div>
       </> : <ul className="td-list">{history.length ? history.map((a) => <li key={a.id}><strong>{a.actor}</strong> {a.name} <small className="muted">{when(a.at)}</small></li>) : <li className="muted">No history yet.</li>}</ul>}

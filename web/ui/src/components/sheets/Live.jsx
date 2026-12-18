@@ -117,12 +117,18 @@ function ShareDialog({ note, book, onClose }) {
     } catch (failure) { setError(why(failure)); setBusy(false); }
   };
   return <Modal title="Edit together" onClose={onClose} busy={busy}><form className="sx-form" onSubmit={share}>
-    {!signedInAccount() ? <p>Sign in to share a sheet.</p> : !projects.length ? <p>Invite someone to one of your projects first. Everyone in that project can then edit this sheet with you.</p> : <>
+    {!signedInAccount() ? <>
+      <p><strong>Saved only on this device.</strong> Guest spreadsheets live only in this browser’s local storage, so nobody else can open a local share link.</p>
+      <p className="muted">Create a free account to store and collaborate across devices, or export a CSV file from the toolbar.</p>
+    </> : !projects.length ? <p>Invite someone to one of your projects first. Everyone in that project can then edit this sheet with you.</p> : <>
       <p className="muted">Everyone in the project can open and edit this sheet at the same time.</p>
       <label>Project<select value={pick} onChange={(e) => setPick(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label></>}
     {error && <p role="alert">{error}</p>}
     <div className="sx-form-row"><button type="button" className="button secondary" onClick={onClose}>Cancel</button>
-      <button type="submit" className="button primary" disabled={busy || !pick || !signedInAccount()}>{busy ? "Sharing…" : "Share"}</button></div>
+      {!signedInAccount()
+        ? <a className="button primary" href="/signup">Create free account</a>
+        : <button type="submit" className="button primary" disabled={busy || !pick}>{busy ? "Sharing…" : "Share"}</button>}
+    </div>
   </form></Modal>;
 }
 

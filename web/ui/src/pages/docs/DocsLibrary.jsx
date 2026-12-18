@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import "./docs-library.css";
 import { useWorkspace, update } from "../../core/workspace.js";
 import { accountPlan } from "../../../../dist/features/cloud/account-session.js";
-import { usageBytes, limitsFor, meterLabel } from "./storage-limits.js";
+import { usageBytes, limitsFor, meterLabel, meterRatio } from "./storage-limits.js";
 import { listDocuments, libraryTitle, listFolders, addFolder, moveFolder, cleanFolderName, isSharedWithYou, sortDocuments, timeAgo, SORTS } from "./library.js";
 import Icon from "../../components/docs/Icon.jsx";
 import Modal from "../../components/docs/Modal.jsx";
@@ -34,10 +34,8 @@ function SheetPreview({ note }) {
   if (hasContent) {
     try { evaluator = createEvaluator(rows, book); } catch { evaluator = null; }
   }
-  const rowCount = hasContent ? Math.min(Math.max(rows.length, 4), 5) : 5;
-  const colCount = hasContent
-    ? Math.max(3, Math.min(4, rows.slice(0, rowCount).reduce((m, r) => Math.max(m, Array.isArray(r) ? r.length : 0), 0)))
-    : 4;
+  const rowCount = 5;
+  const colCount = 5;
   return (
     <div className={`drive-sheet-preview${hasContent ? "" : " is-empty"}`}>
       <table>
@@ -80,6 +78,7 @@ export default function DocsLibrary({ open, project: only = null }) {
   const folders = useMemo(() => listFolders(state), [state]);
   const usage = useMemo(() => usageBytes(state), [state]);
   const { totalBytes } = limitsFor(plan);
+  const meter = meterRatio(plan, usage);
   const projectName = (id) => (id ? state.projects.find((p) => p.id === id)?.name || "Project" : "Personal");
   const inside = view === "all" && !query;
   const scoped = (project) => scope === "all" || (scope === "personal" ? !project : project === scope);
@@ -140,8 +139,8 @@ export default function DocsLibrary({ open, project: only = null }) {
       {!only && <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Docs" }]} />}
       <header className="page-heading"><div className="heading-row"><div>{only ? <h2>Documents</h2> : <h1>Docs</h1>}</div>
         <div className="document-library-actions">
-          <span className="docs-meter" data-unlimited={!totalBytes} data-high={totalBytes ? usage / totalBytes > 0.9 : false}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>
-            {totalBytes ? <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes} aria-valuenow={usage}><i style={{ transform: `scaleX(${Math.max(usage / totalBytes, 0.01)})` }} /></span> : null}</span>
+          <span className="docs-meter" data-unlimited={!totalBytes} data-high={meter >= 0.9}><strong id="docs-meter-label">{meterLabel(plan, usage)}</strong>
+            {totalBytes ? <span className="docs-meter-bar" role="meter" aria-labelledby="docs-meter-label" aria-valuemin={0} aria-valuemax={totalBytes} aria-valuenow={Math.min(usage, totalBytes)}><i style={{ transform: `scaleX(${meter})` }} /></span> : null}</span>
           <button className="button secondary" onClick={() => setFolderDialog({ type: "new" })}><Icon name="projects" /> New folder</button>
           {!only && <button className="button secondary" onClick={() => importing()}><Icon name="download" /> Import</button>}
           <button className="button secondary sx-new-sheet" aria-label="New sheet" title="New sheet" onClick={createSheet}><SheetIcon /><span>New sheet</span></button>

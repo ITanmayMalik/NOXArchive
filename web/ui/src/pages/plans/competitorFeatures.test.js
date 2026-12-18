@@ -4,7 +4,8 @@ const free = { slack:'free', jira:'free', trello:'free', notion:'free' };
 const lookup = (groups, name) => groups.flatMap(g => g.rows).find(r => r.feature === name);
 describe('selected subscription features', () => {
   it('does not show paid-only features as included on Free', () => {
-    for (const [feature,vendor] of [['Kanban board','slack'],['Custom fields','trello'],['Audit logs','jira'],['Automation rules','notion'],['Team or project chat','archive']]) expect(featureCell(feature,vendor,'free').status).toBe('n');
+    for (const [feature,vendor] of [['Kanban board','slack'],['Custom fields','trello'],['Audit logs','jira'],['Automation rules','notion'],['Direct messages','archive']]) expect(featureCell(feature,vendor,'free').status).toBe('n');
+    expect(featureCell('Team or project chat','archive','free')).toMatchObject({status:'l',label:'Project chats only'});
   });
   it('upgrades only Slack when the other subscriptions stay Free', () => {
     const before = selectedFeatureGroups('free',free);

@@ -13,6 +13,7 @@ import { chatHostUi } from "../../pages/chats/cloud.js";
 import { openDialog, toast } from "../../core/legacy-host.js";
 import { TaskDialog } from "../project/dialogs.jsx";
 import { saveTask } from "../../pages/project/actions.js";
+import { downloadWorkspaceExport } from "../../core/workspace-export.js";
 import { syncThemeFromAccount, useTheme } from "../../core/theme.js";
 import { bindProfilePhoto } from "../../core/profile-photo.js";
 
@@ -88,6 +89,8 @@ export default function ShellActions() {
       const action = el.dataset.action, inChrome = el.closest(".topbar, .sidebar, .mobile-nav");
       if (action === "close-modal") { const m = document.getElementById("modal"); if (m && m.dispatchEvent(new Event("cancel", { cancelable: true }))) m.close(); }
       else if (action === "view-plans") { document.getElementById("modal")?.open && document.getElementById("modal").close(); goto("plans"); }
+      else if (action === "view-help") { document.getElementById("modal")?.open && document.getElementById("modal").close(); goto("help"); }
+      else if (action === "export-workspace") { downloadWorkspaceExport(getWorkspace()); toast("Workspace archive downloaded."); }
       else if (!inChrome) return; // page buttons with the same names keep their own React handlers
       else if (action === "settings") settings();
       else if (action === "search-workspace") palette.current.open();

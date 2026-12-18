@@ -6,6 +6,7 @@ import {parseDotEnv,formatDotEnv} from "./vault-dotenv.js";
 import {savedVaultEnvelope} from "./vault-storage.js";
 import {publishVaultState} from "./vault-state.js";
 import {webVaultAccess,vaultPermitted} from "./vault-access.js";
+import {currentPlan} from "../plans.js";
 import {addKeyForm,vaultActionForm,editKeyForm,secretInput} from "./vault-view.js";
 
 /** Binds encrypted vault operations separately from rendering and workspace business logic. @param {object} options State, encrypted persistence, dialog, rendering and notices. @returns {object} Route, lock and dialog lifecycle hooks. */
@@ -15,7 +16,7 @@ export function createWebVault({getState,save,onChange,openDialog,onNotice}){
   function envelope(id){const project=getState().projects.find(project=>project.id===id);if(!project)return "";const saved=savedVaultEnvelope(id);if((project.vault||"")!==saved)project.vault=saved;return saved;}
   /** Saves ciphertext once and restores the original revision on failure. @param {string} id Project identity. @param {string} expected Existing revision. @param {string} encrypted New envelope. @returns {boolean} Successful write. */
   function commit(id,expected,encrypted){const project=getState().projects.find(item=>item.id===id);if(!project||envelope(id)!==expected||savedVaultEnvelope(id)!==expected)return false;const before=project.vault;project.vault=encrypted;if(!save()){if(before===undefined)delete project.vault;else project.vault=before;return false;}return true;}
-  const session=createVaultSession({getEnvelope:envelope,commit});
+  const session=createVaultSession({getEnvelope:envelope,commit,maxKeys:()=>webVaultAccess().testing?1000:currentPlan().vaultKeys??0});
   /** The open vault stays usable; opening one still needs a recent two-factor code. */
   function permitted(){return vaultPermitted(webVaultAccess(),session.snapshot().unlocked,owner);}
   /** While wrong passwords have closed the door, count the wait down and keep the button off. */

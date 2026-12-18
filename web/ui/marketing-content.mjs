@@ -15,7 +15,7 @@ export const content = {
         'Sheets cover everyday spreadsheet work: formulas, number formats, borders, merged cells, frozen rows, filters, charts and pivot tables, with Excel and CSV export. Earlier versions of documents and sheets can be restored on an account.',
       ]],
       ['Talk where the work is', [
-        'Each project has a group chat, and paid plans add direct messages between people. Because the conversation sits beside the tasks and documents, the reason behind a decision is easy to find again a month later.',
+        'Each project has a group chat on signed-in accounts, and paid plans add direct messages and standalone group chats. Because the conversation sits beside the tasks and documents, the reason behind a decision is easy to find again a month later.',
       ]],
       ['Keep secrets apart', [
         'API keys and other credentials belong in the encrypted vault, not in a chat message or a document. The vault is its own part of a project with its own unlock step, and the public pages of this site never load it.',
@@ -25,7 +25,7 @@ export const content = {
       ]],
     ],
     faqs: [
-      ['Is there a free plan?', 'Yes. You can use the app as a guest or with a free account. Paid plans add more projects, people, storage and features such as direct messages. The plans page lists the current limits and prices.'],
+      ['Is there a free plan?', 'Yes. You can try locally as a guest or create a free account with up to 5 synced projects, 5 people per project, and project chats. Paid plans (coming soon) unlock unlimited projects, DMs, standalone group chats, and the encrypted vault.'],
       ['Does it work on phones?', 'There is an Android app, and the web workspace also works in a phone browser.'],
     ],
   },
@@ -51,7 +51,7 @@ export const content = {
       ]],
     ],
     faqs: [
-      ['How many people can we add?', 'It depends on the plan. The free plan allows a small group, and paid plans allow more. The plans page lists the current limits.'],
+      ['How many people can we add?', 'Up to 5 people per project on Free, 15 on Premium, and 50 on Business and Unlimited Solo. The plans page lists all limits.'],
       ['Do we have to use sprints?', 'No. A board and a backlog are enough on their own. Sprints and reports are there when you want them.'],
     ],
   },

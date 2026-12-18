@@ -1,11 +1,14 @@
 import { useNavigate, Link } from "react-router-dom";
 import markUrl from "../../../../dist/mark.svg?url";
+import { loadGuestSampleWorkspace } from "../../../../dist/features/cloud/starter-workspace.js";
+import { update } from "../../core/workspace.js";
 import HomeBreadcrumb from "../../components/home/HomeBreadcrumb.jsx";
 import HomeIcon from "../../components/home/HomeIcon.jsx";
 
 /** Legacy firstWorkspace(): one concrete next step for an empty workspace. */
 export default function FirstWorkspace() {
   const navigate = useNavigate();
+  const trySample = () => update((d) => { loadGuestSampleWorkspace(d); });
   return (
     <>
       <section className="page-heading">
@@ -28,7 +31,8 @@ export default function FirstWorkspace() {
           <div><HomeIcon name="chats" /><strong>Stay connected</strong><p>Sign in to bring your team together.</p></div>
         </div>
         <div className="nox-start-actions">
-          <button type="button" className="button primary" data-action="new-project" onClick={() => navigate("/projects")}><HomeIcon name="plus" /> Create project</button>
+          <button type="button" className="button primary" data-action="new-project" onClick={() => navigate("/projects?new=1")}><HomeIcon name="plus" /> Create project</button>
+          <button type="button" className="button secondary" onClick={trySample}>Try sample project</button>
           <Link className="button secondary" to="/docs">Open documents</Link>
         </div>
       </section>

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./docs/docs-extra.css";
-import { useWorkspace, update } from "../core/workspace.js";
+import { useWorkspace, getWorkspace, update } from "../core/workspace.js";
 import SheetEditor from "../components/sheets/SheetEditor.jsx";
 import { Breadcrumbs } from "../components/docs/NoteDialog.jsx";
 import DocsLibrary from "./docs/DocsLibrary.jsx";
@@ -14,6 +14,11 @@ export default function Docs() {
   const open = (id, kind) => setParams(id ? { [kind === "sheet" ? "sheet" : "note"]: id } : {}); // SHEETS HOOK: kind
   // A project's own document goes back to that project, not to the list of everything.
   const back = () => (note?.project ? navigate(`/project/${encodeURIComponent(note.project)}/docs`) : setParams(note?.folder ? { folder: note.folder } : {}));
+  useEffect(() => {
+    if (!getWorkspace().onboarding?.steps?.docs) {
+      update((d) => { d.onboarding ||= {}; d.onboarding.steps ||= {}; d.onboarding.steps.docs = true; });
+    }
+  }, []);
   useEffect(() => {
     if (!note) return;
     update((d) => { d.recent = [{ kind: "note", id: note.id, openedAt: Date.now() }, ...(d.recent || []).filter((r) => !(r.kind === "note" && r.id === note.id))].slice(0, 50); });

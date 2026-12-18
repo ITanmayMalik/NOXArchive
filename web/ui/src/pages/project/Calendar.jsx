@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import CalendarDialogs from "../../components/calendar/CalendarDialogs.jsx";
 import { downloadCalendar } from "../calendar/calendarTransfer.js";
+import { localTimezoneLabel } from "../calendar/calendarModel.js";
 import { calendarAgenda, calendarDate, calendarDays, validCalendarDay } from "../../../../dist/features/project-calendar.js";
 import { useProjectContext } from "./context.js";
 import { Icon } from "../../components/project/legacy.jsx";
@@ -31,16 +32,16 @@ export default function Calendar() {
         <div className="calendar-controls"><button className="icon-button" data-calendar-step="-1" aria-label="Previous month" onClick={() => step(-1)}><Glyph name="chevron-left" /></button><label><span className="sr-only">Calendar month</span><input type="month" id="project-calendar-month" value={month} min="1900-01" max="9999-12" onChange={(e) => e.target.validity.valid && e.target.value && choose(`${e.target.value}-01`, "#project-calendar-month")} /></label><button className="icon-button" data-calendar-step="1" aria-label="Next month" onClick={() => step(1)}><Glyph name="chevron-right" /></button><button className="button secondary" data-calendar-today onClick={() => choose(today, "[data-calendar-today]")}>Today</button></div></header>
       {status ? <p role="status" className="calendar-status">{status}</p> : null}
       {dialog ? <CalendarDialogs key={dialog} kind={dialog} projects={[project]} projectId={project.id} onClose={() => setDialog("")} onDone={setStatus} /> : null}
-      <div className="calendar-pulse"><span><strong>{workspace.tasks.filter((t) => t.project === project.id && t.due?.startsWith(month)).length}</strong> dated work items this month</span><span><strong>{agenda.tasks.length}</strong> on your selected day</span><span><strong>{undated}</strong> unscheduled</span></div>
+      {(() => { const mCount = workspace.tasks.filter((t) => t.project === project.id && t.due?.startsWith(month)).length; return <div className="calendar-pulse"><span><strong>{mCount}</strong> {mCount === 1 ? "dated work item" : "dated work items"} this month</span><span><strong>{agenda.tasks.length}</strong> on your selected day</span><span><strong>{undated}</strong> unscheduled</span><span>Times in <strong>{localTimezoneLabel()}</strong></span></div>; })()}
       <div className="calendar-layout">
         <div className="calendar-month"><h3 id="calendar-month-title" className="sr-only">{label}</h3>
           <div className="calendar-weekdays" aria-hidden="true">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((n) => <span key={n}>{n}</span>)}</div>
           <div className="calendar-days" role="group" aria-labelledby="calendar-month-title" aria-describedby="calendar-keyboard-help" onKeyDown={onKey}>
             {calendarDays(month).map((date) => {
               const items = calendarAgenda(workspace, project.id, date), full = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { dateStyle: "full" });
-              return <button key={date} type="button" className={`calendar-day ${date.startsWith(month) ? "" : "calendar-outside"} ${date === today ? "calendar-current" : ""}`} data-calendar-day={date} aria-pressed={date === day} tabIndex={date === day ? 0 : -1} aria-label={`${full}${date === today ? ", today" : ""}, ${items.tasks.length} work items due, ${items.sprints.length} sprints`} onClick={() => choose(date, `[data-calendar-day="${date}"]`)}>
+              return <button key={date} type="button" className={`calendar-day ${date.startsWith(month) ? "" : "calendar-outside"} ${date === today ? "calendar-current" : ""}`} data-calendar-day={date} aria-pressed={date === day} tabIndex={date === day ? 0 : -1} aria-label={`${full}${date === today ? ", today" : ""}, ${items.tasks.length} ${items.tasks.length === 1 ? "work item" : "work items"} due, ${items.sprints.length} ${items.sprints.length === 1 ? "sprint" : "sprints"}`} onClick={() => choose(date, `[data-calendar-day="${date}"]`)}>
                 <span className="calendar-day-number">{Number(date.slice(-2))}</span>
-                <span className="calendar-day-indicators">{items.tasks.length ? <span className="calendar-task-count">{items.tasks.length}<span className="sr-only"> work items</span></span> : null}{items.sprints.length ? <span className="calendar-sprint-dot" aria-hidden="true"></span> : null}</span>
+                <span className="calendar-day-indicators">{items.tasks.length ? <span className="calendar-task-count">{items.tasks.length}<span className="sr-only"> {items.tasks.length === 1 ? "work item" : "work items"}</span></span> : null}{items.sprints.length ? <span className="calendar-sprint-dot" aria-hidden="true"></span> : null}</span>
                 <span className="calendar-day-preview" aria-hidden="true">{items.tasks.slice(0, 2).map((t) => <span key={t.id} className={t.status === "Done" ? "is-complete" : ""}>{t.title}</span>)}</span></button>;
             })}
           </div>
