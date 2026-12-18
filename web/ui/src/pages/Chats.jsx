@@ -8,7 +8,6 @@ import { currentPlan } from "../../../dist/features/plans.js";
 import { signedInAccount } from "../../../dist/features/cloud/account-session.js";
 import { canPerform } from "../../../dist/features/project-roles.js";
 import { toggledShortcutRecords } from "../../../dist/features/workspace-shortcuts.js";
-import { bindResizablePanels } from "../../../dist/features/resizable-panels.js";
 import { bindVoiceTyping } from "../../../dist/features/voice-typing.js";
 import Icon from "../components/chats/Icon.jsx";
 import Directory from "./chats/Directory.jsx";
@@ -53,7 +52,7 @@ function ChatScreen() {
   const shown = useMemo(() => (msgQuery ? conversationMessages({ messages }, activeId, msgQuery) : all), [all, msgQuery, messages, activeId]);
   const starred = starredList.some((i) => i.kind === "chat" && i.id === activeId);
 
-  useEffect(() => { const r = bindResizablePanels(), v = bindVoiceTyping({ onNotice: (t) => useChatUi.getState().announce(t) }); return () => { r.cleanup(); v(); }; }, []);
+  useEffect(() => { window.noxRefreshPanels?.(); const v = bindVoiceTyping({ onNotice: (t) => useChatUi.getState().announce(t) }); return () => { v(); window.noxRefreshPanels?.(); }; }, []);
   const showThread = !!chId && !!known;
   useEffect(() => { document.body.classList.toggle("active-mobile-thread", showThread); return () => document.body.classList.remove("active-mobile-thread"); }, [showThread]);
   useEffect(() => { useChatUi.getState().cancelSelect(); useChatUi.getState().closeMenu(); setSearchOpen(false); setMsgQuery(""); }, [activeId]);
