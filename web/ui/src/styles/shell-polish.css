@@ -297,3 +297,6 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
 
 /* Get app and Plans share one shape. */
 :root body .sidebar .sidebar-utility-row :is(.app-download-button, .plan-shortcut) { border-radius: 999px; min-height: 38px; padding: 8px 10px; }
+/* Voice typing and send sit apart so one is not tapped by mistake for the other. */
+:root body .chat-thread form.composer .composer-bottom { gap: 14px; }
+:root body .chat-thread form.composer .voice-button { margin-right: 6px; }
