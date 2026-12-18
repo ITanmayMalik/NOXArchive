@@ -54,6 +54,19 @@ test("an open vault stays open past the two-factor window, for the same account 
  assert.equal(vaultPermitted({...stale,uid:"b"},true,"a"),false);assert.equal(vaultPermitted({...stale,entitled:false},true,"a"),false);
 });
 
+test("accounts with 2FA enabled are allowed into the vault without periodic re-verification",async()=>{
+ const {webVaultAccess}=await import("../dist/features/vault/vault-access.js");
+ const {setAccountSession,setAccountPlan}=await import("../dist/features/cloud/account-session.js");
+ try{
+  setAccountSession({uid:"u",email:"u@example.test",username:"u",mfa:true,authTime:Date.now()-86_400_000});
+  setAccountPlan("premium");
+  assert.equal(webVaultAccess().allowed,true);
+  setAccountSession({uid:"u",email:"u@example.test",username:"u",mfa:false,authTime:Date.now()});
+  setAccountPlan("premium");
+  assert.equal(webVaultAccess().allowed,false);
+ }finally{setAccountSession(null);}
+});
+
 test("wrong vault passwords lock for 5, then 10, then 15 minutes, and a right one clears it",async()=>{
  const {lockoutLeft,recordWrongPassword,clearWrongPasswords,clock}=await import("../dist/features/vault/vault-lockout.js");
  const data=new Map(),store={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
