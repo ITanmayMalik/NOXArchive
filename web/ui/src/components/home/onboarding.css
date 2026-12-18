@@ -156,3 +156,18 @@
 .nox-activity-meta { display: grid; text-align: right; gap: 2px; font-size: 12px; color: var(--muted); }
 .nox-activity-more { display: flex; justify-content: center; }
 .nox-activity-more .button { min-height: 36px; padding: 0 18px; border-radius: 999px; font-size: 13px; }
+
+/* Calmer first-run card: one soft surface, a quiet progress line, light step chips and a plain tour row. */
+.nox-onboarding-card { gap: 12px; padding: 18px 22px; border: 1px solid var(--border); border-radius: 26px; box-shadow: none; }
+.nox-onboarding-top h2 { font-size: 16px; }
+.nox-onboarding-top p { font-size: 13px; }
+.nox-onboarding-dismiss { min-height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--wash); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.nox-onboarding-dismiss:hover { background: var(--accent-soft); color: var(--accent); }
+.nox-onboarding-bar { height: 5px; }
+.nox-onboarding-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.nox-onboarding-step { padding: 6px 14px 6px 8px; border: 0; border-radius: 99px; background: var(--wash); }
+.nox-onboarding-step.is-done { background: var(--accent-soft); border: 0; }
+.nox-onboarding-step.is-done .nox-onboarding-step-link { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+.nox-onboarding-check { width: 20px; height: 20px; min-width: 20px; font-size: 11px; }
+.nox-tour-banner { padding: 12px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.nox-tour-actions .button { border-radius: 99px; }

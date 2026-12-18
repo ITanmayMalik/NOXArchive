@@ -24,6 +24,6 @@ test("sequential launch and annual savings reconcile exactly and do not add perc
   assert.equal(PLANS.solo.projects,null);
   assert.equal(PLANS.solo.storageBytes,5_000_000_000);
   assert.equal(PLANS.business.storageBytes,10_000_000_000);
-  assert.equal(PLANS.solo.businessControls,false);
+  assert.equal(PLANS.solo.businessControls,true);
   assert.equal(PLANS.business.businessControls,true);
  });

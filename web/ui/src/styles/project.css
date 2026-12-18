@@ -131,3 +131,6 @@ body[data-view="project"] .jira-table-wrap .jira-issue-table th:nth-last-child(2
   #modal.project-fixed-dialog .project-team-remove,
   #modal.project-fixed-dialog .project-team-chip { min-height: 44px; }
 }
+
+/* Overflow scrolling clips the outer corners of the first and last column; leave room for them. */
+:root body[data-view="work"] .jira-board { padding: 2px 2px 18px; margin-inline: -2px; width: calc(100% + 4px); max-width: calc(100% + 4px); }

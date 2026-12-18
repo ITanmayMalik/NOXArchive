@@ -39,6 +39,7 @@ function SheetPreview({ note }) {
   return (
     <div className={`drive-sheet-preview${hasContent ? "" : " is-empty"}`}>
       <table>
+        <colgroup>{Array.from({ length: colCount }, (_, c) => <col key={c} style={{ width: "20%" }} />)}</colgroup>
         <tbody>
           {Array.from({ length: rowCount }, (_, r) => (
             <tr key={r} className={r === 0 && hasContent ? "is-head" : undefined}>

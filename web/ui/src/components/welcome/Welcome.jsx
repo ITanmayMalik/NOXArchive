@@ -82,7 +82,7 @@ export default function Welcome() {
           <div className="nox-plans">
             <section><h3>Free</h3><strong>CA$0</strong><ul><li>5 projects (owned &amp; joined)</li><li>Up to 5 people per project</li><li>Project chats &amp; sync with Android</li></ul>
               <button type="button" className="button secondary" onClick={closePlan}>Continue on Free</button></section>
-            <section className="best"><h3>Premium</h3><strong>CA$9.99<small> / month</small></strong><ul><li>Unlimited projects, 15 people each</li><li>Encrypted vault (10 keys/project)</li><li>DMs, group chats &amp; 2 GB pooled storage</li><li>4× bigger documents (4 MB)</li></ul>
+            <section className="best"><h3>Premium</h3><strong>CA$9.99<small> / month</small></strong><ul><li>15 projects, 15 people each</li><li>Encrypted vault (10 keys/project)</li><li>DMs, group chats &amp; 2 GB pooled storage</li><li>4× bigger documents (4 MB)</li></ul>
               <button type="button" className="button primary" onClick={() => go("/plans", closePlan)}>See Premium</button></section>
           </div>
           <p className="nox-fine">Nothing is charged here. You can review or change your plan any time.</p>
