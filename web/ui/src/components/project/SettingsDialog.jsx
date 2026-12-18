@@ -32,8 +32,8 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
 
   const owner = canManageLocalProject(project), ownerLabel = ownerName(project);
   const tabs = owner
-    ? [["general", "General", "note"], ["appearance", "Appearance", "star"], ["team", "Team", "chats"], ["danger", "Danger zone", "close"]]
-    : [["general", "General", "note"], ["team", "Team", "chats"]];
+    ? [["general", "General", "note"], ["appearance", "Appearance", "star"], ["team", "Team", "users"], ["danger", "Danger zone", "trash"]]
+    : [["general", "General", "note"], ["team", "Team", "users"]];
   const tab = tabs.some(([k]) => k === rawTab) ? rawTab : "general";
 
   const members = projectMembers(project);
@@ -225,7 +225,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
             <ProjectMark project={{ ...project, ...draft }} />
             <div><strong>{draft.name || project.name}</strong><small>{owner ? "Owner" : "Member"}</small></div>
           </div>
-          <div role="tablist" aria-label="Project settings" style={{ display: "contents" }} onKeyDown={onTabKey}>
+          <div role="tablist" aria-label="Project settings" onKeyDown={onTabKey}>
             {tabs.map(([k, label, glyph]) => (
               <button
                 key={k}
