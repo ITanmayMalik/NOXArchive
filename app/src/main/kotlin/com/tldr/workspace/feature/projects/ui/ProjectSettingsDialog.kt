@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -59,8 +61,9 @@ internal fun ProjectAppearance(icon: String, color: String, enabled: Boolean, pi
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PROJECT_ICONS.forEach { option ->
             val selected = projectIconFor(icon).id == option.id
-            Box(Modifier.border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, MaterialTheme.shapes.medium)
-                .clickable(enabled) { pickIcon(option.id) }.padding(3.dp).semantics { contentDescription = option.label }) {
+            Box(Modifier.minimumInteractiveComponentSize()
+                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { pickIcon(option.id) }
+                .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, MaterialTheme.shapes.medium).padding(3.dp).semantics { contentDescription = option.label }) {
                 ProjectBadge(option.id, color, 36.dp)
             }
         }
@@ -68,9 +71,11 @@ internal fun ProjectAppearance(icon: String, color: String, enabled: Boolean, pi
     Text("Color", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PROJECT_COLOR_NAMES.forEach { option ->
-            Box(Modifier.size(36.dp).border(2.dp, if (color == option) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+            Box(Modifier.minimumInteractiveComponentSize()
+                .selectable(selected = color == option, enabled = enabled, role = Role.RadioButton) { pickColor(option) }
+                .size(36.dp).border(2.dp, if (color == option) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
                 .padding(4.dp).clip(CircleShape).background(colors.getValue(option))
-                .clickable(enabled) { pickColor(option) }.semantics { contentDescription = option })
+                .semantics { contentDescription = option })
         }
     }
 }
