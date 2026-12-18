@@ -1,5 +1,6 @@
 // Project settings: sidebar-menu dialog matching Account & settings with General, Team, and Danger zone.
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../../core/workspace.js";
 import { PROJECT_ICONS, PROJECT_COLORS, projectTeammates } from "../../../../dist/features/project-create-data.js";
@@ -18,6 +19,25 @@ import { svgElement } from "./svg.jsx";
 import HoldButton from "../HoldButton.jsx";
 
 const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+/** A separate modal popup stacked above the settings dialog (own top-layer dialog, not part of its layout). */
+function UnsavedPopup({ pending, onKeep, onDiscard, onSave }) {
+  const ref = useRef(null);
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
+  return createPortal(
+    <dialog ref={ref} className="unsaved-popup" aria-labelledby="unsaved-popup-title" onCancel={(e) => { e.preventDefault(); onKeep(); }} onClick={(e) => { if (e.target === e.currentTarget) onKeep(); }}>
+      <div className="unsaved-card">
+        <div className="unsaved-guard-copy"><strong id="unsaved-popup-title">Unsaved changes</strong><span>{pending.type === "close" ? "Save or discard your edits before closing?" : "Save or discard your edits before switching tabs?"}</span></div>
+        <div className="unsaved-guard-actions">
+          <button type="button" className="button ghost" onClick={onKeep}>Keep editing</button>
+          <button type="button" className="button secondary unsaved-discard" onClick={onDiscard}>Discard</button>
+          <button type="button" className="button primary" autoFocus onClick={onSave}>{pending.type === "close" ? "Save & close" : "Save & continue"}</button>
+        </div>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}
 
 export default function SettingsDialog({ projectId, initialTab = "general", onClose, onSaved }) {
   const navigate = useNavigate(), uid = useId().replace(/:/g, "");
@@ -324,23 +344,9 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const canSave = owner && tab === "general";
 
   return (
+    <>
     <Modal title="Project settings" onClose={onClose} onBeforeClose={() => { if (!dirtyRef.current) return true; setPending({ type: "close" }); return false; }} fixed>
       <div className="project-settings-shell">
-        {pending && (
-          <div className="unsaved-overlay" role="alertdialog" aria-modal="true" aria-label="Unsaved changes">
-            <div className="unsaved-card">
-                    <div className="unsaved-guard-copy">
-                      <strong>Unsaved changes</strong>
-                      <span>{pending.type === "close" ? "Save or discard your edits before closing?" : "Save or discard your edits before switching tabs?"}</span>
-                    </div>
-                    <div className="unsaved-guard-actions">
-                      <button type="button" className="button ghost" onClick={() => setPending(null)}>Keep editing</button>
-                      <button type="button" className="button secondary unsaved-discard" onClick={discardAndContinue}>Discard</button>
-                      <button type="button" className="button primary" autoFocus onClick={saveAndContinue}>{pending.type === "close" ? "Save & close" : "Save & continue"}</button>
-                    </div>
-                  </div>
-          </div>
-        )}
         <nav className="project-settings-nav" aria-label="Project settings">
           <div className="project-settings-nav-head">
             <ProjectMark project={{ ...project, ...draft }} />
@@ -382,5 +388,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         </div>
       </div>
     </Modal>
+    {pending && <UnsavedPopup pending={pending} onKeep={() => setPending(null)} onDiscard={discardAndContinue} onSave={saveAndContinue} />}
+    </>
   );
 }
