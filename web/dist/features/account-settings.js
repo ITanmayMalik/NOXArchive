@@ -10,7 +10,8 @@ import { morphInto } from "./dom-morph.js";
 let activeSettings = null;
 const tabs = [
   ["profile", "Profile", "note"],
-  ["account", "Account", "lock"],
+  ["account", "Account", "users"],
+  ["security", "Security", "lock"],
   ["preferences", "Preferences", "settings"],
   ["plan", "Plan", "star"],
   ["connections", "Connections", "link"],
@@ -95,10 +96,16 @@ function profilePanel(state, draft, pending = null) {
  * Sign-in, sync, workspace and security actions live on their own tab so Profile stays about you.
  * @returns {string} Account panel markup.
  */
+function securityPanel() {
+  return `<section class="account-panel" id="account-panel-security" role="tabpanel" aria-labelledby="account-tab-security">
+    <header class="account-panel-heading"><h3>Security</h3><p>Protect how you sign in to NOX Archive.</p></header>
+    ${accountConnectionView("security")}
+  </section>`;
+}
 function accountPanel() {
   return `<section class="account-panel" id="account-panel-account" role="tabpanel" aria-labelledby="account-tab-account">
-    <header class="account-panel-heading"><h3>Account</h3><p>Sign-in, sync, backup and security for this workspace.</p></header>
-    ${accountConnectionView()}
+    <header class="account-panel-heading"><h3>Account</h3><p>Your sign-in, sync and backup.</p></header>
+    ${accountConnectionView("account")}
   </section>`;
 }
 
@@ -188,7 +195,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   function paint(focusTab = false) {
     connectionsCleanup?.();
     connectionsCleanup = null;
-    const panel = active === "profile" ? profilePanel(state, draft, pending) : active === "account" ? accountPanel() : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
+    const panel = active === "profile" ? profilePanel(state, draft, pending) : active === "account" ? accountPanel() : active === "security" ? securityPanel() : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
       `<section class="account-panel" id="account-panel-connections" role="tabpanel" aria-labelledby="account-tab-connections"><header class="account-panel-heading"><h3>Connections</h3><p>Manage the services you choose to use with NOX Archive.</p></header>${githubRow(state)}${typeof connectionsHtml === "function" ? connectionsHtml() : '<p class="account-field-help">Connection controls are not available in this preview.</p>'}</section>`;
     morphInto(shell, settingsTabs(active) + panel);
     if (active === "connections") {
