@@ -4,13 +4,43 @@ let plan = "free";
 let planRead = false;
 
 const HINT = "nox.account.signed-in";
+const CACHE = "nox.account.cache.v1";
 /** Whether this browser was signed in last time. A display hint only; it grants nothing. */
 export function rememberedSignIn() {
-  try { return localStorage.getItem(HINT) === "1"; } catch { return false; }
+  try { return localStorage.getItem(HINT) === "1" || !!rememberedAccount(); } catch { return false; }
+}
+/** Reads non-secret display metadata for instant chrome paint across refreshes. @returns {object|null} Cached identity summary. */
+export function rememberedAccount() {
+  try {
+    const raw = localStorage.getItem(CACHE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed.uid === "string" && parsed.uid ? parsed : null;
+  } catch { return null; }
+}
+/** Stores or clears non-secret display metadata for the signed-in browser session. @param {object|null} value Summary or null. */
+export function rememberAccount(value) {
+  try {
+    if (value?.uid) {
+      localStorage.setItem(CACHE, JSON.stringify({
+        uid: value.uid,
+        email: value.email || "",
+        username: value.username || "",
+        planName: value.planName || "Free",
+      }));
+      localStorage.setItem(HINT, "1");
+    } else {
+      localStorage.removeItem(CACHE);
+      localStorage.removeItem(HINT);
+    }
+  } catch { /* private browsing */ }
 }
 /** Records or clears that hint. */
 export function rememberSignIn(on) {
-  try { if (on) localStorage.setItem(HINT, "1"); else localStorage.removeItem(HINT); } catch { /* private browsing */ }
+  try {
+    if (on) localStorage.setItem(HINT, "1");
+    else { localStorage.removeItem(HINT); localStorage.removeItem(CACHE); }
+  } catch { /* private browsing */ }
 }
 /** Returns only the current verified in-memory account, never a storage-provided grant. @returns {object|null} Public account identity. */
 export function signedInAccount() {
@@ -53,7 +83,8 @@ export function syncPhase() {
 }
 /** Keeps every account cache separate from guests and other accounts. @returns {string} Scoped local-storage key. */
 export function workspaceStorageKey() {
-  return account
-    ? `bulletin.account.${encodeURIComponent(account.uid)}.v1`
+  const uid = account?.uid || rememberedAccount()?.uid;
+  return uid
+    ? `bulletin.account.${encodeURIComponent(uid)}.v1`
     : "bulletin.workspace.v1";
 }

@@ -115,6 +115,10 @@
 :root body .account-settings-dialog .plan-usage { display: grid; gap: 6px; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 12%, transparent); }
 :root body .account-settings-dialog .plan-usage strong { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
 :root body .account-settings-dialog :is(.plan-usage span, #account-panel-plan > p) { font-size: 13.5px; line-height: 1.55; }
+:root body .account-settings-dialog #account-panel-plan > .plan-usage { margin-bottom: 18px; }
+:root body .account-settings-dialog #account-panel-plan > p { margin: 0 0 18px; }
+:root body .account-settings-dialog #account-panel-plan > button[data-action="view-plans"] { margin-top: 4px; margin-bottom: 22px; }
+:root body .account-settings-dialog #account-panel-plan > p.muted { margin: 0; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); }
 :root body .account-settings-dialog .connection-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 :root body .account-settings-dialog .connection-heading > div { flex: 1; min-width: 0; }
 :root body .account-settings-dialog .connection-logo { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }

@@ -58,7 +58,7 @@ export function accountWorkspaceHost(host) {
       saveReceived(host.getState());
     },
     /** Flushes the old owner before selecting a separately scoped cache. @param {object|null} account New verified identity. @returns {boolean} Transition saved. */
-    switchOwner(account, { force = false } = {}) {
+    switchOwner(account, { force = false, sameRemembered = false } = {}) {
       if (host.flush(force) === false && !force) return false;
       host.lock();
       const previous = signedInAccount();
@@ -76,7 +76,7 @@ export function accountWorkspaceHost(host) {
         );
         return false;
       }
-      host.replaceState(state, true);
+      host.replaceState(state, !sameRemembered);
       return true;
     },
     /** Applies only the checkpoint whose local frame is still current. @param {object} expected Captured local document. @param {object} frame Server-committed snapshot. @returns {boolean} Locally persisted acknowledgement. */

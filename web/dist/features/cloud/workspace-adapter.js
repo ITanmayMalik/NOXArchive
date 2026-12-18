@@ -31,6 +31,10 @@ function projection(state) {
     tasks: state.tasks,
     sprints: list(state.sprints),
     displayName: state.profile?.displayName || "",
+    ...(state.webTheme ? { webTheme: state.webTheme } : {}),
+    ...(state.profile?.birthDate ? { birthDate: state.profile.birthDate } : {}),
+    ...(state.starterSeeded ? { starterSeeded: true } : {}),
+    ...(state.docFolders?.length ? { docFolders: state.docFolders } : {}),
   };
 }
 /** Restores Android comments with precise UTF-16 anchors and retained replies. @param {object} item Native comment. @param {string} body Note text. @returns {object} Web thread. */
@@ -99,6 +103,18 @@ export function fromNative(document, local) {
   };
   for (const record of document.projects) {
     const personal = isPersonalDocuments(record);
+    if (personal) {
+      const pw = record.web || {};
+      if (pw.webTheme === "dark" || pw.webTheme === "light") {
+        state.theme = pw.webTheme;
+        state.webTheme = pw.webTheme;
+      }
+      if (typeof pw.birthDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(pw.birthDate)) {
+        state.profile.birthDate = pw.birthDate;
+      }
+      if (pw.starterSeeded) state.starterSeeded = true;
+      if (Array.isArray(pw.docFolders) && pw.docFolders.length) state.docFolders = [...pw.docFolders];
+    }
     const web = record.web || {},
       project = {
         ...web,
@@ -315,12 +331,20 @@ export function toNative(state) {
     });
   const personal = base.projects.find(isPersonalDocuments),
     loose = state.notes.filter((note) => !note.project);
-  if (personal || loose.length)
+  const personalMeta = {
+    ...(state.webTheme ? { webTheme: state.webTheme } : {}),
+    ...(state.profile?.birthDate ? { birthDate: state.profile.birthDate } : {}),
+    ...(state.starterSeeded ? { starterSeeded: true } : {}),
+    ...(state.docFolders?.length ? { docFolders: state.docFolders } : {}),
+  };
+  const hasPersonalMeta = Object.keys(personalMeta).length > 0 || (personal?.web && Object.keys(personal.web).length > 0);
+  if (personal || loose.length || hasPersonalMeta)
     projects.push(
       overlay(personal, {
         id: PERSONAL_DOCUMENTS_ID,
         name: "Personal documents",
         kind: "personal-documents",
+        ...(hasPersonalMeta ? { web: { ...personal?.web, ...personalMeta } } : {}),
         notes: loose.map((note) =>
           toNativeNote(
             note,

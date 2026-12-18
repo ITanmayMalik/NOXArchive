@@ -14,6 +14,7 @@ export {
   TotpMultiFactorGenerator,
   multiFactor,
   EmailAuthProvider,
+  linkWithCredential,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
   updateProfile,

@@ -15,7 +15,7 @@ import MessageList from "./chats/MessageList.jsx";
 import Composer from "./chats/Composer.jsx";
 import DialogHost from "./chats/Dialogs.jsx";
 import { useChatUi } from "./chats/store.js";
-import { pruneSelection } from "./chats/logic.js";
+import { projectDocRefs, pruneSelection } from "./chats/logic.js";
 import "./chats/chats.css";
 
 const none = [];
@@ -23,7 +23,7 @@ const none = [];
 function ChatScreen() {
   const [chId, msgId] = (useParams()["*"] || "").split("/").map((p) => (p ? decodeURIComponent(p) : ""));
   const nav = useNavigate();
-  const projects = useWorkspace((s) => s.projects), groups = useWorkspace((s) => s.groupChats) || none;
+  const projects = useWorkspace((s) => s.projects), groups = useWorkspace((s) => s.groupChats) || none, notes = useWorkspace((s) => s.notes) || none;
   const directs = useWorkspace((s) => s.directs), messages = useWorkspace((s) => s.messages), starredList = useWorkspace((s) => s.starred) || none;
   const [tabPick, setTabPick] = useState(null), [query, setQuery] = useState(""), [searchOpen, setSearchOpen] = useState(false), [msgQuery, setMsgQuery] = useState("");
   const notice = useChatUi((s) => s.notice);
@@ -76,6 +76,8 @@ function ChatScreen() {
   const star = useCallback(() => update((s) => { const n = toggledShortcutRecords(s, "chat", activeId); if (n) s.starred = n.records; }), [activeId]);
 
   const direct = tab === "direct";
+  const isProjectChat = !direct && !!active && projects.some((p) => p.id === active.id && !p.cloudChatOnly);
+  const projectDocs = useMemo(() => (isProjectChat ? projectDocRefs(notes, activeId) : none), [isProjectChat, notes, activeId]);
   const subtitle = direct ? "Direct message" : `${active?.kind === "group" ? "Group chat" : "Project chat"} · ${active?.members?.length || 1} members`;
   const closeSearch = () => { setSearchOpen(false); setMsgQuery(""); };
   return (
@@ -95,13 +97,13 @@ function ChatScreen() {
               <span className="message-search-count" role="status">{shown.length} {shown.length === 1 ? "message" : "messages"}</span></div>
           )}
           <SelectionBar />
-          {shown.length ? <MessageList channel={activeId} messages={shown} allMessages={all} query={msgQuery} focusId={msgId} onQuote={quote} /> : (
+          {shown.length ? <MessageList channel={activeId} messages={shown} allMessages={all} query={msgQuery} focusId={msgId} onQuote={quote} projectDocs={projectDocs} /> : (
             <div className="message-scroll" id="message-scroll"><div className="message-history"><div className="date-divider"><span>No messages yet</span></div>
               {msgQuery ? <div className="chat-empty"><h3>No matching messages</h3><p>Try another search or filter.</p><button type="button" className="button secondary" onClick={closeSearch}>Clear filters</button></div>
                 : <div className="chat-empty"><Icon name="chats" /><h3>{active ? "Start the conversation" : "Choose a conversation"}</h3><p>{active ? "Share an update, ask a question, or say hello." : "Open a project chat or start a direct message."}</p>
                   <button type="button" className="button primary" onClick={() => (active ? document.getElementById("message-body")?.focus() : newMsg())}>{active ? "Write a message" : "New message"}</button></div>}</div></div>
           )}
-          {active ? <Composer key={activeId} channel={activeId} name={active.name} direct={direct} /> : null}
+          {active ? <Composer key={activeId} channel={activeId} name={active.name} direct={direct} projectDocs={projectDocs} /> : null}
         </section>
       </section>
       <p role="status" aria-live="polite" className="sr-only">{notice}</p>

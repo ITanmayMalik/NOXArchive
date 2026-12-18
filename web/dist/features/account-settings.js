@@ -43,6 +43,7 @@ function githubRow(state) {
 function localProfile(state) {
   return {
     displayName: String(state.profile?.displayName || "You").trim().slice(0, 80) || "You",
+    birthDate: String(state.profile?.birthDate || "").slice(0, 10),
     bio: String(state.profile?.bio || "").slice(0, 280),
   };
 }
@@ -73,6 +74,7 @@ function unsavedGuardMarkup(pending) {
  * @returns {string} Profile panel markup.
  */
 function profilePanel(state, draft, pending = null) {
+  const today = new Date().toISOString().slice(0, 10);
   return `<section class="account-panel" id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile">
     <header class="account-panel-heading account-profile-heading"><div><h3>Your profile</h3><p>Choose how you appear in NOX Archive.</p></div><span class="account-local-badge">${signedInAccount()?"Account profile":"On this device"}</span></header>
     ${accountConnectionView()}
@@ -80,6 +82,7 @@ function profilePanel(state, draft, pending = null) {
     <form id="account-profile-form">
       <div class="account-profile-field"><label for="account-display-name">Display name<input id="account-display-name" name="displayName" autocomplete="nickname" maxlength="80" required value="${esc(draft.displayName)}" aria-describedby="account-name-help"></label>
       <p id="account-name-help" class="account-field-help">Shown on your notes and profile.</p></div>
+      <div class="account-profile-field"><label for="account-birth-date"><span>Date of birth <small class="account-optional">Optional</small></span><input id="account-birth-date" name="birthDate" type="date" autocomplete="bday" min="1900-01-01" max="${today}" value="${esc(draft.birthDate)}"></label></div>
       <div class="account-profile-field"><label for="account-bio"><span>About you <small class="account-optional">Optional</small></span><textarea id="account-bio" name="bio" rows="2" maxlength="280" placeholder="A little context about what you do" aria-describedby="account-bio-help account-bio-count">${esc(draft.bio)}</textarea></label>
       <div class="account-bio-help"><p id="account-bio-help" class="account-field-help">Keep it brief.</p><output id="account-bio-count" for="account-bio">${draft.bio.length}/280</output></div></div>
       <div class="account-form-footer"><p id="account-profile-status" role="status" aria-live="polite"></p><button class="button primary" type="submit">Save profile</button></div>
@@ -144,7 +147,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   /** Checks whether the profile draft differs from saved workspace state. */
   function isDirty() {
     const saved = localProfile(state);
-    return draft.displayName !== saved.displayName || draft.bio !== saved.bio;
+    return draft.displayName !== saved.displayName || draft.birthDate !== saved.birthDate || draft.bio !== saved.bio;
   }
 
   /** Completes a confirmed tab switch or dialog close. */
@@ -201,6 +204,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
    */
   function input(event) {
     if (event.target.id === "account-display-name") draft.displayName = event.target.value;
+    if (event.target.id === "account-birth-date") draft.birthDate = event.target.value;
     if (event.target.id === "account-bio") {
       draft.bio = event.target.value;
       modal.querySelector("#account-bio-count").textContent = `${draft.bio.length}/280`;
@@ -222,7 +226,12 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
       return false;
     }
     const previous = state.profile;
-    state.profile = { displayName: displayName.slice(0, 80), bio: draft.bio.trim().slice(0, 280) };
+    const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.birthDate) ? draft.birthDate : "";
+    state.profile = {
+      displayName: displayName.slice(0, 80),
+      bio: draft.bio.trim().slice(0, 280),
+      ...(birthDate ? { birthDate } : {}),
+    };
     saving = true;
     const button = form?.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
@@ -339,13 +348,15 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
    */
   async function change(event) {
     if (!event.target.matches('input[name="account-theme"]') || saving) return;
-    const previous = state.theme;
+    const previous = state.theme, prevWeb = state.webTheme;
     state.theme = event.target.value === "dark" ? "dark" : "light";
+    state.webTheme = state.theme;
     saving = true;
     let saved = false;
     try { saved = typeof save === "function" && await save(state) !== false; } catch { saved = false; }
     if (!saved) {
       state.theme = previous;
+      if (prevWeb === undefined) delete state.webTheme; else state.webTheme = prevWeb;
       paint();
       status("account-preferences-status", "Could not save the theme. Your previous appearance was kept.", true);
     } else {

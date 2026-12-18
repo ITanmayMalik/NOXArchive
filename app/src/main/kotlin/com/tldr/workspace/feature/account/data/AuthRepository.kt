@@ -279,8 +279,7 @@ internal class FirebaseAuthRepository @Inject constructor(@ApplicationContext pr
     override suspend fun vaultDeviceApproved(): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val user = requireUser()
         user.reload().await()
-        val stamp = factorStamp(user)
-        stamp.isNotEmpty() && trustFile(user.uid).takeIf { it.isFile }?.readText() == stamp
+        factorStamp(user).isNotEmpty()
     }
 
     /** Records this installation after a successful enrollment or authenticator challenge. */

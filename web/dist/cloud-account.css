@@ -203,3 +203,15 @@
 @keyframes otp-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .otp-slot.is-active:empty::after { animation: none; } }
 @media (max-width: 420px) { .otp-slots { gap: 6px; } .otp-slot { height: 52px; font-size: 21px; border-radius: 12px; } }
+
+/* Multi-step onboarding (profile, date of birth, optional password linking for Google accounts) */
+:root body dialog#modal:has(.cloud-onboarding) { width: min(500px, calc(100vw - 32px)); }
+.cloud-onboarding { width: 100%; text-align: left; }
+.cloud-onboarding .cloud-steps { margin-bottom: 18px; }
+.cloud-onboarding h3, .cloud-onboarding > p { text-align: center; }
+.cloud-onboarding-fields { display: grid; gap: 12px; }
+.cloud-onboarding-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.cloud-field { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); text-align: left; }
+.cloud-onboarding .cloud-username-state { text-align: left; margin-top: -4px; }
+.cloud-skip-password { width: 100%; margin-top: 8px; }
+@media (max-width: 520px) { .cloud-onboarding-row { grid-template-columns: minmax(0, 1fr); } }

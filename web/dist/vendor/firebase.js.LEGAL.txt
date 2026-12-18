@@ -100,7 +100,6 @@ Bundled license information:
 @firebase/app/dist/esm/index.esm.js:
 @firebase/app/dist/esm/index.esm.js:
 @firebase/auth/dist/esm/index-CI-XZ6Oy.js:
-@firebase/auth/dist/esm/index-CI-XZ6Oy.js:
 @firebase/firestore/dist/common-C7fSmnBW.esm.js:
 @firebase/firestore/dist/common-C7fSmnBW.esm.js:
 @firebase/firestore/dist/common-C7fSmnBW.esm.js:
@@ -123,8 +122,6 @@ Bundled license information:
 
 @firebase/util/dist/index.esm.js:
 firebase/app/dist/esm/index.esm.js:
-@firebase/auth/dist/esm/index-CI-XZ6Oy.js:
-@firebase/auth/dist/esm/index-CI-XZ6Oy.js:
 @firebase/auth/dist/esm/index-CI-XZ6Oy.js:
 @firebase/auth/dist/esm/index-CI-XZ6Oy.js:
 @firebase/auth/dist/esm/index-CI-XZ6Oy.js:
@@ -314,6 +311,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
+@firebase/auth/dist/esm/index-CI-XZ6Oy.js:
 @firebase/auth/dist/esm/index-CI-XZ6Oy.js:
 @firebase/auth/dist/esm/index-CI-XZ6Oy.js:
   /**

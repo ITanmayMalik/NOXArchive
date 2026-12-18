@@ -22,29 +22,38 @@ function Popup({ title, onClose, children }) {
     </dialog>, document.body);
 }
 
-/** Splash screen, the guest "saved only here" notice and the one-time plan choice. */
+/** Post-splash new-account plan prompt and guest "saved only here" notice (opening splash runs in index.html before first paint). */
 export default function Welcome() {
   const navigate = useNavigate();
-  const [splash, setSplash] = useState(false), [popup, setPopup] = useState(null);
+  const [popup, setPopup] = useState(null);
   const afterSplash = useRef(null);
 
   useEffect(() => {
-    const open = (next) => { afterSplash.current = next; setSplash(true); };
+    const show = (next) => {
+      if (document.documentElement.dataset.splash === "on") {
+        afterSplash.current = next;
+      } else if (next) {
+        setPopup(next);
+      }
+    };
+    const splashDone = () => {
+      const next = afterSplash.current;
+      afterSplash.current = null;
+      if (next) setPopup(next);
+    };
     const signedIn = () => {
       const isNew = flag.get(NEW, localStorage) && !flag.get(PLAN_ASKED, localStorage);
-      if (flag.get("nox.splashed") && !isNew) return;
-      flag.set("nox.splashed");
-      open(isNew ? "plan" : null);
+      if (isNew) show("plan");
     };
     // Remember that this visit is creating an account (survives the email verification step).
     const creating = (e) => {
       if (e.target.closest?.('[data-auth-mode="signup"]') && (e.type === "submit" || e.target.closest('[data-cloud-action="google"]'))) flag.set(NEW, "1", localStorage);
     };
+    addEventListener("nox-splash-done", splashDone);
     addEventListener("nox-signed-in", signedIn);
     document.addEventListener("submit", creating, true);
     document.addEventListener("click", creating, true);
-    // Preview without a server: add ?preview=welcome to the address.
-    if (location.href.includes("preview=welcome")) open("plan");
+    if (location.href.includes("preview=welcome")) show("plan");
 
     let before = count(), timer;
     const stop = subscribe(() => {
@@ -53,27 +62,14 @@ export default function Welcome() {
       flag.set("nox.guestWarned");
       timer = setTimeout(() => setPopup("guest"), 500);
     });
-    return () => { removeEventListener("nox-signed-in", signedIn); document.removeEventListener("submit", creating, true); document.removeEventListener("click", creating, true); stop(); clearTimeout(timer); };
+    return () => { removeEventListener("nox-splash-done", splashDone); removeEventListener("nox-signed-in", signedIn); document.removeEventListener("submit", creating, true); document.removeEventListener("click", creating, true); stop(); clearTimeout(timer); };
   }, []);
-
-  useEffect(() => {
-    if (!splash) return;
-    const t = setTimeout(endSplash, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 2200);
-    return () => clearTimeout(t);
-  }, [splash]); // eslint-disable-line react-hooks/exhaustive-deps
-  function endSplash() { setSplash(false); if (afterSplash.current) setPopup(afterSplash.current); afterSplash.current = null; }
 
   const closePlan = () => { flag.set(PLAN_ASKED, "1", localStorage); flag.drop(NEW); setPopup(null); };
   const go = (path, close) => { close(); navigate(path); };
 
   return (
     <>
-      {splash && createPortal(
-        <div className="nox-splash" onClick={endSplash} role="status" aria-label="Opening NOX Archive">
-          <img src="/brand/nox-archive-lockup-sage.svg" alt="" />
-          <p>A clear place for the work ahead.</p>
-          <span aria-hidden="true"><i /></span>
-        </div>, document.body)}
       {popup === "guest" && (
         <Popup title="You're not signed in" onClose={() => setPopup(null)}>
           <p>This is saved <strong>only in this browser</strong>. If you clear your browser or switch devices, it's gone.</p>

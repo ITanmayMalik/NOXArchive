@@ -161,12 +161,19 @@ internal class WorkspaceModel @Inject constructor(
             val vaultProject = now.vault?.projectId
             val beforeVault = now.projects.firstOrNull { it.id == vaultProject }
             val afterVault = projects.firstOrNull { it.id == vaultProject }
+            val activeKey = vaultKey
             val keepVault = beforeVault != null && afterVault?.hasVault == true &&
                 beforeVault.vaultRevision == afterVault.vaultRevision
-            if (!keepVault) { vaultKey?.close(); vaultKey = null }
+            val refreshedVault = if (!keepVault && vaultProject != null && activeKey != null && afterVault?.hasVault == true) {
+                runCatching { repository.unlock(vaultProject, activeKey) }.getOrNull()?.let { OpenVault(vaultProject, it) }
+            } else null
+            if (!keepVault && refreshedVault == null) { vaultKey?.close(); vaultKey = null }
             mutable.update { current ->
-                if (current.vault == null || keepVault) current.copy(projects = projects)
-                else current.copy(projects = projects, vault = null, vaultFailure = null, vaultGeneration = current.vaultGeneration + 1)
+                when {
+                    current.vault == null || keepVault -> current.copy(projects = projects)
+                    refreshedVault != null -> current.copy(projects = projects, vault = refreshedVault, vaultFailure = null)
+                    else -> current.copy(projects = projects, vault = null, vaultFailure = null, vaultGeneration = current.vaultGeneration + 1)
+                }
             }
             return
         }

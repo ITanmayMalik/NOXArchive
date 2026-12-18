@@ -75,3 +75,18 @@ test("wrong vault passwords lock for 5, then 10, then 15 minutes, and a right on
  assert.deepEqual(waits,[5,10,15,15]);assert.equal(recordWrongPassword("q",now,store).left,4);
  clearWrongPasswords("p",store);assert.equal(recordWrongPassword("p",now,store).left,4);assert.equal(clock(299_000),"4:59");
 });
+
+test("open vault syncs updated remote entries with matching salt and locks if salt changes",async()=>{
+ let remote=(await createVaultEnvelope(password,"p",JSON.stringify([{id:"k1",name:"API",value:"one",environment:"Development"}]))).envelope;
+ const session=createVaultSession({getEnvelope:()=>remote,commit:(id,expected,next)=>{remote=next;return true;}});
+ await session.unlock("p",password);
+ assert.deepEqual(session.snapshot().entries,[{id:"k1",name:"API",environment:"Development"}]);
+ const opened=await openVaultEnvelope(password,"p",remote);
+ remote=await encryptVault(opened.key,opened.salt,"p",JSON.stringify([{id:"k1",name:"API",value:"one",environment:"Development"},{id:"k2",name:"PROD",value:"two",environment:"Production"}]));
+ assert.equal(await session.syncEnvelope("p"),"updated");
+ assert.equal(session.snapshot().entries.length,2);
+ assert.equal(session.reveal("k2"),"two");
+ remote=(await createVaultEnvelope("different-passphrase","p","[]")).envelope;
+ assert.equal(await session.syncEnvelope("p"),"locked");
+ assert.equal(session.snapshot().unlocked,false);
+});

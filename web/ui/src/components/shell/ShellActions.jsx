@@ -6,14 +6,14 @@ import { openAccountSettings } from "../../../../dist/features/account-settings.
 import { bindNotificationCenter } from "../../../../dist/features/notification-center.js";
 import { demoActive } from "../../../../dist/features/cloud/account-session.js";
 import { createAccountConnection } from "../../../../dist/features/cloud/account-connection.js";
-import { rememberedSignIn } from "../../../../dist/features/cloud/account-session.js";
+import { rememberedAccount, rememberedSignIn } from "../../../../dist/features/cloud/account-session.js";
 import { accountWorkspaceHost } from "../../../../dist/features/cloud/workspace-host.js";
 import { getWorkspace, subscribe, persist, touch, replaceWorkspace, syncFromStorage, onSaved, repaint } from "../../core/workspace.js";
 import { chatHostUi } from "../../pages/chats/cloud.js";
 import { openDialog, toast } from "../../core/legacy-host.js";
 import { TaskDialog } from "../project/dialogs.jsx";
 import { saveTask } from "../../pages/project/actions.js";
-import { useTheme } from "../../core/theme.js";
+import { syncThemeFromAccount, useTheme } from "../../core/theme.js";
 import { bindProfilePhoto } from "../../core/profile-photo.js";
 
 /** Wires the top bar and sidebar buttons (search, Create, Import, Settings, Plans, notifications) to the same behaviour the old app had. Renders only the Create dialog. */
@@ -52,7 +52,12 @@ export default function ShellActions() {
         goto(body.includes('data-auth-mode="signup"') ? "signup" : "login");
       },
       onNotice: toast, onChange: touch, flush: () => true, lock() {}, lockIfChanged() {},
-      replaceState(next, reset) { photo = next.profilePhoto; replaceWorkspace(next, { persist: false }); if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); } },
+      replaceState(next, reset) {
+        photo = next.profilePhoto;
+        if (next.webTheme === "dark" || next.webTheme === "light") syncThemeFromAccount(next.webTheme);
+        replaceWorkspace(next, { persist: false });
+        if (reset) { const m = document.getElementById("modal"); if (m?.open) m.close(); goto("home"); }
+      },
     }));
     // The account library is large, so it loads once the page has painted, or at the first touch or key press.
     const connection = account.current;
@@ -61,7 +66,7 @@ export default function ShellActions() {
     const early = ["pointerdown", "keydown"];
     early.forEach((type) => addEventListener(type, startAccount, { once: true, capture: true }));
     // Someone who was signed in is restored at once, not after the delay.
-    if (rememberedSignIn() || /^\/(login|signup)/.test(location.pathname)) startAccount();
+    if (rememberedAccount() || rememberedSignIn() || /^\/(login|signup)/.test(location.pathname)) startAccount();
     else later = setTimeout(startAccount, 2500);
     let synced = null;
     const stopSaved = onSaved(() => {
