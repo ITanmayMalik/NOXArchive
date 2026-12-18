@@ -22,7 +22,7 @@ const setupView = (uri, key) => `<section class="cloud-auth cloud-factor-setup">
 
 const confirmView = (password) => `<section class="cloud-auth"><h3>Confirm it's you</h3><p>${password ? "Enter your password to continue with two-factor." : "Sign in with Google again to continue with two-factor."}</p>${password ? '<form id="cloud-reauth-form"><label>Password<input name="password" type="password" autocomplete="current-password" maxlength="1024" required autofocus></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Continue</button></form>' : '<p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="two-factor-google">Continue with Google</button>'}</section>`;
 
-const doneView = () => `<section class="cloud-auth"><h3>Two-factor is on</h3><p>To open your vault, confirm once more with a new code from your app. Wait for the code to change first.</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="two-factor">Verify now</button></section>`;
+const doneView = () => `<section class="cloud-auth"><h3>Two-factor is on</h3><p>Your authenticator is set up and your project vault is ready to use.</p><button class="button primary" type="button" data-action="close-modal">Done</button></section>`;
 
 /**
  * Setup and re-verification for one browser session.
@@ -97,6 +97,7 @@ export function createTwoFactor(host) {
     enrollment = null;
     await sdk.reload(current);
     await current.getIdToken(true);
+    await host.refreshed(current);
     host.dialog("Two-factor authentication", doneView());
   }
   return { begin, password, google, enroll, forget: () => { enrollment = null; } };

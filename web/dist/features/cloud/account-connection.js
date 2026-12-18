@@ -200,7 +200,11 @@ export function createAccountConnection(host) {
         uid: user.uid,
         email: user.email,
         username: identity.data().username,
-        mfa: !!token.claims.firebase?.sign_in_second_factor,
+        mfa:
+          !!token.claims.firebase?.sign_in_second_factor ||
+          !!sdk.multiFactor?.(user)?.enrolledFactors?.some(
+            (f) => f.factorId === "totp",
+          ),
         authTime: Number(token.claims.auth_time) * 1000,
       };
       if (currentUid === user.uid) {

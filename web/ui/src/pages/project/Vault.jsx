@@ -18,7 +18,7 @@ export default function Vault() {
 
   useEffect(() => {
     vault.current = createWebVault({ getState: getWorkspace, save: () => { touch(); return true; }, onChange: repaint, openDialog, onNotice: toast });
-    // Sign-in, the plan and the five minute two-factor window all change outside React.
+    // Sign-in, the plan and two-factor state all change outside React.
     const timer = setInterval(repaint, 1000);
     return () => { clearInterval(timer); vault.current.cleanup(); vault.current = null; };
   }, []);
@@ -33,7 +33,7 @@ export default function Vault() {
   if (open) return <div dangerouslySetInnerHTML={markup} />;
 
   const paid = access.plan !== "free" && access.plan !== "guest";
-  const need = [[!!account, "Signed in"], [paid, "Premium, Business or Unlimited Solo"], [access.accountMfa, "Two-factor code entered in the last 5 minutes"]];
+  const need = [[!!account, "Signed in"], [paid, "Premium, Business or Unlimited Solo"], [access.accountMfa, "Two-factor authentication enabled"]];
   return (
     <section className="vault-gate"><div className="vault-gate-heading"><span className="vault-hero-symbol"><Icon name="lock" /></span><div><span className="vault-gate-eyebrow">PRIVATE BY DESIGN</span><h2>Project vault</h2></div></div>
       <p>Encrypted keys, shared securely with your team.</p>
@@ -41,7 +41,7 @@ export default function Vault() {
       <div className="vault-gate-actions">
         {!account ? <button type="button" className="button primary" data-cloud-action="login">{rememberedSignIn() ? "Signing in..." : "Sign in"}</button>
           : !paid ? <button type="button" className="button primary" data-action="view-plans">View plans</button>
-          : <button type="button" className="button primary" data-cloud-action="two-factor">Set up or verify two-factor</button>}
+          : <button type="button" className="button primary" data-cloud-action="two-factor">Set up two-factor</button>}
       </div>
       <details className="vault-gate-help"><summary>How do I turn on two-factor?</summary><p>Press the two-factor button, scan the code with any authenticator app and type the 6 digits it shows. The Android app uses the same authenticator.</p></details></section>
   );
