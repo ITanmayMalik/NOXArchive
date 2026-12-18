@@ -126,9 +126,9 @@ export function setPasswordView(email, context = "onboarding") {
   </section>`;
 }
 /** Renders actual identity and sync status for settings. @returns {string} Public account summary. */
-export function accountConnectionView() {
+export function accountConnectionView(part = "all") {
   const account = signedInAccount();
-  return account
+  const html = account
     ? `<section class="cloud-account-card cloud-account-connected">
         <div class="cloud-account-head">
           <div class="cloud-account-summary"><strong>${esc(account.email)}</strong><span>@${esc(account.username || "NOX Archive user")}</span></div>
@@ -146,7 +146,7 @@ export function accountConnectionView() {
           <li class="settings-row"><div class="settings-row-copy"><strong>Export archive</strong><span>Download your workspace as a portable file. Vault keys are never included.</span></div><button class="button secondary" type="button" data-action="export-workspace">Export</button></li>
         </ul>
       </section>
-      <section class="settings-group" aria-labelledby="settings-security-title">
+<!--split-->      <section class="settings-group" aria-labelledby="settings-security-title">
         <h4 id="settings-security-title">Security</h4>
         <ul class="settings-rows">
           <li class="settings-row"><div class="settings-row-copy"><strong>Two-factor authentication</strong><span>Protect your account and vault with an authenticator app.</span></div><button class="button secondary" type="button" data-cloud-action="two-factor">Manage</button></li>
@@ -156,6 +156,10 @@ export function accountConnectionView() {
       </section>`
     : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button></div></section>
       <section class="settings-group" aria-labelledby="settings-guest-title"><h4 id="settings-guest-title">Your data</h4><ul class="settings-rows"><li class="settings-row"><div class="settings-row-copy"><strong>Export archive</strong><span>Download your work as a portable file. Guest work only lives in this browser.</span></div><button class="button secondary" type="button" data-action="export-workspace">Export</button></li></ul></section>`;
+  if (part === "all") return html.replace("<!--split-->", "");
+  const [first, second] = html.split("<!--split-->");
+  if (part === "security") return second ? `<section class="settings-group">${second.slice(second.indexOf("<h4")).replace(/\s*<\/section>\s*$/, "")}</section>` : `<section class="cloud-account-card"><div class="cloud-account-summary"><strong>Sign in to manage security</strong><p>Two-factor authentication and password options need an account.</p></div></section>`;
+  return first;
 }
 /** Describes a real network phase without implying delivery while offline. @returns {string} Status label. */
 export function syncLabel() {
