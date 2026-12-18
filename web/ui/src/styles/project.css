@@ -164,3 +164,9 @@ body[data-view="project"] .jira-table-wrap .jira-issue-table th:nth-last-child(2
 .project-color-dot.brown { --c: #9a6b4b; }
 .project-color-dot.gray { --c: #8590a2; }
 .project-color-dot { background: var(--c, currentColor); }
+/* Project settings: each topic is its own titled card. */
+.project-settings-panel .settings-card { border: 1px solid var(--border); border-radius: 22px; background: var(--surface); padding: 18px 20px; margin: 0 0 16px; display: grid; gap: 14px; }
+.project-settings-panel .settings-card > h4 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.project-settings-panel .settings-card .project-export-box { border: 0; padding: 0; background: transparent; }
+.project-settings-panel .settings-card .project-team-list { margin: 0; }
+.project-settings-panel .project-team-card { border: 1px solid var(--border); }
