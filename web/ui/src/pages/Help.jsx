@@ -12,8 +12,18 @@ const SUPPORT_EMAIL = "info@noxstdio.com";
 const CHANGELOG = [
   {
     date: "2026-12-17",
-    title: "5-tier CAD plans, Unlimited Solo & anti-abuse safeguards",
-    detail: "Introduced Guest, Free, Premium, Business, and Unlimited Solo in CAD with pooled workspace storage, pooled project vault key limits, and real 404 tracking.",
+    title: "Guided welcome, stricter names & project logos",
+    detail: "New accounts now set up in five short steps with a progress bar, a month/day/year date of birth picker and tap-to-choose survey answers. Usernames and display names need 4 or more characters and reserved or abusive names are refused. Projects can use your own uploaded logo instead of a symbol, and the sidebar can be resized by dragging its edge on every page.",
+  },
+  {
+    date: "2026-12-17",
+    title: "Calmer settings, safer vault & spreadsheet help",
+    detail: "Account & settings has separate Profile, Account, Security, Preferences, Plan and Connections tabs, and project settings group each topic in its own card with icon and color menus. Unsaved changes now ask in their own popup. The vault locks for 5, 10 then 15 minutes after repeated wrong passwords. Formulas colour each cell or range they point at while you type, chat sends with Enter (Shift + Enter for a new line), and board corners are no longer clipped.",
+  },
+  {
+    date: "2026-12-17",
+    title: "5-tier CAD plans & project limits",
+    detail: "Guest keeps one local project, Free allows 5, Premium 15, and Business and Unlimited Solo have unlimited projects with the same features (Business adds more storage). Storage and vault key limits are pooled per workspace, never multiplied by extra accounts.",
   },
   {
     date: "2026-12-17",
@@ -112,6 +122,7 @@ export default function Help() {
           <ul>
             <li><strong>Projects &amp; sprints:</strong> Plan backlog items, assign story points, and drag work across your Kanban board.</li>
             <li><strong>Docs &amp; sheets:</strong> Use Docs on desktop or mobile for rich notes, checklists, folders, and formula spreadsheets.</li>
+            <li><strong>Formulas:</strong> Type <code>=SUM(</code> then click or drag cells. Each cell or range you point at is outlined in its own colour.</li>
             <li><strong>Quick linking:</strong> Type <code>#</code> or <code>/</code> in project chat to link a doc; type <code>@</code> to notify teammates.</li>
           </ul>
         </article>
@@ -127,7 +138,7 @@ export default function Help() {
           <h2>Keyboard shortcuts</h2>
           <ul>
             <li><code>Ctrl / Cmd + K</code> — Command search across projects and docs</li>
-            <li><code>Ctrl / Cmd + Enter</code> — Send message in Chats</li>
+            <li><code>Enter</code> — Send message in Chats (<code>Shift + Enter</code> for a new line)</li>
             <li><code>/</code> inside Docs — Insert heading, callout, code block, or checklist</li>
             <li><code>@</code> in chat or comments — Mention a teammate</li>
           </ul>
