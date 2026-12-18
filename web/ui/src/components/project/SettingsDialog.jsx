@@ -134,6 +134,8 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         <div><h3>General</h3><p>Update your project name, description, symbol, and color.</p></div>
       </header>
       <form id="project-settings-form" className="project-settings" onSubmit={submit}>
+        <section className="settings-card" aria-labelledby={`${uid}-details`}>
+        <h4 id={`${uid}-details`}>Details</h4>
         <label>
           <span>Project name</span>
           <input name="name" required maxLength={80} autoComplete="off" value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })} />
@@ -142,12 +144,15 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
           <span>Description <small className="account-optional">Optional</small></span>
           <textarea name="description" maxLength={2000} rows={4} placeholder="What this project is about" value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })} />
         </label>
+        </section>
+        <section className="settings-card" aria-labelledby={`${uid}-look`}>
+        <h4 id={`${uid}-look`}>Appearance</h4>
         <div className="project-appearance-preview">
           <span id="project-settings-badge"><ProjectMark project={{ ...project, ...draft }} /></span>
-          <div><strong>{draft.name || project.name}</strong><small>{logoMode && draft.iconPhoto ? "Your logo" : projectIconLabel(draft.icon)} · {draft.color}</small></div>
+          <div><strong>{draft.name || project.name}</strong><small>{logoMode && draft.iconPhoto ? "Your logo" : `${projectIconLabel(draft.icon)} · ${draft.color}`}</small></div>
         </div>
         <fieldset className="project-settings-appearance">
-          <legend>Appearance</legend>
+          <legend className="sr-only">Icon and color</legend>
           <div className="project-icon-source" role="group" aria-label="Icon source">
             <button type="button" aria-pressed={!logoMode} onClick={() => chooseMode(false)}>Symbol</button>
             <button type="button" aria-pressed={logoMode} onClick={() => chooseMode(true)}>Your logo</button>
@@ -172,6 +177,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
               </div>
             </details>
           )}
+          {!logoMode && (
           <details className="project-appearance-menu">
             <summary><span>Color</span><b className="project-color-name"><i className={`project-color-dot ${draft.color}`} aria-hidden="true"></i>{draft.color}</b></summary>
             <div className="project-color-grid" role="group" aria-label="Project color">
@@ -182,8 +188,12 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
               ))}
             </div>
           </details>
+          )}
         </fieldset>
+        </section>
       </form>
+      <section className="settings-card" aria-labelledby={`${uid}-export`}>
+      <h4 id={`${uid}-export`}>Export</h4>
       <div className="project-export-box">
         <div>
           <strong>Portable project export</strong>
@@ -191,6 +201,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         </div>
         <button type="button" className="button secondary" onClick={() => downloadWorkspaceExport(workspace, { projectId: project.id })}>Export project archive</button>
       </div>
+      </section>
     </div>
   ) : (
     <div className="project-settings-panel">
@@ -198,11 +209,13 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         <div><h3>General</h3><p>Project details set by the owner.</p></div>
       </header>
       <div className="project-settings">
+        <section className="settings-card"><h4>Details</h4>
         <div className="project-appearance-preview">
           <ProjectMark project={project} />
           <div><strong>{project.name}</strong><small>{project.description || "No description yet."}</small></div>
         </div>
         <p className="muted">Only the project owner (<strong>{ownerLabel}</strong>) can change these settings or delete this project.</p>
+        </section>
         <div className="project-export-box">
           <div>
             <strong>Portable project export</strong>
@@ -221,7 +234,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         <span className="project-seats-pill">{projectSeats(project)} {plan.members === null ? "seats" : `of ${plan.members} seats`}</span>
       </header>
       <div className="project-team-panel">
-        <div>
+        <section className="settings-card">
           <h4 className="project-team-section-title">Members <span className="muted" data-testid="member-count">({members.length})</span></h4>
           <ul className="project-team-list">
             {members.map((m) => person(m, owner && roleOf(m) !== "Owner"
@@ -235,9 +248,9 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
                 ? "Paid plan: Owner, Admin, Member, and Viewer roles available."
                 : "Free plan: Owner and Member roles included. Upgrade to Premium or Business for Admin, Viewer, and Client guest roles."}
           </p>
-        </div>
+        </section>
         {owner ? (
-          <div className="project-team-card">
+          <section className="settings-card project-team-card">
             <div className="project-team-add">
               <h4>Invite by email</h4>
               <div className="project-team-invite">
@@ -261,7 +274,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
                 </div>
               </div>
             )}
-          </div>
+          </section>
         ) : (
           <p className="muted">Only the owner ({ownerLabel}) can add or remove people.</p>
         )}
