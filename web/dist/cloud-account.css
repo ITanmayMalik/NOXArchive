@@ -165,3 +165,41 @@
 .cloud-qr-open { text-align: center; }
 .cloud-factor-setup details { margin-bottom: 14px; }
 .cloud-qr-key { display: block; margin-top: 8px; font-size: .95rem; line-height: 1.7; overflow-wrap: anywhere; user-select: all; }
+
+
+/* Two-factor verification code screen & split 3·3 OTP boxes */
+:root body dialog#modal:has(.cloud-factor) { width: min(440px, calc(100vw - 32px)); }
+.cloud-factor { text-align: center; padding: 4px 2px 6px; }
+.cloud-factor h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 0 0 6px; }
+.cloud-factor > p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; }
+.cloud-factor-badge { width: 52px; height: 52px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.cloud-factor-badge svg { width: 24px; height: 24px; }
+.cloud-factor-device { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto 20px; padding: 6px 14px; border-radius: 999px; background: var(--wash); border: 1px solid var(--border); font-size: 13px; font-weight: 550; color: var(--muted); }
+.cloud-factor-device i { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
+.cloud-factor-select { text-align: left; }
+.cloud-factor-hint { margin: 14px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+.cloud-otp-group { display: grid; gap: 8px; text-align: left; }
+.cloud-otp-label { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.otp-field { position: relative; width: 100%; }
+:root body dialog#modal .otp-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0;
+  margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+  opacity: 0; font-size: 16px; cursor: text; z-index: 2;
+}
+.otp-slots { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.otp-slot {
+  position: relative; flex: 1 1 0; max-width: 54px; height: 60px; display: grid; place-items: center;
+  border: 1.5px solid var(--border-strong); border-radius: 16px; background: var(--surface); color: var(--ink);
+  font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.otp-slot.is-filled { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface)); }
+.otp-slot.is-active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.otp-slot.is-active:empty::after { content: ""; width: 2px; height: 24px; border-radius: 99px; background: var(--accent); animation: otp-blink 1s steps(1) infinite; }
+.otp-slot.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.otp-field:has(.otp-input[aria-invalid="true"]) .otp-slot { border-color: #d13438; }
+:root[data-theme="dark"] .otp-field:has(.otp-input[aria-invalid="true"]) .otp-slot { border-color: #ff8a80; }
+.otp-dash { width: 8px; height: 2px; border-radius: 99px; background: var(--border-strong); flex: none; }
+@keyframes otp-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .otp-slot.is-active:empty::after { animation: none; } }
+@media (max-width: 420px) { .otp-slots { gap: 6px; } .otp-slot { height: 52px; font-size: 21px; border-radius: 12px; } }
