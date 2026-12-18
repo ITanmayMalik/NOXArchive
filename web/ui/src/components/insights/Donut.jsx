@@ -3,6 +3,17 @@ import InsightsIcon from "./InsightsIcon.jsx";
 
 const CIRCLE = { cx: 90, cy: 90, r: 68, fill: "none", strokeWidth: 23 };
 
+function arcPath(start, end) {
+  const startAngle = start * Math.PI * 2 - Math.PI / 2;
+  const endAngle = end * Math.PI * 2 - Math.PI / 2;
+  const x1 = CIRCLE.cx + Math.cos(startAngle) * CIRCLE.r;
+  const y1 = CIRCLE.cy + Math.sin(startAngle) * CIRCLE.r;
+  const x2 = CIRCLE.cx + Math.cos(endAngle) * CIRCLE.r;
+  const y2 = CIRCLE.cy + Math.sin(endAngle) * CIRCLE.r;
+  const largeArc = end - start > 0.5 ? 1 : 0;
+  return `M ${x1.toFixed(3)} ${y1.toFixed(3)} A ${CIRCLE.r} ${CIRCLE.r} 0 ${largeArc} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+}
+
 /** Ring chart with an equivalent legend; the SVG carries a text description for screen readers. */
 export default function Donut({ id, caption, segments, total, unit, center, centerLabel }) {
   const unitShort = shortUnit(unit);
@@ -18,30 +29,36 @@ export default function Donut({ id, caption, segments, total, unit, center, cent
 
   const description = segments.map((s) => `${s.label}: ${number(s.value)} ${unit}, ${percent(s.value, total)}`).join(". ");
 
+  const active = segments.filter((s) => s.value > 0);
   const arcs = [];
   const boundaries = [];
   let offset = 0;
-  for (const segment of segments) {
-    if (!(segment.value > 0)) continue;
-    const share = (segment.value / total) * 100;
-    boundaries.push(offset);
+  for (let i = 0; i < active.length; i++) {
+    const segment = active[i];
+    const fraction = segment.value / total;
+    const start = offset;
+    const end = i === active.length - 1 ? 1 : Math.min(1, offset + fraction);
+    boundaries.push(start);
+    const className = `insights-segment insights-color-${segment.index}`;
     arcs.push(
-      <circle
-        key={segment.index}
-        {...CIRCLE}
-        className={`insights-segment insights-color-${segment.index}`}
-        pathLength="100"
-        strokeDasharray={`${share} ${100 - share}`}
-        strokeDashoffset={-offset}
-        transform="rotate(-90 90 90)"
-      />,
+      active.length === 1 || end - start >= 0.9999 ? (
+        <circle key={segment.index} {...CIRCLE} className={className} />
+      ) : (
+        <path
+          key={segment.index}
+          d={arcPath(start, end)}
+          fill="none"
+          strokeWidth={CIRCLE.strokeWidth}
+          className={className}
+        />
+      ),
     );
-    offset += share;
+    offset = end;
   }
 
   const dividers = arcs.length > 1
     ? boundaries.map((at, index) => {
-        const angle = (at / 100) * Math.PI * 2 - Math.PI / 2;
+        const angle = at * Math.PI * 2 - Math.PI / 2;
         const cos = Math.cos(angle), sin = Math.sin(angle);
         return (
           <line

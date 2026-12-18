@@ -8,13 +8,25 @@ function number(value) { return Number.isFinite(value) ? new Intl.NumberFormat(u
 /** Formats a share while avoiding division by zero. @param {number} value Segment value. @param {number} total Current total. @returns {string} Percent label. */
 function percent(value, total) { return `${total > 0 ? number(value / total * 100) : "0"}%`; }
 
+function arcPath(start, end) {
+  const startAngle = start * Math.PI * 2 - Math.PI / 2, endAngle = end * Math.PI * 2 - Math.PI / 2;
+  const x1 = 90 + Math.cos(startAngle) * 68, y1 = 90 + Math.sin(startAngle) * 68;
+  const x2 = 90 + Math.cos(endAngle) * 68, y2 = 90 + Math.sin(endAngle) * 68;
+  return `M ${x1.toFixed(3)} ${y1.toFixed(3)} A 68 68 0 ${end - start > 0.5 ? 1 : 0} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+}
+
 /** Draws an accessible SVG ring with equivalent visible legend text. @param {string} id Unique accessible identity. @param {Array<object>} segments Labelled series. @param {number} total Denominator. @param {string} unit Unit label. @param {string} caption Chart title. @param {number} center Center value. @param {string} centerLabel Center caption. @returns {string} Ring and labeled legend. */
 function donut(id, segments, total, unit, caption, center, centerLabel) {
   if (!(total > 0)) return `<div class="insights-chart-empty"><span>${icon("insights")}</span><strong>No ${unit} to chart</strong><p>${unit === "story points" ? "Add story point estimates to your work items to see the distribution." : "Create a work item to see progress here."}</p></div>`;
+  const active = segments.filter(segment => segment.value > 0);
   let offset = 0;
-  const arcs = segments.filter(segment => segment.value > 0).map(segment => {
-    const share = segment.value / total * 100, start = offset; offset += share;
-    return `<circle class="insights-segment insights-color-${segment.index}" cx="90" cy="90" r="68" fill="none" stroke-width="23" pathLength="100" stroke-dasharray="${share} ${100 - share}" stroke-dashoffset="${-start}" transform="rotate(-90 90 90)"/>`;
+  const arcs = active.map((segment, index) => {
+    const start = offset, end = index === active.length - 1 ? 1 : Math.min(1, offset + segment.value / total);
+    offset = end;
+    if (active.length === 1 || end - start >= 0.9999) {
+      return `<circle class="insights-segment insights-color-${segment.index}" cx="90" cy="90" r="68" fill="none" stroke-width="23"/>`;
+    }
+    return `<path class="insights-segment insights-color-${segment.index}" d="${arcPath(start, end)}" fill="none" stroke-width="23"/>`;
   }).join("");
   return `<div class="insights-ring-layout"><div class="insights-ring"><svg viewBox="0 0 180 180" role="img" aria-labelledby="${id}-title ${id}-description"><title id="${id}-title">${caption}</title><desc id="${id}-description">${esc(segments.map(segment => `${segment.label}: ${number(segment.value)} ${unit}, ${percent(segment.value, total)}`).join(". "))}</desc><circle cx="90" cy="90" r="68" class="insights-ring-track" fill="none" stroke-width="23"/>${arcs}</svg><div class="insights-ring-center" aria-hidden="true"><strong>${number(center)}</strong><span>${centerLabel}</span></div></div><ul class="insights-legend">${segments.map(segment => `<li><span class="insights-legend-label"><i class="insights-swatch insights-color-${segment.index}" aria-hidden="true"></i>${esc(segment.label)}</span><strong>${number(segment.value)} <small>${unit === "story points" ? "pts" : "items"}</small></strong><span>${percent(segment.value, total)}</span></li>`).join("")}</ul></div>`;
 }
