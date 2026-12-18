@@ -10,6 +10,8 @@ import { availableRolesForPlan, canDefineCustomRoles, memberRole, roleLabel } fr
 import { initials } from "../../../../dist/store.js";
 import { projectMembers, ownerName, memberName, memberKey } from "../../pages/project/members.js";
 import { addPeople, removePeople, invitePeople, cancelInvite, saveProjectDetails, deleteProject, setMemberRole } from "../../pages/project/actions.js";
+import { cropProfilePhoto } from "../../../../dist/features/profile-crop.js";
+import { allowedPhotoFile } from "../../../../dist/features/profile.js";
 import { downloadWorkspaceExport } from "../../core/workspace-export.js";
 import { Icon, Modal, ProjectMark } from "./legacy.jsx";
 import { svgElement } from "./svg.jsx";
@@ -28,7 +30,9 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
     description: project?.description || "",
     icon: resolveProjectIcon(project?.icon) || project?.icon || PROJECT_ICONS[0],
     color: project?.color || PROJECT_COLORS[0],
+    iconPhoto: project?.iconPhoto || null,
   }));
+  const [logoMode, setLogoMode] = useState(!!project?.iconPhoto), [lastLogo, setLastLogo] = useState(project?.iconPhoto || null), [cropping, setCropping] = useState(false);
   const [confirmText, setConfirmText] = useState(""), [error, setError] = useState(""), [email, setEmail] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [pending, setPending] = useState(null);
@@ -41,8 +45,19 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
     description: project.description || "",
     icon: resolveProjectIcon(project.icon) || project.icon || PROJECT_ICONS[0],
     color: project.color || PROJECT_COLORS[0],
+    iconPhoto: project.iconPhoto || null,
   };
-  const dirty = owner && (draft.name !== savedDraft.name || draft.description !== savedDraft.description || draft.icon !== savedDraft.icon || draft.color !== savedDraft.color);
+  const dirty = owner && (draft.name !== savedDraft.name || draft.description !== savedDraft.description || draft.icon !== savedDraft.icon || draft.color !== savedDraft.color || (draft.iconPhoto || null) !== savedDraft.iconPhoto);
+  const chooseMode = (logo) => { setLogoMode(logo); updateDraft({ iconPhoto: logo ? lastLogo : null }); };
+  const uploadLogo = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file || cropping) return;
+    if (!allowedPhotoFile(file)) { setError("Choose a JPEG, PNG or WebP image up to 8 MB."); return; }
+    setCropping(true);
+    try { const out = await cropProfilePhoto(file, { title: "Adjust project logo" }); if (out) { setLastLogo(out); setLogoMode(true); updateDraft({ iconPhoto: out }); setError(""); } }
+    catch (reason) { setError(reason?.message || "This image could not be processed."); }
+    finally { setCropping(false); }
+  };
   dirtyRef.current = dirty;
   const tabs = owner
     ? [["general", "General", "note"], ["team", "Team", "users"], ["danger", "Danger zone", "trash"]]
@@ -129,24 +144,44 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
         </label>
         <div className="project-appearance-preview">
           <span id="project-settings-badge"><ProjectMark project={{ ...project, ...draft }} /></span>
-          <div><strong>{draft.name || project.name}</strong><small>{projectIconLabel(draft.icon)} · {draft.color}</small></div>
+          <div><strong>{draft.name || project.name}</strong><small>{logoMode && draft.iconPhoto ? "Your logo" : projectIconLabel(draft.icon)} · {draft.color}</small></div>
         </div>
         <fieldset className="project-settings-appearance">
-          <legend className="sr-only">Icon and color</legend>
-          <div className="project-icon-grid" role="group" aria-label="Project symbol">
-            {PROJECT_ICONS.map((g) => (
-              <button key={g} type="button" aria-label={projectIconLabel(g)} title={projectIconLabel(g)} aria-pressed={g === draft.icon} onClick={() => updateDraft({ icon: g })}>
-                {svgElement(projectIconSvg(g))}
-              </button>
-            ))}
+          <legend>Appearance</legend>
+          <div className="project-icon-source" role="group" aria-label="Icon source">
+            <button type="button" aria-pressed={!logoMode} onClick={() => chooseMode(false)}>Symbol</button>
+            <button type="button" aria-pressed={logoMode} onClick={() => chooseMode(true)}>Your logo</button>
           </div>
-          <div className="project-color-grid" role="group" aria-label="Project color">
-            {PROJECT_COLORS.map((c) => (
-              <button key={c} type="button" className={c} aria-label={c} aria-pressed={c === draft.color} onClick={() => updateDraft({ color: c })}>
-                <span aria-hidden="true"></span>
-              </button>
-            ))}
-          </div>
+          {logoMode ? (
+            <div className="project-logo-row">
+              <label className="button secondary project-image-upload">
+                {lastLogo ? "Replace logo" : "Upload logo"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload project logo" onChange={uploadLogo} />
+              </label>
+              <small className="muted">JPEG, PNG or WebP. Switch back to Symbol any time; only one is used.</small>
+            </div>
+          ) : (
+            <details className="project-appearance-menu">
+              <summary><span>Symbol</span><b>{projectIconLabel(draft.icon)}</b></summary>
+              <div className="project-icon-grid" role="group" aria-label="Project symbol">
+                {PROJECT_ICONS.map((g) => (
+                  <button key={g} type="button" aria-label={projectIconLabel(g)} title={projectIconLabel(g)} aria-pressed={g === draft.icon} onClick={(e) => { updateDraft({ icon: g }); e.currentTarget.closest("details").open = false; }}>
+                    {svgElement(projectIconSvg(g))}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+          <details className="project-appearance-menu">
+            <summary><span>Color</span><b className="project-color-name"><i className={`project-color-dot ${draft.color}`} aria-hidden="true"></i>{draft.color}</b></summary>
+            <div className="project-color-grid" role="group" aria-label="Project color">
+              {PROJECT_COLORS.map((c) => (
+                <button key={c} type="button" className={c} aria-label={c} aria-pressed={c === draft.color} onClick={(e) => { updateDraft({ color: c }); e.currentTarget.closest("details").open = false; }}>
+                  <span aria-hidden="true"></span>
+                </button>
+              ))}
+            </div>
+          </details>
         </fieldset>
       </form>
       <div className="project-export-box">

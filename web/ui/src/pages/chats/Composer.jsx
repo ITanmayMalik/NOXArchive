@@ -88,7 +88,7 @@ export default memo(function Composer({ channel, name, direct, projectDocs = [],
       if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey) || e.key === "Tab") { e.preventDefault(); applySuggestion(suggestions[activeOption]); return; }
       if (e.key === "Escape") { e.preventDefault(); setDismissedAt(activeQuery.start); return; }
     }
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ref.current.form.requestSubmit(); }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ref.current.form.requestSubmit(); }
     else if (e.key === "Escape" && (editing || replying)) { e.preventDefault(); cancel(); }
     else if (e.key === "ArrowUp" && !text && !editing) {
       const last = getWorkspace().messages.filter((m) => m.channel === channel && m.sender === "You" && !m.unsentAt && !m.hiddenForYou).at(-1);
@@ -136,14 +136,14 @@ export default memo(function Composer({ channel, name, direct, projectDocs = [],
       <input type="hidden" name="image" value={editing ? "" : image} />
       {!editing && <button type="button" className="photo-button" aria-label="Add a photo" title="Add a photo" onClick={() => picker.current.click()}><Icon name="image" /></button>}
       <label className="sr-only" htmlFor="message-body">Message {name}</label>
-      <textarea id="message-body" ref={ref} rows={1} aria-keyshortcuts="Control+Enter Meta+Enter" maxLength={MAX_LENGTH} required={!image} value={text}
+      <textarea id="message-body" ref={ref} rows={1} aria-keyshortcuts="Enter Shift+Enter" maxLength={MAX_LENGTH} required={!image} value={text}
         onPaste={(e) => { const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/")); if (file && !editing) { e.preventDefault(); attach(file); } }}
         onChange={(e) => { setDismissedAt(-1); set(e.target.value, e.target.selectionStart ?? e.target.value.length); }}
         onClick={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
         onKeyUp={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
         onKeyDown={key}
         placeholder={direct ? `Message ${name}` : "Write a message…"} />
-      <div className="composer-bottom"><span>Plain text{mentionPeople.length > 0 ? " · @ to mention" : ""}{projectDocs.length > 0 ? " · # or / to link project docs" : ""} · Ctrl/Cmd + Enter to send</span>
+      <div className="composer-bottom"><span>Plain text{mentionPeople.length > 0 ? " · @ to mention" : ""}{projectDocs.length > 0 ? " · # or / to link project docs" : ""} · Enter to send, Shift + Enter for a new line</span>
         {voiceSupported && <button type="button" className="voice-button" data-voice-target="#message-body" aria-pressed="false" aria-label="Start voice typing" title="Voice typing"><Icon name="mic" /></button>}
         <button className="send-button" type="submit" aria-label={editing ? "Save message" : "Send message"} title={editing ? "Save changes" : "Send message"}><Icon name={editing ? "check" : "send"} /></button></div>
       <input type="hidden" name="channel" value={channel} />

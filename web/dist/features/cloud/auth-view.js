@@ -137,26 +137,25 @@ export function accountConnectionView() {
             <button class="button secondary" type="button" data-cloud-action="signout">Sign out</button>
           </div>
         </div>
-        <div class="cloud-account-groups">
-          <div class="cloud-account-group">
-            <span class="cloud-account-group-label">Workspace</span>
-            <div class="cloud-account-actions">
-              <button class="button secondary" type="button" data-cloud-action="retry">Sync now</button>
-              <button class="button secondary" type="button" data-cloud-action="import-guest">Import guest work</button>
-              <button class="button secondary" type="button" data-action="export-workspace">Export archive</button>
-            </div>
-          </div>
-          <div class="cloud-account-group">
-            <span class="cloud-account-group-label">Security</span>
-            <div class="cloud-account-actions">
-              <button class="button secondary" type="button" data-cloud-action="two-factor">Two-factor authentication</button>
-              ${account.hasPassword === false ? '<button class="button secondary" type="button" data-cloud-action="set-password">Set email password</button>' : ""}
-              <button class="button secondary" type="button" data-cloud-action="reset-password">Reset password</button>
-            </div>
-          </div>
-        </div>
+      </section>
+      <section class="settings-group" aria-labelledby="settings-sync-title">
+        <h4 id="settings-sync-title">Sync and backup</h4>
+        <ul class="settings-rows">
+          <li class="settings-row"><div class="settings-row-copy"><strong>Sync now</strong><span>Send this device's changes and fetch the latest from your account.</span></div><button class="button secondary" type="button" data-cloud-action="retry">Sync now</button></li>
+          <li class="settings-row"><div class="settings-row-copy"><strong>Import guest work</strong><span>Bring in projects and documents you made before signing in.</span></div><button class="button secondary" type="button" data-cloud-action="import-guest">Import</button></li>
+          <li class="settings-row"><div class="settings-row-copy"><strong>Export archive</strong><span>Download your workspace as a portable file. Vault keys are never included.</span></div><button class="button secondary" type="button" data-action="export-workspace">Export</button></li>
+        </ul>
+      </section>
+      <section class="settings-group" aria-labelledby="settings-security-title">
+        <h4 id="settings-security-title">Security</h4>
+        <ul class="settings-rows">
+          <li class="settings-row"><div class="settings-row-copy"><strong>Two-factor authentication</strong><span>Protect your account and vault with an authenticator app.</span></div><button class="button secondary" type="button" data-cloud-action="two-factor">Manage</button></li>
+          ${account.hasPassword === false ? '<li class="settings-row"><div class="settings-row-copy"><strong>Email password</strong><span>Add a password so you can also sign in with your email.</span></div><button class="button secondary" type="button" data-cloud-action="set-password">Set password</button></li>' : ""}
+          <li class="settings-row"><div class="settings-row-copy"><strong>Reset password</strong><span>We email you a link to choose a new password.</span></div><button class="button secondary" type="button" data-cloud-action="reset-password">Send link</button></li>
+        </ul>
       </section>`
-    : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button><button class="button secondary" type="button" data-action="export-workspace">Export archive</button></div></section>`;
+    : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button></div></section>
+      <section class="settings-group" aria-labelledby="settings-guest-title"><h4 id="settings-guest-title">Your data</h4><ul class="settings-rows"><li class="settings-row"><div class="settings-row-copy"><strong>Export archive</strong><span>Download your work as a portable file. Guest work only lives in this browser.</span></div><button class="button secondary" type="button" data-action="export-workspace">Export</button></li></ul></section>`;
 }
 /** Describes a real network phase without implying delivery while offline. @returns {string} Status label. */
 export function syncLabel() {

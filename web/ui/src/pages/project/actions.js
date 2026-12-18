@@ -212,7 +212,7 @@ export const setMemberRole = (projectId, memberName, roleId) => run((draft) => {
 export const saveProjectDetails = (projectId, fields) => run((draft) => {
   const p = project(draft, projectId), name = String(fields.name || "").trim();
   if (!name || name.length > 80) throw Error("Enter a project name of 1 to 80 characters.");
-  Object.assign(p, { name, description: String(fields.description || "").trim().slice(0, 2000), icon: fields.icon, color: fields.color });
+  Object.assign(p, { name, description: String(fields.description || "").trim().slice(0, 2000), icon: fields.icon, color: fields.color, iconPhoto: fields.iconPhoto || null });
 });
 export const deleteProject = (projectId) => run((draft) => {
   for (const key of Object.keys(draft)) {

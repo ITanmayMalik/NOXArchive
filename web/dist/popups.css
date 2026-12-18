@@ -203,3 +203,15 @@
 :root body .account-settings-dialog .account-profile-field:has(#account-bio) { grid-column: 1 / -1; }
 :root body .account-settings-dialog #account-bio { min-height: 110px; }
 @media (max-width: 640px) { :root body .account-settings-dialog #account-profile-form { grid-template-columns: minmax(0, 1fr); } }
+/* Account tab: each topic is its own titled group of rows (what it does, then one action), not a line of buttons. */
+:root body .account-settings-dialog .cloud-account-actions { flex-wrap: wrap; }
+:root body .account-settings-dialog .settings-group { margin: 0 0 22px; }
+:root body .account-settings-dialog .settings-group h4 { margin: 0 0 8px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+:root body .account-settings-dialog .settings-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); overflow: hidden; }
+:root body .account-settings-dialog .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 20px; }
+:root body .account-settings-dialog .settings-row + .settings-row { border-top: 1px solid var(--border); }
+:root body .account-settings-dialog .settings-row-copy { display: grid; gap: 3px; min-width: 0; }
+:root body .account-settings-dialog .settings-row-copy strong { font-size: 15px; font-weight: 650; }
+:root body .account-settings-dialog .settings-row-copy span { font-size: 13px; line-height: 1.5; color: var(--muted); }
+:root body .account-settings-dialog .settings-row .button { flex: none; min-width: 96px; }
+@media (max-width: 640px) { :root body .account-settings-dialog .settings-row { flex-wrap: wrap; } :root body .account-settings-dialog .settings-row .button { width: 100%; } }
