@@ -31,22 +31,24 @@ export function Breadcrumbs({ items, className = "page-breadcrumbs" }) {
 export const Avatar = ({ name }) => { const label = name || "Unassigned"; return <span className={`avatar tiny ${label === "You" ? "mine" : "blue"}`} title={label} aria-label={`Assigned to ${label}`}>{initials(label)}</span>; };
 
 /** Renders into the shell's shared native <dialog id="modal"> exactly like legacy dialog(): heading + body. `fixed` adds a class that pins one size. */
-export function Modal({ title, onClose, fixed = false, children }) {
-  const host = document.getElementById("modal"), close = useRef(onClose);
-  close.current = onClose;
+export function Modal({ title, onClose, onBeforeClose, fixed = false, children }) {
+  const host = document.getElementById("modal"), close = useRef(onClose), beforeClose = useRef(onBeforeClose);
+  close.current = onClose; beforeClose.current = onBeforeClose;
   useEffect(() => {
     if (!host) return;
     host.classList.remove("command-palette");
     if (fixed) host.classList.add("project-fixed-dialog");
     const onNativeClose = () => close.current();
+    const onCancel = (e) => { if (beforeClose.current?.() === false) e.preventDefault(); };
     host.addEventListener("close", onNativeClose);
+    host.addEventListener("cancel", onCancel);
     host.showModal();
     (fixed ? host.querySelector('[role="tab"][aria-selected="true"]') : host.querySelector("input,textarea,select"))?.focus({ preventScroll: true });
-    return () => { host.removeEventListener("close", onNativeClose); host.classList.remove("project-fixed-dialog"); if (host.open) host.close(); };
+    return () => { host.removeEventListener("close", onNativeClose); host.removeEventListener("cancel", onCancel); host.classList.remove("project-fixed-dialog"); if (host.open) host.close(); };
   }, [host, fixed]);
   if (!host) return null;
   return createPortal(<>
-    <div className="modal-heading"><h2 id="modal-title">{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={() => host.close()}><Icon name="close" /></button></div>
+    <div className="modal-heading"><h2 id="modal-title">{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={() => { if (beforeClose.current?.() !== false) host.close(); }}><Icon name="close" /></button></div>
     {children}
   </>, host);
 }

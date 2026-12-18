@@ -48,12 +48,31 @@ function localProfile(state) {
 }
 
 /**
+ * Renders the inline save/discard bar when leaving a tab or closing with unsaved edits.
+ * @param {{type:string,tab?:string}|null} pending Pending navigation/close intent.
+ * @returns {string} Confirmation bar markup or empty string.
+ */
+function unsavedGuardMarkup(pending) {
+  if (!pending) return "";
+  const isClose = pending.type === "close" || pending.type === "github";
+  return `<div class="unsaved-guard" role="alert">
+    <div class="unsaved-guard-copy"><strong>Unsaved changes</strong><span>${isClose ? "Save or discard your edits before closing?" : "Save or discard your edits before switching tabs?"}</span></div>
+    <div class="unsaved-guard-actions">
+      <button type="button" class="button ghost" data-unsaved-action="stay">Keep editing</button>
+      <button type="button" class="button secondary unsaved-discard" data-unsaved-action="discard">Discard</button>
+      <button type="button" class="button primary" data-unsaved-action="save">${isClose ? "Save &amp; close" : "Save &amp; continue"}</button>
+    </div>
+  </div>`;
+}
+
+/**
  * Renders the form separately from photo controls to avoid nested form submissions.
  * @param {object} state Current workspace.
  * @param {object} draft Unsaved identity fields.
+ * @param {{type:string,tab?:string}|null} pending Pending navigation/close intent.
  * @returns {string} Profile panel markup.
  */
-function profilePanel(state, draft) {
+function profilePanel(state, draft, pending = null) {
   return `<section class="account-panel" id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile">
     <header class="account-panel-heading account-profile-heading"><div><h3>Your profile</h3><p>Choose how you appear in NOX Archive.</p></div><span class="account-local-badge">${signedInAccount()?"Account profile":"On this device"}</span></header>
     ${accountConnectionView()}
@@ -65,6 +84,7 @@ function profilePanel(state, draft) {
       <div class="account-bio-help"><p id="account-bio-help" class="account-field-help">Keep it brief.</p><output id="account-bio-count" for="account-bio">${draft.bio.length}/280</output></div></div>
       <div class="account-form-footer"><p id="account-profile-status" role="status" aria-live="polite"></p><button class="button primary" type="submit">Save profile</button></div>
     </form>
+    ${unsavedGuardMarkup(pending)}
   </section>`;
 }
 
@@ -113,11 +133,31 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   let active = tabs.some(([key]) => key === initialTab) ? initialTab : "profile";
   let draft = localProfile(state);
   let saving = false;
+  let pending = null;
+  let forceClose = false;
   let connectionsCleanup = null;
   openDialog("Account & settings", '<div class="account-settings-shell"></div>');
   const modal = document.querySelector("#modal");
   const shell = modal.querySelector(".account-settings-shell");
   modal.classList.add("account-settings-dialog");
+
+  /** Checks whether the profile draft differs from saved workspace state. */
+  function isDirty() {
+    const saved = localProfile(state);
+    return draft.displayName !== saved.displayName || draft.bio !== saved.bio;
+  }
+
+  /** Completes a confirmed tab switch or dialog close. */
+  function completePending(action) {
+    pending = null;
+    if (!action) return;
+    if (action.type === "tab") { active = action.tab; paint(true); }
+    else if (action.type === "close") { forceClose = true; modal.close(); }
+    else if (action.type === "github") {
+      forceClose = true; modal.close();
+      import("../../ui/src/components/connections/open.js").then((m) => m.openConnectGithub({})).catch(() => {});
+    }
+  }
 
   /** Releases only listeners and classes owned by this settings instance. */
   function cleanup() {
@@ -134,7 +174,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   function paint(focusTab = false) {
     connectionsCleanup?.();
     connectionsCleanup = null;
-    const panel = active === "profile" ? profilePanel(state, draft) : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
+    const panel = active === "profile" ? profilePanel(state, draft, pending) : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
       `<section class="account-panel" id="account-panel-connections" role="tabpanel" aria-labelledby="account-tab-connections"><header class="account-panel-heading"><h3>Connections</h3><p>Manage the services you choose to use with NOX Archive.</p></header>${githubRow(state)}${typeof connectionsHtml === "function" ? connectionsHtml() : '<p class="account-field-help">Connection controls are not available in this preview.</p>'}</section>`;
     morphInto(shell, settingsTabs(active) + panel);
     if (active === "connections") {
@@ -165,22 +205,85 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
       draft.bio = event.target.value;
       modal.querySelector("#account-bio-count").textContent = `${draft.bio.length}/280`;
     }
+    if (pending) { pending = null; modal.querySelector(".unsaved-guard")?.remove(); }
   }
 
   /**
-   * Switches peer settings panels without triggering global app actions.
+   * Validates and persists profile edits, returning whether the save succeeded.
+   * @returns {Promise<boolean>} True if saved cleanly.
+   */
+  async function saveProfile() {
+    const form = modal.querySelector("#account-profile-form");
+    if (saving || (form && !form.reportValidity())) return false;
+    const displayName = draft.displayName.trim();
+    if (!displayName) {
+      status("account-profile-status", "Enter a display name.", true);
+      modal.querySelector("#account-display-name")?.focus();
+      return false;
+    }
+    const previous = state.profile;
+    state.profile = { displayName: displayName.slice(0, 80), bio: draft.bio.trim().slice(0, 280) };
+    saving = true;
+    const button = form?.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    let saved = false;
+    try { saved = typeof save === "function" && await save(state) !== false; } catch { saved = false; }
+    if (!saved) {
+      if (previous === undefined) delete state.profile; else state.profile = previous;
+      status("account-profile-status", "Could not save your profile. Browser storage may be full or unavailable.", true);
+    } else {
+      draft = localProfile(state);
+      onChange?.();
+      status("account-profile-status", "Profile saved on this browser.");
+    }
+    if (button) button.disabled = false;
+    saving = false;
+    return saved;
+  }
+
+  /**
+   * Prompts inline or runs pending confirm actions before switching tabs or closing.
    * @param {MouseEvent} event Button activation.
    */
-  function click(event) {
+  async function click(event) {
+    const guardBtn = event.target.closest?.("[data-unsaved-action]");
+    if (guardBtn && !saving) {
+      event.preventDefault();
+      const action = guardBtn.dataset.unsavedAction;
+      if (action === "stay") { pending = null; modal.querySelector(".unsaved-guard")?.remove(); return; }
+      if (action === "discard") { const next = pending; draft = localProfile(state); completePending(next); return; }
+      if (action === "save") {
+        const next = pending;
+        if (await saveProfile()) completePending(next);
+        else { pending = null; modal.querySelector(".unsaved-guard")?.remove(); }
+      }
+      return;
+    }
     if (event.target.closest?.("[data-github-connect]")) {
       event.preventDefault();
+      if (isDirty()) {
+        pending = { type: "github" };
+        if (active !== "profile") active = "profile";
+        paint();
+        modal.querySelector('[data-unsaved-action="save"]')?.focus();
+        return;
+      }
+      forceClose = true;
       modal.close();
       import("../../ui/src/components/connections/open.js").then((m) => m.openConnectGithub({})).catch(() => {});
       return;
     }
     const target = event.target.closest("[data-account-tab]");
     if (!target || saving) return;
-    active = target.dataset.accountTab;
+    const nextTab = target.dataset.accountTab;
+    if (nextTab !== active && isDirty()) {
+      pending = { type: "tab", tab: nextTab };
+      paint();
+      modal.querySelector('[data-unsaved-action="save"]')?.focus();
+      return;
+    }
+    pending = null;
+    active = nextTab;
     paint(true);
   }
 
@@ -194,8 +297,29 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
     const index = tabs.findIndex(([key]) => key === active);
     const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
       (index + (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1) + tabs.length) % tabs.length;
-    active = tabs[next][0];
+    const nextTab = tabs[next][0];
+    if (nextTab !== active && isDirty()) {
+      pending = { type: "tab", tab: nextTab };
+      paint();
+      modal.querySelector('[data-unsaved-action="save"]')?.focus();
+      return;
+    }
+    pending = null;
+    active = nextTab;
     paint(true);
+  }
+
+  /**
+   * Prompts inline when closing via Escape, ×, or backdrop click with unsaved edits.
+   * @param {Event} event Cancelable dialog cancel event.
+   */
+  function onCancel(event) {
+    if (forceClose || !isDirty()) return;
+    event.preventDefault();
+    pending = { type: "close" };
+    if (active !== "profile") active = "profile";
+    paint();
+    modal.querySelector('[data-unsaved-action="save"]')?.focus();
   }
 
   /**
@@ -206,30 +330,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
     if (event.target.id !== "account-profile-form") return;
     event.preventDefault();
     event.stopPropagation();
-    if (saving || !event.target.reportValidity()) return;
-    const displayName = draft.displayName.trim();
-    if (!displayName) {
-      status("account-profile-status", "Enter a display name.", true);
-      modal.querySelector("#account-display-name").focus();
-      return;
-    }
-    const previous = state.profile;
-    state.profile = { displayName: displayName.slice(0, 80), bio: draft.bio.trim().slice(0, 280) };
-    saving = true;
-    const button = event.target.querySelector('button[type="submit"]');
-    button.disabled = true;
-    let saved = false;
-    try { saved = typeof save === "function" && await save(state) !== false; } catch { saved = false; }
-    if (!saved) {
-      if (previous === undefined) delete state.profile; else state.profile = previous;
-      status("account-profile-status", "Could not save your profile. Browser storage may be full or unavailable.", true);
-    } else {
-      draft = localProfile(state);
-      onChange?.();
-      status("account-profile-status", "Profile saved on this browser.");
-    }
-    button.disabled = false;
-    saving = false;
+    await saveProfile();
   }
 
   /**
@@ -259,6 +360,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   modal.addEventListener("keydown", keydown, { signal });
   modal.addEventListener("submit", submit, { signal });
   modal.addEventListener("change", change, { signal });
+  modal.addEventListener("cancel", onCancel, { signal });
   modal.addEventListener("close", cleanup, { signal, once: true });
   activeSettings = cleanup;
   paint();
