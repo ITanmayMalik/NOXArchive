@@ -1,4 +1,5 @@
 import { esc } from "../../store.js";
+import { icon } from "../../icons.js";
 import { signedInAccount, syncPhase } from "./account-session.js";
 
 /** Renders email/Google login without mixing authentication operations into markup. @param {string} mode Login or signup. @returns {string} Account form. */
@@ -25,9 +26,20 @@ export function signInView(mode = "login") {
       <p class="auth-guest muted">Your guest workspace stays separate. You can import it after signing in. <button type="button" class="auth-link" data-auth-close>Continue as guest</button></p>
     </div></div></section>`;
 }
+/** Renders a split 3·3 six-digit verification input backed by one accessible text field. @param {boolean} autofocus Focus the code input when opened. @returns {string} OTP field markup. */
+export function otpFieldMarkup(autofocus = true) {
+  const slot = '<span class="otp-slot"></span>';
+  return `<div class="otp-field" data-otp-field><input class="otp-input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required ${autofocus ? "autofocus" : ""} aria-label="Six-digit verification code" spellcheck="false"><div class="otp-slots" aria-hidden="true">${slot}${slot}${slot}<span class="otp-dash"></span>${slot}${slot}${slot}</div></div>`;
+}
+
 /** Renders a real enrolled authenticator challenge. @param {Array} factors Firebase TOTP factors. @returns {string} Verification form. */
 export function factorView(factors) {
-  return `<section class="cloud-auth"><h3>Authenticator verification</h3><p>Enter the current six-digit code from your authenticator app.</p><form id="cloud-factor-form"><label>Authenticator<select name="factor">${factors.map((factor) => `<option value="${esc(factor.uid)}">${esc(factor.displayName || "Authenticator")}</option>`).join("")}</select></label><label>Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Verify and sign in</button></form></section>`;
+  const single = factors.length === 1;
+  const device = single ? `<div class="cloud-factor-device"><i aria-hidden="true"></i><span>${esc(factors[0].displayName || "Authenticator")}</span></div>` : "";
+  const factorField = single
+    ? `<input type="hidden" name="factor" value="${esc(factors[0].uid)}">`
+    : `<label class="cloud-factor-select">Authenticator<select name="factor">${factors.map((factor) => `<option value="${esc(factor.uid)}">${esc(factor.displayName || "Authenticator")}</option>`).join("")}</select></label>`;
+  return `<section class="cloud-auth cloud-factor"><div class="cloud-factor-badge" aria-hidden="true">${icon("lock")}</div><h3>Enter verification code</h3><p>Enter the 6-digit code from your authenticator app.</p>${device}<form id="cloud-factor-form">${otpFieldMarkup(true)}${factorField}<p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Verify and sign in</button></form><p class="cloud-factor-hint">Codes refresh every 30 seconds.</p></section>`;
 }
 /** Explains email verification without opening an unverified workspace. @param {string} email Account email. @returns {string} Verification controls. */
 export function verifyView(email) {

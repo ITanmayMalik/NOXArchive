@@ -454,6 +454,8 @@ export function createAccountConnection(host) {
     event.stopImmediatePropagation();
     if (busy || !form.reportValidity()) return;
     busy = true;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     const data = new FormData(form);
     form
       .querySelectorAll('[type="password"]')
@@ -503,6 +505,7 @@ export function createAccountConnection(host) {
     } catch (error) {
       report(error);
     } finally {
+      if (submitBtn) submitBtn.disabled = false;
       data.delete("password");
       data.delete("code");
       busy = false;
@@ -537,6 +540,41 @@ export function createAccountConnection(host) {
   window.addEventListener("focus", wakeup);
   document.addEventListener("visibilitychange", wakeup);
   document.addEventListener("click", (event) => void click(event));
+  /** Synchronizes visual 6-digit OTP boxes with the underlying numeric input. */
+  function syncOtp(input, clearError = false) {
+    const field = input.closest?.("[data-otp-field]");
+    if (!field) return;
+    const digits = input.value.replace(/\D/g, "").slice(0, 6);
+    if (input.value !== digits) input.value = digits;
+    if (clearError) {
+      input.removeAttribute("aria-invalid");
+      const err = document.querySelector("#cloud-auth-error");
+      if (err) err.textContent = "";
+    }
+    const focused = document.activeElement === input;
+    const allSelected =
+      focused &&
+      digits.length > 0 &&
+      input.selectionStart === 0 &&
+      input.selectionEnd === digits.length;
+    const caret = focused
+      ? Math.min(input.selectionStart ?? digits.length, digits.length, 5)
+      : -1;
+    field.querySelectorAll(".otp-slot").forEach((slot, i) => {
+      slot.textContent = digits[i] || "";
+      slot.classList.toggle("is-filled", i < digits.length);
+      slot.classList.toggle("is-active", focused && !allSelected && i === caret);
+      slot.classList.toggle("is-selected", allSelected && i < digits.length);
+    });
+  }
+  document.addEventListener("input", (event) => {
+    if (event.target.matches?.(".otp-input")) syncOtp(event.target, true);
+  }, true);
+  for (const type of ["focusin", "focusout", "keyup", "click"]) {
+    document.addEventListener(type, (event) => {
+      if (event.target.matches?.(".otp-input")) syncOtp(event.target);
+    });
+  }
   document.addEventListener("submit", (event) => void submit(event), true);
   document.addEventListener("input", typedUsername, true);
   document.addEventListener(
@@ -553,6 +591,7 @@ export function createAccountConnection(host) {
         .forEach((field) => {
           field.value = "";
           field.defaultValue = "";
+          if (field.classList.contains("otp-input")) syncOtp(field);
         });
       resolver = null;
       twoFactor.forget();

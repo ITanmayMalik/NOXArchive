@@ -1,6 +1,7 @@
 /** Authenticator-app two-factor for the website. The setup key stays in this module's memory only. */
 import qrcode from "../../vendor/qrcode.js";
 import { esc } from "../../store.js";
+import { otpFieldMarkup } from "./auth-view.js";
 
 const ISSUER = "NOX Archive";
 
@@ -17,7 +18,7 @@ export function qrSvg(text) {
   return `<svg class="cloud-qr" viewBox="0 0 ${box} ${box}" role="img" aria-label="QR code for your authenticator app" shape-rendering="crispEdges"><rect width="${box}" height="${box}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
 }
 
-const setupView = (uri, key) => `<section class="cloud-auth cloud-factor-setup"><h3>Set up your authenticator</h3><p>Scan this with Google Authenticator, Microsoft Authenticator, 1Password or any authenticator app.</p>${qrSvg(uri)}<p class="cloud-qr-open"><a href="${esc(uri)}">Open in an authenticator app on this device</a></p><details><summary>Can't scan it? Enter the key by hand</summary><code class="cloud-qr-key">${esc(key.replace(/(.{4})/g, "$1 ").trim())}</code></details><form id="cloud-enroll-form"><label>6 digit code from the app<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Turn on two-factor</button></form></section>`;
+const setupView = (uri, key) => `<section class="cloud-auth cloud-factor-setup"><h3>Set up your authenticator</h3><p>Scan this with Google Authenticator, Microsoft Authenticator, 1Password or any authenticator app.</p>${qrSvg(uri)}<p class="cloud-qr-open"><a href="${esc(uri)}">Open in an authenticator app on this device</a></p><details><summary>Can't scan it? Enter the key by hand</summary><code class="cloud-qr-key">${esc(key.replace(/(.{4})/g, "$1 ").trim())}</code></details><form id="cloud-enroll-form"><div class="cloud-otp-group"><span class="cloud-otp-label">6-digit code from the app</span>${otpFieldMarkup(false)}</div><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Turn on two-factor</button></form></section>`;
 
 const confirmView = (password) => `<section class="cloud-auth"><h3>Confirm it's you</h3><p>${password ? "Enter your password to continue with two-factor." : "Sign in with Google again to continue with two-factor."}</p>${password ? '<form id="cloud-reauth-form"><label>Password<input name="password" type="password" autocomplete="current-password" maxlength="1024" required autofocus></label><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Continue</button></form>' : '<p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="two-factor-google">Continue with Google</button>'}</section>`;
 
