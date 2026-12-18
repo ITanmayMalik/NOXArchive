@@ -170,3 +170,13 @@ body[data-view="project"] .jira-table-wrap .jira-issue-table th:nth-last-child(2
 .project-settings-panel .settings-card .project-export-box { border: 0; padding: 0; background: transparent; }
 .project-settings-panel .settings-card .project-team-list { margin: 0; }
 .project-settings-panel .project-team-card { border: 1px solid var(--border); }
+/* Unsaved changes: a separate card that sits on top of the settings dialog. */
+.project-settings-shell { position: relative; }
+.unsaved-overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(8, 10, 8, .55); backdrop-filter: blur(3px); border-radius: inherit; animation: unsaved-in .16s ease; }
+.unsaved-overlay .unsaved-card { width: min(420px, 100%); display: grid; gap: 18px; padding: 24px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.unsaved-overlay .unsaved-guard-copy { display: grid; gap: 6px; }
+.unsaved-overlay .unsaved-guard-copy strong { font-size: 17px; }
+.unsaved-overlay .unsaved-guard-copy span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.unsaved-overlay .unsaved-guard-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+@keyframes unsaved-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .unsaved-overlay { animation: none; } }

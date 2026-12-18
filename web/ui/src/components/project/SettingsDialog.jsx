@@ -326,6 +326,21 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   return (
     <Modal title="Project settings" onClose={onClose} onBeforeClose={() => { if (!dirtyRef.current) return true; setPending({ type: "close" }); return false; }} fixed>
       <div className="project-settings-shell">
+        {pending && (
+          <div className="unsaved-overlay" role="alertdialog" aria-modal="true" aria-label="Unsaved changes">
+            <div className="unsaved-card">
+                    <div className="unsaved-guard-copy">
+                      <strong>Unsaved changes</strong>
+                      <span>{pending.type === "close" ? "Save or discard your edits before closing?" : "Save or discard your edits before switching tabs?"}</span>
+                    </div>
+                    <div className="unsaved-guard-actions">
+                      <button type="button" className="button ghost" onClick={() => setPending(null)}>Keep editing</button>
+                      <button type="button" className="button secondary unsaved-discard" onClick={discardAndContinue}>Discard</button>
+                      <button type="button" className="button primary" autoFocus onClick={saveAndContinue}>{pending.type === "close" ? "Save & close" : "Save & continue"}</button>
+                    </div>
+                  </div>
+          </div>
+        )}
         <nav className="project-settings-nav" aria-label="Project settings">
           <div className="project-settings-nav-head">
             <ProjectMark project={{ ...project, ...draft }} />
@@ -356,27 +371,13 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
             {panel}
           </div>
           <footer className="project-settings-footer">
-            {pending ? (
-              <div className="unsaved-guard" role="alert">
-                <div className="unsaved-guard-copy">
-                  <strong>Unsaved changes</strong>
-                  <span>{pending.type === "close" ? "Save or discard your edits before closing?" : "Save or discard your edits before switching tabs?"}</span>
-                </div>
-                <div className="unsaved-guard-actions">
-                  <button type="button" className="button ghost" onClick={() => setPending(null)}>Keep editing</button>
-                  <button type="button" className="button secondary unsaved-discard" onClick={discardAndContinue}>Discard</button>
-                  <button type="button" className="button primary" autoFocus onClick={saveAndContinue}>{pending.type === "close" ? "Save & close" : "Save & continue"}</button>
-                </div>
-              </div>
-            ) : (
-              <>
+            <>
                 <p id="project-settings-error" role="alert">{error}</p>
                 <div className="project-settings-footer-actions">
                   <button type="button" className="button secondary" onClick={requestClose}>{canSave ? "Cancel" : "Close"}</button>
                   {canSave && <button type="button" className="button primary" onClick={saveDetails}>Save changes</button>}
                 </div>
-              </>
-            )}
+            </>
           </footer>
         </div>
       </div>
