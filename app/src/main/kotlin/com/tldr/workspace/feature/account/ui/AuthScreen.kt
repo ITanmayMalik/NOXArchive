@@ -106,7 +106,7 @@ internal fun AuthPage(state: AuthState, model: AuthModel, theme: ThemeMode) {
                     AuthBackAction(enabled, model::signOut)
                 }
                 is AuthStep.ChooseUsername ->
-                    ChooseUsernameFields(step, enabled, state.notice, model::chooseUsername, model::signOut)
+                    OnboardingWizard(step, enabled, state.notice, theme, model::setTheme, model::chooseUsername, model::signOut)
             }
         }
     }
@@ -129,7 +129,7 @@ private fun AuthStep.heading(): AuthHeading = when (this) {
         "Add NOX Archive to an authenticator app to get codes for password sign-in.")
     is AuthStep.VerifyAuthenticator -> AuthHeading("Two-factor authentication", "Enter the current code from your authenticator.")
     is AuthStep.CheckingUsername -> AuthHeading("Checking your username")
-    is AuthStep.ChooseUsername -> AuthHeading("Choose a username", "Your username is unique, permanent, and saved in lowercase.")
+    is AuthStep.ChooseUsername -> AuthHeading("Welcome to NOX Archive", "A few quick steps to set up your account.")
     is AuthStep.Ready -> AuthHeading("Opening your workspace")
 }
 
