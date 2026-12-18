@@ -82,33 +82,70 @@ function surveySelect(name, label, options) {
   return `<label class="cloud-field"><span>${esc(label)}</span><select name="${esc(name)}" data-survey-select="${esc(name)}">${options.map(([value, text]) => `<option value="${esc(value)}">${esc(text)}</option>`).join("")}</select><input class="cloud-survey-other" name="${esc(name)}Other" data-survey-other="${esc(name)}" type="text" maxlength="80" hidden placeholder="Specify (optional)"></label>`;
 }
 
-/** Requests handle, display name, date of birth, and optional survey during first-time account onboarding. @returns {string} Onboarding form. */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Month, day and year pickers that compose one YYYY-MM-DD value, far quicker than scrolling a calendar. @param {string} value Existing date. @returns {string} Selects markup. */
+function dobSelects(value) {
+  const [y, m, d] = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split("-") : ["", "", ""];
+  const year = new Date().getFullYear(), pick = (a, b) => (String(Number(a)) === String(Number(b)) && a ? " selected" : "");
+  const months = MONTHS.map((n, i) => `<option value="${i + 1}"${pick(m, i + 1)}>${n}</option>`).join("");
+  const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${pick(d, i + 1)}>${i + 1}</option>`).join("");
+  const years = Array.from({ length: year - 1899 }, (_, i) => year - i).map((n) => `<option value="${n}"${pick(y, n)}>${n}</option>`).join("");
+  return `<div class="cloud-dob-row"><select data-dob-part="month" aria-label="Month"><option value="">Month</option>${months}</select><select data-dob-part="day" aria-label="Day"><option value="">Day</option>${days}</select><select data-dob-part="year" aria-label="Year"><option value="">Year</option>${years}</select></div>`;
+}
+export const WIZARD_TIPS = [
+  ["Boards that move", "Drag work items across your Kanban board, or plan a sprint from the backlog."],
+  ["An encrypted vault", "Keep API keys and secrets in a project vault that only opens with your password."],
+  ["Docs and sheets", "Write documents and build spreadsheets right next to your tasks."],
+  ["Chat with context", "Mention @teammates and link #project documents straight from a message."],
+  ["Insights at a glance", "See story point progress and cycle charts across all your projects."],
+  ["Take your work with you", "Export a project archive any time. Your work is never locked in."],
+  ["Resize your workspace", "Drag the line beside the sidebar to make it as wide as you like."],
+  ["Find anything fast", "Open the command palette to jump to projects, docs and actions."],
+];
+const wizardChips = (name, options, type) => options.filter(([value]) => value).map(([value, text]) => `<label class="cloud-chip"><input type="${type}" name="${esc(name)}" value="${esc(value)}" data-survey-select="${esc(name)}"><span>${esc(text)}</span></label>`).join("");
+const wizardOther = (name) => `<input class="cloud-survey-other" name="${esc(name)}Other" data-survey-other="${esc(name)}" type="text" maxlength="80" hidden placeholder="Tell us more (optional)">`;
+
+/** Requests handle, display name, date of birth, and optional survey during first-time account onboarding, one step at a time. @returns {string} Onboarding wizard. */
 export function usernameView({ displayName = "", username = "", birthDate = "", needsPassword = false } = {}) {
   const today = new Date().toISOString().slice(0, 10);
-  return `<section class="cloud-auth cloud-username cloud-onboarding"><ol class="cloud-steps" aria-label="Account setup"><li class="done">Account</li><li aria-current="step">Your profile</li>${needsPassword ? "<li>Password</li>" : ""}</ol>
-    <h3>Tell us a bit about you</h3><p>Pick your username and add your details to personalize your workspace.</p>
-    <form id="cloud-username-form" novalidate>
-      <div class="cloud-onboarding-fields">
-        <label class="cloud-field"><span>Username</span><span class="cloud-handle"><span class="cloud-at" aria-hidden="true">@</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" value="${esc(username)}" required autofocus placeholder="yourname" aria-describedby="cloud-username-state"></span></label>
-        <p id="cloud-username-state" class="cloud-username-state" aria-live="polite">3 to 24 letters, numbers or underscores</p>
-        <div class="cloud-onboarding-row">
-          <label class="cloud-field"><span>Display name</span><input name="displayName" autocomplete="name" maxlength="80" value="${esc(displayName)}" required placeholder="Your name"></label>
-          <label class="cloud-field"><span>Date of birth</span><input name="birthDate" type="date" autocomplete="bday" min="1900-01-01" max="${today}" value="${esc(birthDate)}" required></label>
+  const tip = WIZARD_TIPS[Math.floor(Math.random() * WIZARD_TIPS.length)];
+  return `<section class="cloud-auth cloud-username cloud-onboarding cloud-wizard">
+    <div class="cloud-wizard-main">
+      <div class="cloud-wizard-progress"><div class="cloud-wizard-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" aria-label="Setup progress"><i style="width:20%"></i></div><p class="cloud-wizard-count" aria-live="polite"><strong data-wizard-percent>20% done</strong><span data-wizard-count>Step 1 of 5</span></p></div>
+      <form id="cloud-username-form" data-step="1" data-steps="5" novalidate>
+        <div class="cloud-wizard-step" data-wizard-step="1">
+          <h3>Pick your username</h3><p>This is how teammates will find and mention you.</p>
+          <label class="cloud-field"><span>Username</span><span class="cloud-handle"><span class="cloud-at" aria-hidden="true">@</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" value="${esc(username)}" required autofocus placeholder="yourname" aria-describedby="cloud-username-state"></span></label>
+          <p id="cloud-username-state" class="cloud-username-state" aria-live="polite">4 to 24 letters, numbers or underscores. Capitals are saved as lowercase.</p>
         </div>
-        <fieldset class="cloud-survey">
-          <legend>Quick survey <small class="cloud-optional">Optional</small></legend>
-          <p class="cloud-survey-hint">Helps us decide which features to build next.</p>
-          <div class="cloud-survey-grid">
-            ${surveySelect("surveyProfession", "Profession", SURVEY_PROFESSIONS)}
-            ${surveySelect("surveyIndustry", "Industry", SURVEY_INDUSTRIES)}
-            ${surveySelect("surveyUseCase", "Primary use", SURVEY_USE_CASES)}
-          </div>
-        </fieldset>
-      </div>
-      <p id="cloud-auth-error" role="alert"></p>
-      <button class="button primary" type="submit">${needsPassword ? "Continue" : "Finish setup"}</button>
-    </form>
-    <button class="auth-link cloud-signout" type="button" data-cloud-action="signout">Sign out</button></section>`;
+        <div class="cloud-wizard-step" data-wizard-step="2" hidden>
+          <h3>A little about you</h3><p>We use this to personalize your workspace.</p>
+          <label class="cloud-field"><span>Display name</span><input name="displayName" autocomplete="name" minlength="4" maxlength="40" value="${esc(displayName)}" required placeholder="Your name"></label>
+          <fieldset class="cloud-dob"><legend>Date of birth</legend>${dobSelects(birthDate)}<input type="hidden" name="birthDate" value="${esc(birthDate)}"></fieldset>
+        </div>
+        <div class="cloud-wizard-step" data-wizard-step="3" hidden>
+          <h3>What do you do?</h3><p>Select one. You can skip this.</p>
+          <div class="cloud-chips" role="radiogroup" aria-label="Profession">${wizardChips("surveyProfession", SURVEY_PROFESSIONS, "radio")}</div>${wizardOther("surveyProfession")}
+        </div>
+        <div class="cloud-wizard-step" data-wizard-step="4" hidden>
+          <h3>Which industry?</h3><p>Select one. You can skip this.</p>
+          <div class="cloud-chips" role="radiogroup" aria-label="Industry">${wizardChips("surveyIndustry", SURVEY_INDUSTRIES, "radio")}</div>${wizardOther("surveyIndustry")}
+        </div>
+        <div class="cloud-wizard-step" data-wizard-step="5" hidden>
+          <h3>How will you use NOX Archive?</h3><p>Select all that apply. This helps us decide what to build next.</p>
+          <div class="cloud-chips" role="group" aria-label="Primary use">${wizardChips("surveyUseCase", SURVEY_USE_CASES, "checkbox")}</div>${wizardOther("surveyUseCase")}
+        </div>
+        <p id="cloud-auth-error" role="alert"></p>
+        <div class="cloud-wizard-actions">
+          <button class="button secondary" type="button" data-onboard-back hidden>Back</button>
+          <button class="button secondary" type="button" data-onboard-skip hidden>Skip</button>
+          <button class="button primary" type="submit" data-final-label="${needsPassword ? "Continue" : "Finish setup"}">Next</button>
+        </div>
+      </form>
+      <button class="auth-link cloud-signout" type="button" data-cloud-action="signout">Sign out</button>
+    </div>
+    <aside class="cloud-wizard-tip" aria-label="Did you know"><span class="cloud-wizard-tip-kicker">Did you know?</span><strong data-tip-title>${esc(tip[0])}</strong><p data-tip-body>${esc(tip[1])}</p></aside>
+  </section>`;
 }
 /** Offers a separate email password for accounts that first signed in via Google. @param {string} email Account email. @param {string} context onboarding or settings. @returns {string} Password setup form. */
 export function setPasswordView(email, context = "onboarding") {

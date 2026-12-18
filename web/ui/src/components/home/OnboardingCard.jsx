@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { update } from "../../core/workspace.js";
-import { removeSampleProject } from "../../../../dist/features/cloud/starter-workspace.js";
 import "./onboarding.css";
 
 const TOUR_STOPS = [
@@ -18,7 +17,7 @@ export default function OnboardingCard({ state }) {
   const checklistDismissed = !!onboarding.checklistDismissed;
   const tourDismissed = !!onboarding.tourDismissed;
   const sampleProject = (state.projects || []).find((p) => p?.isSample || p?.name === "Getting Started");
-  if (checklistDismissed && tourDismissed && !sampleProject) return null;
+  if (checklistDismissed && tourDismissed) return null;
 
   const realProjects = (state.projects || []).filter((p) => !p.cloudChatOnly && !p.isSample && p.name !== "Getting Started");
   const primaryProject = realProjects[0] || sampleProject || state.projects?.[0];
@@ -49,9 +48,6 @@ export default function OnboardingCard({ state }) {
     d.onboarding ||= {};
     d.onboarding.tourDismissed = true;
   });
-  const dropSample = () => update((d) => {
-    removeSampleProject(d);
-  });
 
   const stop = TOUR_STOPS[tourStep];
   return (
@@ -64,7 +60,6 @@ export default function OnboardingCard({ state }) {
               <p>{completedCount === steps.length ? "All set. You can dismiss this." : `${completedCount} of ${steps.length} done`}</p>
             </div>
             <div className="nox-onboarding-controls">
-              {sampleProject && <button type="button" className="button secondary" onClick={dropSample}>Remove sample project</button>}
               <button type="button" className="nox-onboarding-dismiss" onClick={dismissChecklist}>Dismiss checklist</button>
             </div>
           </div>
@@ -82,16 +77,6 @@ export default function OnboardingCard({ state }) {
             ))}
           </ul>
         </>
-      )}
-
-      {checklistDismissed && sampleProject && (
-        <div className="nox-onboarding-top">
-          <div>
-            <h2>Sample project active</h2>
-            <p>You can remove the pre-filled “Getting Started” sample project anytime in one click.</p>
-          </div>
-          <button type="button" className="button secondary" onClick={dropSample}>Remove sample project</button>
-        </div>
       )}
 
       {!tourDismissed && (
