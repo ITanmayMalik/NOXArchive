@@ -300,3 +300,10 @@ body :is(.auth-page-close, .nox-pop-close, .nox-upsell-x) { display: inline-grid
 /* Voice typing and send sit apart so one is not tapped by mistake for the other. */
 :root body .chat-thread form.composer .composer-bottom { gap: 14px; }
 :root body .chat-thread form.composer .voice-button { margin-right: 6px; }
+/* Touch screens: links, dropdowns and checklist ticks get the same 44px reach as buttons. */
+@media (pointer: coarse) {
+  :root body :is(select, .nox-onboarding-step-link, .nox-slider-item, .app-footer a, .app-footer-logo, .nox-upsell-x, .nox-onboarding-dismiss) { min-height: 44px; display: inline-flex; align-items: center; }
+  :root body select { display: block; }
+  :root body :is(.nox-onboarding-check, .nox-upsell-x) { min-width: 44px; }
+  :root body .app-footer a { padding-block: 10px; }
+}
