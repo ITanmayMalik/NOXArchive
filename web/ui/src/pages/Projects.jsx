@@ -90,10 +90,17 @@ export default function Projects() {
               onToggleStar={(item) => showToast(toggleProjectStar(item.id))}
             />
           ))
+        ) : !query.trim() && projects.length === 0 ? (
+          <div className="empty-state">
+            <h2>No projects yet</h2>
+            <p>Create your first project to organize work items, documents, and sprints.</p>
+            <button type="button" className="button primary" style={{ marginTop: "12px" }} onClick={openCreate}>Create project</button>
+          </div>
         ) : (
           <div className="empty-state">
             <h2>No matching projects</h2>
-            <p>Try another name, or create a new project.</p>
+            <p>Try another search term, or create a new project.</p>
+            <button type="button" className="button secondary" style={{ marginTop: "12px" }} onClick={() => setQuery("")}>Clear search</button>
           </div>
         )}
       </div>
@@ -104,7 +111,7 @@ export default function Projects() {
           onCreated={(project) => {
             setModal(null);
             const invites = project.pendingInvites.length;
-            showToast(invites ? `Project created. ${invites} email invitations saved as pending.` : "Project created.");
+            showToast(invites ? `Project created. ${invites} email ${invites === 1 ? "invitation" : "invitations"} saved as pending.` : "Project created.");
             navigate(`/project/${encodeURIComponent(project.id)}/summary`);
           }}
         />

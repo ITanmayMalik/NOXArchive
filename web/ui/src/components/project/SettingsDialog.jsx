@@ -6,9 +6,11 @@ import { PROJECT_ICONS, PROJECT_COLORS, projectTeammates } from "../../../../dis
 import { projectIconLabel, projectIconSvg, resolveProjectIcon } from "../../../../dist/features/project-icons.js";
 import { canManageLocalProject } from "../../../../dist/features/cloud/project-ownership.js";
 import { currentPlan, projectSeats } from "../../../../dist/features/plans.js";
+import { availableRolesForPlan, canDefineCustomRoles, memberRole, roleLabel } from "../../../../dist/features/project-roles.js";
 import { initials } from "../../../../dist/store.js";
 import { projectMembers, ownerName, memberName, memberKey } from "../../pages/project/members.js";
-import { addPeople, removePeople, invitePeople, cancelInvite, saveProjectDetails, deleteProject } from "../../pages/project/actions.js";
+import { addPeople, removePeople, invitePeople, cancelInvite, saveProjectDetails, deleteProject, setMemberRole } from "../../pages/project/actions.js";
+import { downloadWorkspaceExport } from "../../core/workspace-export.js";
 import { Icon, Modal, ProjectMark } from "./legacy.jsx";
 import { svgElement } from "./svg.jsx";
 import HoldButton from "../HoldButton.jsx";
@@ -17,8 +19,9 @@ const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 export default function SettingsDialog({ projectId, initialTab = "general", onClose, onSaved }) {
   const navigate = useNavigate(), uid = useId().replace(/:/g, "");
-  const project = useWorkspace((s) => s.projects.find((p) => p.id === projectId));
-  const directs = useWorkspace((s) => s.directs);
+  const workspace = useWorkspace();
+  const project = workspace.projects.find((p) => p.id === projectId);
+  const directs = workspace.directs;
   const [rawTab, setTab] = useState(initialTab);
   const [draft, setDraft] = useState(() => ({
     name: project?.name || "",
@@ -49,6 +52,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const members = projectMembers(project);
   const present = new Set(members.map(memberKey)), addable = projectTeammates({ directs }).filter((n) => !present.has(memberKey(n)));
   const invites = (project.pendingInvites || []).filter((i) => i.status === "pending"), plan = currentPlan();
+  const atMemberLimit = plan.members !== null && projectSeats(project) >= plan.members;
   const result = (r) => { setError(r.ok ? "" : r.message); return r; };
   const updateDraft = (patch) => { setDraft({ ...draft, ...patch }); setPending(null); };
 
@@ -67,14 +71,23 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
     if (requestTab(next)) requestAnimationFrame(() => document.getElementById(`${uid}-${next}`)?.focus());
   };
 
-  const roleOf = (m) => (memberKey(m) === memberKey(ownerLabel) ? "Owner" : "Member");
-  const person = (m, action) => (
-    <li key={memberKey(m)}>
-      <span className="avatar blue" aria-hidden="true">{initials(memberName(m))}</span>
-      <span className="project-team-name"><strong>{memberName(m)}</strong><small>{roleOf(m)}</small></span>
-      {action}
-    </li>
-  );
+  const roleOf = (m) => roleLabel(project, memberRole(project, memberName(m)));
+  const assignableRoles = availableRolesForPlan(plan.id).filter((r) => r !== "owner");
+  const person = (m, action) => {
+    const name = memberName(m), roleId = memberRole(project, name), isOwner = roleId === "owner";
+    return (
+      <li key={memberKey(m)}>
+        <span className="avatar blue" aria-hidden="true">{initials(name)}</span>
+        <span className="project-team-name"><strong>{name}</strong><small>{roleLabel(project, roleId)}</small></span>
+        {owner && !isOwner ? (
+          <select className="project-role-select" aria-label={`Role for ${name}`} value={assignableRoles.includes(roleId) ? roleId : "member"} onChange={(e) => result(setMemberRole(projectId, name, e.target.value))}>
+            {assignableRoles.map((r) => <option key={r} value={r}>{roleLabel(project, r)}</option>)}
+          </select>
+        ) : null}
+        {action}
+      </li>
+    );
+  };
 
   const saveDetails = () => {
     const r = result(saveProjectDetails(projectId, draft));
@@ -136,6 +149,13 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
           </div>
         </fieldset>
       </form>
+      <div className="project-export-box">
+        <div>
+          <strong>Portable project export</strong>
+          <small className="muted">Download tasks, sprints, docs, sheets, and chat history as JSON on any plan (vault keys excluded). Scheduled cloud backups are coming soon for paid plans.</small>
+        </div>
+        <button type="button" className="button secondary" onClick={() => downloadWorkspaceExport(workspace, { projectId: project.id })}>Export project archive</button>
+      </div>
     </div>
   ) : (
     <div className="project-settings-panel">
@@ -148,6 +168,13 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
           <div><strong>{project.name}</strong><small>{project.description || "No description yet."}</small></div>
         </div>
         <p className="muted">Only the project owner (<strong>{ownerLabel}</strong>) can change these settings or delete this project.</p>
+        <div className="project-export-box">
+          <div>
+            <strong>Portable project export</strong>
+            <small className="muted">Download your copy of this project’s tasks, docs, sheets, and chat history as JSON.</small>
+          </div>
+          <button type="button" className="button secondary" onClick={() => downloadWorkspaceExport(workspace, { projectId: project.id })}>Export project archive</button>
+        </div>
       </div>
     </div>
   );
@@ -166,6 +193,13 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
               ? <button type="button" className="button secondary project-team-remove" aria-label={`Remove ${memberName(m)} from this project`} onClick={() => result(removePeople(projectId, [m]))}>Remove</button>
               : null))}
           </ul>
+          <p className="muted" style={{ fontSize: "12.5px", marginTop: "8px" }}>
+            {canDefineCustomRoles(plan.id)
+              ? "Business plan: Owner, Admin, Member, Viewer, and Client guest roles available (custom roles & server-side enforcement coming with backend update)."
+              : plan.priceCents > 0
+                ? "Paid plan: Owner, Admin, Member, and Viewer roles available."
+                : "Free plan: Owner and Member roles included. Upgrade to Premium or Business for Admin, Viewer, and Client guest roles."}
+          </p>
         </div>
         {owner ? (
           <div className="project-team-card">
@@ -173,9 +207,10 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
               <h4>Invite by email</h4>
               <div className="project-team-invite">
                 <input type="text" id="project-team-email" autoComplete="off" maxLength={254} placeholder="teammate@example.com" aria-label="Invite by email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (result(invitePeople(projectId, email)).ok) setEmail(""); } }} />
-                <button type="button" className="button primary" disabled={!plan.invitations} onClick={() => { if (result(invitePeople(projectId, email)).ok) setEmail(""); }}>Invite</button>
+                <button type="button" className="button primary" disabled={!plan.invitations || atMemberLimit} onClick={() => { if (result(invitePeople(projectId, email)).ok) setEmail(""); }}>Invite</button>
               </div>
-              {!plan.invitations && <p className="muted">Your plan does not include invitations. Upgrade to invite by email.</p>}
+              {!plan.invitations && <p className="muted">Guest mode is local only. Create a free account to invite teammates by email.</p>}
+              {plan.invitations && atMemberLimit && <p className="muted">This project reached the {plan.name} limit of {plan.members} people. Remove a member or upgrade to invite more.</p>}
             </div>
             {addable.length > 0 && (
               <div className="project-team-add">

@@ -156,7 +156,7 @@ export function createSocialService({ sdk, db }, identity) {
   }
   /** Invites one registered username without silently adding them to the group. @param {string} spaceId Existing group. @param {string} handle Target handle. @param {string} id Stable request ID. @returns {Promise<string>} Invitation ID. */
   async function inviteGroup(spaceId, handle, id = crypto.randomUUID()) {
-    await requireFeature("invitations");
+    await requireFeature("standaloneGroups");
     const peer = await lookup(handle);
     await requirePeer(peer.uid);
     const space = sdk.doc(db, "contextChatSpaces", spaceId),

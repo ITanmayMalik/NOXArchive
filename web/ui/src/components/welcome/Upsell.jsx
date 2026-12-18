@@ -7,9 +7,9 @@ import { audience } from "./plan.js";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 /** [guest message, free-plan message] per page. Every claim matches the plan table in plans.js. */
 const MESSAGES = {
-  home: ["Your work only lives in this browser. A free account backs it up and syncs it with Android.", "Keep secrets with your work: the encrypted vault comes with Premium."],
-  projects: ["Guests get 1 project. A free account gives you 3.", "Free stops at 3 projects. Premium gives you 10, with 25 people."],
-  docs: ["Sync your documents to your phone with a free account.", "Writing something big? Premium documents can be 4× larger."],
+  home: ["Your work only lives in this browser. A free account backs it up (200 MB pooled) and syncs with Android.", "Keep secrets safe: Premium adds the encrypted vault (10 keys/project), DMs, and 2 GB pooled storage."],
+  projects: ["Guests save locally only with no sync or backup. Create a free account for 5 synced projects and project chats.", "Free includes 5 projects (up to 5 people each). Upgrade to Premium for unlimited projects and 15 people each."],
+  docs: ["Sync your documents and spreadsheets to your phone with a free account.", "Writing something big? Premium notes hold 4× more (4 MB) with 2 GB pooled storage."],
 };
 
 /** A small, dismissible nudge about what the person doesn't have yet. Hidden for paid plans and the demo. */

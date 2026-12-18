@@ -27,8 +27,8 @@
 .drive .is-grid .drive-preview { display: flex; justify-content: center; align-items: flex-start; height: 130px; overflow: hidden; padding: 12px; border-radius: 10px; background: var(--wash); font-size: 10px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .drive .is-grid .drive-preview.is-sheet { padding: 8px; align-items: stretch; white-space: normal; }
 .drive .is-grid .drive-sheet-preview { width: 100%; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
-.drive .is-grid .drive-sheet-preview table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9px; line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; }
-.drive .is-grid .drive-sheet-preview td { padding: 3px 5px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drive .is-grid .drive-sheet-preview table { width: 113.6%; height: 113.6%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums; }
+.drive .is-grid .drive-sheet-preview td { padding: 2px 4px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drive .is-grid .drive-sheet-preview td:last-child { border-right: 0; }
 .drive .is-grid .drive-sheet-preview tr:last-child td { border-bottom: 0; }
 .drive .is-grid .drive-sheet-preview tr.is-head td { background: var(--accent-soft); font-weight: 700; color: var(--ink); }
@@ -56,6 +56,7 @@
 :root body .drive .page-heading .heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 :root body .drive .page-heading h1 { white-space: nowrap; }
 :root body .drive .page-heading .document-library-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+:root body .drive .page-heading .document-library-actions .button span { display: inline; white-space: nowrap; }
 
 .drive .drive-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 12px 0 4px; font-size: 14px; line-height: 1; color: var(--muted); }
 .drive .drive-step { display: inline-flex; align-items: center; gap: 4px; }

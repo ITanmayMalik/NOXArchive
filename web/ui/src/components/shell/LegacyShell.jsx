@@ -34,6 +34,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
         <div className="sidebar-utility-row" aria-label="Workspace tools">
           <div id="app-download-slot"></div>
           <button className="plan-shortcut" data-action="view-plans" aria-label="View plans" title="View plans"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span>Plans</span></button>
+          <button className="plan-shortcut" data-action="view-help" aria-label="Help and feedback" title="Help, changelog and feedback"><Icon name="info" /><span>Help</span></button>
         </div>
         <button className="profile" data-action="settings" title="Account settings">
           <span className="avatar mine" aria-hidden="true"><MyFace /></span
@@ -57,6 +58,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
           <button id="account-sync-status" className="cloud-sync-status" type="button" data-cloud-action="account" data-phase={signedInAccount() || rememberedAccount() || rememberedSignIn() ? "account" : "guest"} title={rememberedAccount()?.email ? `${rememberedAccount().email} · Synced with your account` : "Sign in to sync with Android"}>{signedInAccount() || rememberedAccount() || rememberedSignIn() ? "Synced with your account" : "Sign in"}</button>
           <button id="notifications-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="notification-center" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications"><Icon name="bell" /></button>
           <button id="invitations-toggle" type="button" className="icon-button header-center-toggle" popoverTarget="invitation-center" aria-label="Invitations" aria-haspopup="dialog" aria-expanded="false" title="Invitations"><Icon name="mail" /></button>
+          <button type="button" className="icon-button" data-action="view-help" aria-label="Help, changelog and feedback" title="Help & feedback"><Icon name="info" /></button>
           <a id="document-home" className="icon-button" href="/" aria-label="Go to Home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></a>
           <button id="mobile-shortcuts-toggle" className="icon-button" type="button" aria-label="Open starred shortcuts" title="Starred shortcuts">☆</button>
           <button className="icon-button" data-action="import-files" aria-label="Import notes or work items" title="Import notes or work items"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7z"/><path d="M14 3v4h4"/><path d="M12 10.5v6m0 0-2.5-2.5M12 16.5l2.5-2.5"/></svg></button>
@@ -90,6 +92,7 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
               <li><a href="/legal/billing.html">Billing</a></li>
               <li><a href="/legal/security.html">Security</a></li>
               <li><a href="/legal/index.html">All policies</a></li>
+              <li><a href="/help">Help &amp; changelog</a></li>
               <li><a href="mailto:info@noxstdio.com">Contact</a></li>
             </ul>
           </nav>

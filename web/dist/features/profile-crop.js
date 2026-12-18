@@ -45,7 +45,7 @@ function encodeCrop(canvas) {
  * @param {string} options.title Visible dialog heading.
  * @returns {Promise<string|null>} Normalized cropped JPEG, or null when Cancel or Escape is used.
  */
-export async function cropProfilePhoto(file,{title="Adjust your profile photo"}={}) {
+export async function cropProfilePhotoWithState(file, { title = "Adjust your profile photo", initialCrop = null } = {}) {
   const bitmap = await cropBitmap(file);
   try {
     return await new Promise((resolve, reject) => {
@@ -54,16 +54,19 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
       dialog.setAttribute("aria-labelledby", "profile-crop-title");
       dialog.setAttribute("aria-describedby", "profile-crop-instructions");
       dialog.tabIndex = -1;
+      const seedZoom = Number.isFinite(initialCrop?.zoom) ? cropClamp(initialCrop.zoom, 1, 4) : 1;
+      const seedH = Number.isFinite(initialCrop?.horizontal) ? cropClamp(initialCrop.horizontal, -100, 100) : 0;
+      const seedV = Number.isFinite(initialCrop?.vertical) ? cropClamp(initialCrop.vertical, -100, 100) : 0;
       dialog.innerHTML = `<div class="profile-crop-heading"><div><h2 id="profile-crop-title">${esc(title)}</h2><p>${esc(file.name)}</p></div><button type="button" class="profile-crop-close" data-crop-action="cancel" aria-label="Cancel photo crop">${icon("close")}</button></div>
         <div class="profile-crop-content"><div class="profile-crop-stage"><canvas tabindex="0" role="img" aria-label="Full photo preview with circular crop overlay"></canvas></div>
         <p id="profile-crop-instructions">Drag the circle directly on the photo to frame it. Use the slider or scroll to zoom, or arrow keys to nudge.</p>
-        <label class="profile-crop-control" for="profile-crop-zoom"><span>Zoom <output id="profile-crop-zoom-value">100%</output></span><input id="profile-crop-zoom" type="range" min="1" max="4" step="0.05" value="1"></label>
+        <label class="profile-crop-control" for="profile-crop-zoom"><span>Zoom <output id="profile-crop-zoom-value">${Math.round(seedZoom * 100)}%</output></span><input id="profile-crop-zoom" type="range" min="1" max="4" step="0.05" value="${seedZoom}"></label>
         <p class="profile-crop-error" role="status" aria-live="polite"></p></div>
         <div class="profile-crop-actions"><button type="button" class="profile-crop-reset" data-crop-action="reset">Reset</button><button type="button" class="button secondary" data-crop-action="cancel">Cancel</button><button type="button" class="button primary" data-crop-action="save">Save photo</button></div>`;
       const controller = new AbortController(), signal = controller.signal;
       const canvas = dialog.querySelector("canvas"), context = canvas.getContext("2d");
       let settled = false, drag = null;
-      const state = { zoom: 1, horizontal: 0, vertical: 0 };
+      const state = { zoom: seedZoom, horizontal: seedH, vertical: seedV };
 
       /** Completes the dialog exactly once and restores the underlying Settings modal. @param {string|null} result Saved photo or cancellation. */
       function finish(result) {
@@ -140,7 +143,7 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
         if (action === "cancel") finish(null);
         if (action === "reset") { state.zoom = 1; state.horizontal = state.vertical = 0; draw(); }
         if (action === "save") {
-          try { finish(saveCrop()); }
+          try { finish({ dataUrl: saveCrop(), crop: { zoom: state.zoom, horizontal: state.horizontal, vertical: state.vertical } }); }
           catch (error) { dialog.querySelector(".profile-crop-error").textContent = error.message; }
         }
       }
@@ -219,4 +222,15 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
       catch (error) { controller.abort(); dialog.remove(); reject(error); }
     });
   } finally { bitmap.close(); }
+}
+
+/**
+ * Backward-compatible wrapper returning only the cropped JPEG data URL.
+ * @param {File} file User-selected local JPEG, PNG or WebP.
+ * @param {object} options Optional crop presentation labels.
+ * @returns {Promise<string|null>} Normalized cropped JPEG, or null when cancelled.
+ */
+export async function cropProfilePhoto(file, options = {}) {
+  const result = await cropProfilePhotoWithState(file, options);
+  return result ? result.dataUrl : null;
 }

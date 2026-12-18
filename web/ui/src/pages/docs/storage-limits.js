@@ -33,12 +33,21 @@ export function formatBytes(bytes) {
   return `${Math.max(1, Math.round(value / 1000))} KB`;
 }
 
-/** Usage label such as "12.4 of 50 MB" ("12.4 MB used" when uncapped). */
+/** Usage fraction clamped to 0..1 so the progress bar strictly matches the reported usage. */
+export function meterRatio(plan, usage) {
+  const { totalBytes } = limitsFor(plan);
+  if (!totalBytes || !Number.isFinite(usage) || usage <= 0) return 0;
+  return Math.min(1, usage / totalBytes);
+}
+
+/** Usage label matching the meter bar: shows KB when below 0.05 MB/GB so non-zero usage never reads "0.0" while filled. */
 export function meterLabel(plan, usage) {
   const { totalBytes } = limitsFor(plan);
-  if (totalBytes === null) return `${formatBytes(usage)} used · no total limit`;
+  if (totalBytes === null) return `${formatBytes(usage)} used`;
   const unit = totalBytes >= GB ? GB : MB, name = unit === GB ? "GB" : "MB";
-  return `${(usage / unit).toFixed(1)} of ${totalBytes / unit} ${name}`;
+  const value = Math.max(0, Number(usage) || 0);
+  if (value > 0 && value / unit < 0.05) return `${formatBytes(value)} of ${totalBytes / unit} ${name}`;
+  return `${(value / unit).toFixed(1)} of ${totalBytes / unit} ${name}`;
 }
 
 /** Decides whether a file of `fileSize` bytes may be added given current `usage`. @returns {{ok:boolean, reason:string}} */

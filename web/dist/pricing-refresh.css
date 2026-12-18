@@ -112,11 +112,11 @@
 .business-seat-unit { margin-bottom:16px; }
 @media (max-width:450px) { .business-seat-picker { align-items:flex-start; flex-direction:column; } }
 
-/* Share content tracks within each visible card row, so wrapped copy cannot shift a neighboring CTA. */
-@media (min-width:761px) {
+/* Share content tracks within each visible card row only when all five tiers sit in one row. */
+@media (min-width:1280px) {
  .nox-pricing .plan-grid { grid-auto-rows:auto; }
- :root body[data-view="plans"] .pricing-editorial .plan-card { display:grid; grid-template-rows:subgrid; grid-row:span 14; row-gap:0; }
- .nox-pricing .plan-card-content { display:grid; grid-template-rows:subgrid; grid-row:span 14; row-gap:0; }
+ :root body[data-view="plans"] .pricing-editorial .plan-card { display:grid; grid-template-rows:subgrid; grid-row:span 16; row-gap:0; }
+ .nox-pricing .plan-card-content { display:grid; grid-template-rows:subgrid; grid-row:span 16; row-gap:0; }
 }
 
 .business-seat-stepper input { width:76px; min-height:40px; padding:6px; text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); }
@@ -138,5 +138,5 @@
 .plan-comparison-status svg { width:15px; height:15px; flex-shrink:0; margin-top:2px; color:var(--accent); }
 .plan-comparison-status.plan-feature-unavailable svg { color:var(--muted); }
 
-@media(min-width:761px) { .nox-pricing .plan-card .plan-feature-list { display:grid; grid-template-rows:subgrid; grid-row:span 10; row-gap:9px; } }
+@media(min-width:1280px) { .nox-pricing .plan-card .plan-feature-list { display:grid; grid-template-rows:subgrid; grid-row:span 12; row-gap:9px; } }
 

@@ -73,19 +73,19 @@ export default function Welcome() {
       {popup === "guest" && (
         <Popup title="You're not signed in" onClose={() => setPopup(null)}>
           <p>This is saved <strong>only in this browser</strong>. If you clear your browser or switch devices, it's gone.</p>
-          <p>A free account keeps it backed up, syncs it with the Android app and gives you 3 projects instead of 1.</p>
+          <p>A free account backs up up to 5 projects with 200 MB pooled storage, syncs with Android, and adds project chats and invitations.</p>
           <button type="button" className="button primary" onClick={() => go("/signup", () => setPopup(null))}>Create a free account</button>
           <button type="button" className="button secondary" onClick={() => setPopup(null)}>Keep working locally</button>
         </Popup>)}
       {popup === "plan" && (
         <Popup title="Pick how you want to start" onClose={closePlan}>
           <div className="nox-plans">
-            <section><h3>Free</h3><strong>$0</strong><ul><li>3 projects</li><li>10 people</li><li>Sync with Android</li></ul>
+            <section><h3>Free</h3><strong>CA$0</strong><ul><li>5 projects (owned &amp; joined)</li><li>Up to 5 people per project</li><li>Project chats &amp; sync with Android</li></ul>
               <button type="button" className="button secondary" onClick={closePlan}>Continue on Free</button></section>
-            <section className="best"><h3>Premium</h3><strong>$9.99<small> / month</small></strong><ul><li>10 projects, 25 people</li><li>Encrypted vault</li><li>Chats, messages and invitations</li><li>4× bigger documents</li></ul>
+            <section className="best"><h3>Premium</h3><strong>CA$9.99<small> / month</small></strong><ul><li>Unlimited projects, 15 people each</li><li>Encrypted vault (10 keys/project)</li><li>DMs, group chats &amp; 2 GB pooled storage</li><li>4× bigger documents (4 MB)</li></ul>
               <button type="button" className="button primary" onClick={() => go("/plans", closePlan)}>See Premium</button></section>
           </div>
-          <p className="nox-fine">Nothing is charged here. You can change your plan any time.</p>
+          <p className="nox-fine">Nothing is charged here. You can review or change your plan any time.</p>
         </Popup>)}
     </>
   );

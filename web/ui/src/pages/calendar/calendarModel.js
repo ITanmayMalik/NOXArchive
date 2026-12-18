@@ -32,6 +32,31 @@ export const monthLabel = (day) => parse(day).toLocaleDateString(undefined, { mo
 export const fullDate = (day) => parse(day).toLocaleDateString(undefined, { dateStyle: "full" });
 export const shortDate = (day) => parse(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
+export const REPEAT_OPTIONS = [
+  ["", "Does not repeat"],
+  ["daily", "Daily"],
+  ["weekly", "Weekly"],
+  ["monthly", "Monthly"],
+];
+
+/** Computes the next local ISO day for a recurring task when completed. */
+export function nextRecurringDue(due, repeat) {
+  if (!validCalendarDay(due)) return "";
+  if (repeat === "daily") return shiftDay(due, 1);
+  if (repeat === "weekly") return shiftDay(due, 7);
+  if (repeat === "monthly") return shiftMonth(due, 1);
+  return "";
+}
+
+/** Returns the browser's active IANA timezone so dates anchor to local days. */
+export function localTimezoneLabel() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
+  } catch {
+    return "Local time";
+  }
+}
+
 /** Collects one project's dated work items and sprints, plus a count of undated work. */
 export function projectSchedule(state, projectId) {
   return {

@@ -11,7 +11,7 @@ export default function ComparisonTable() {
         <p>A check means included. An X means unavailable on that plan.</p>
       </header>
       <div className="plan-comparison-scroll" role="region" aria-label="Plan feature comparison" tabIndex={0}>
-        <table>
+        <table className="plan-comparison-table-five">
           <caption className="sr-only">NOX Archive account plan features and limits</caption>
           <thead>
             <tr>
@@ -39,7 +39,7 @@ export default function ComparisonTable() {
           </tbody>
         </table>
       </div>
-      <p className="comparison-footnote">Owned and joined projects count toward your project limit. Free has no chats and cannot send invitations, use DMs or access the vault. Business members require paid seats. Note limits are per note or import; vault imports have separate safety limits.</p>
+      <p className="comparison-footnote">Owned and joined projects count toward Free’s 5-project limit. Storage and vault key caps are pooled per workspace/project (never per member). Upgrading keeps your existing projects and chat history in the same account. Items marked coming soon are not yet live.</p>
     </section>
   );
 }

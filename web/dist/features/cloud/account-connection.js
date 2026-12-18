@@ -30,6 +30,7 @@ import { authScreen as signInView } from "../auth/auth-markup.js";
 import { createSocialController } from "../social/social-controller.js";
 import { createCloudChat } from "./cloud-chat.js";
 import { sameData } from "./workspace-merge.js";
+import { checkSignupRateLimit, recordSignupAttempt } from "./signup-rate-limit.js";
 
 /** Connects real Firebase identity to account-private Android-compatible workspace sync. @param {object} host Storage, rendering and dialog callbacks. @returns {object} Local-save and connection controls. */
 export function createAccountConnection(host) {
@@ -299,6 +300,9 @@ export function createAccountConnection(host) {
             : {}),
           ...(pendingProfile.birthDate
             ? { birthDate: pendingProfile.birthDate }
+            : {}),
+          ...(pendingProfile.onboardingSurvey
+            ? { onboardingSurvey: pendingProfile.onboardingSurvey }
             : {}),
         };
         pendingProfile = null;
@@ -616,11 +620,28 @@ export function createAccountConnection(host) {
           throw Error("Enter a valid date of birth.");
         }
         await claimUsername(username);
+        const surveyVal = (field) => String(data.get(field) || "").trim().slice(0, 80);
+        const onboardingSurvey = {
+          profession: surveyVal("surveyProfession"),
+          professionOther: surveyVal("surveyProfessionOther"),
+          industry: surveyVal("surveyIndustry"),
+          industryOther: surveyVal("surveyIndustryOther"),
+          useCase: surveyVal("surveyUseCase"),
+          useCaseOther: surveyVal("surveyUseCaseOther"),
+          answeredAt: Date.now(),
+        };
+        const hasSurveyAnswer =
+          onboardingSurvey.profession || onboardingSurvey.industry || onboardingSurvey.useCase;
         const user = auth.currentUser;
         if (user && displayName)
           await sdk.updateProfile(user, { displayName }).catch(() => {});
         if (user) {
-          pendingProfile = { uid: user.uid, displayName, birthDate };
+          pendingProfile = {
+            uid: user.uid,
+            displayName,
+            birthDate,
+            ...(hasSurveyAnswer ? { onboardingSurvey } : {}),
+          };
           pendingStarter = { uid: user.uid };
           if (!hasPasswordProvider(user)) {
             pendingOnboarding = { uid: user.uid, username, displayName, birthDate };
@@ -688,12 +709,15 @@ export function createAccountConnection(host) {
         await changed(result.user);
         if (again) verified();
       } else if (form.dataset.mode === "signup") {
+        const rate = checkSignupRateLimit();
+        if (!rate.ok) throw Error(rate.reason);
         desiredUsername = String(data.get("username")).trim().toLowerCase();
         const result = await sdk.createUserWithEmailAndPassword(
           auth,
           String(data.get("email")).trim(),
           String(data.get("password")),
         );
+        recordSignupAttempt();
         await sdk.sendEmailVerification(result.user, {
           url: "https://noxarchive.web.app/auth/verified",
           handleCodeInApp: true,
@@ -783,6 +807,15 @@ export function createAccountConnection(host) {
   }
   document.addEventListener("submit", (event) => void submit(event), true);
   document.addEventListener("input", typedUsername, true);
+  document.addEventListener("change", (event) => {
+    const select = event.target.closest?.("[data-survey-select]");
+    if (!select) return;
+    const other = select.form?.querySelector?.(`[data-survey-other="${select.dataset.surveySelect}"]`);
+    if (!other) return;
+    const show = select.value === "other";
+    other.hidden = !show;
+    if (show) other.focus();
+  }, true);
   document.addEventListener(
     "beforetoggle",
     (event) => {

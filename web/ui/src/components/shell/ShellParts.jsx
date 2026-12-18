@@ -20,5 +20,5 @@ export const destinations = [["home", "Home"], ["projects", "Projects"], ["docs"
 const link = (active) => ([name, label]) => (
   <a key={name} href={`/${name}`} aria-label={label} title={label} aria-current={name === active ? "page" : undefined}><Icon name={name === "docs" ? "note" : name} /><span>{label}</span></a>);
 export const MainNav = ({ active }) => <nav id="main-nav">{destinations.map(link(active))}</nav>;
-export const MobileNav = ({ active }) => <nav className="mobile-nav" id="mobile-nav" aria-label="Main navigation">{destinations.filter(([n]) => n !== "docs").map(link(active))}</nav>;
+export const MobileNav = ({ active }) => <nav className="mobile-nav" id="mobile-nav" aria-label="Main navigation">{destinations.map(link(active))}</nav>;
 

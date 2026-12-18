@@ -45,7 +45,44 @@ export function factorView(factors) {
 export function verifyView(email) {
   return `<section class="cloud-auth"><h3>Verify your email</h3><p>We sent a verification link to <strong>${esc(email)}</strong>. Verify your address, then return here.</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="verified">I have verified my email</button><button class="button secondary" type="button" data-cloud-action="resend">Resend verification email</button><button class="button secondary" type="button" data-cloud-action="signout">Use a different account</button></section>`;
 }
-/** Requests handle, display name, and date of birth during first-time account onboarding. @returns {string} Onboarding form. */
+const SURVEY_PROFESSIONS = [
+  ["", "Prefer not to say"],
+  ["developer", "Software developer"],
+  ["student", "Student"],
+  ["designer", "Designer"],
+  ["pm", "Product / project manager"],
+  ["founder", "Founder / business owner"],
+  ["researcher", "Researcher / academic"],
+  ["operations", "Operations / finance"],
+  ["other", "Other"],
+];
+const SURVEY_INDUSTRIES = [
+  ["", "Prefer not to say"],
+  ["tech", "Technology & software"],
+  ["education", "Education"],
+  ["creative", "Creative & media"],
+  ["retail", "Retail & e-commerce"],
+  ["finance", "Finance & consulting"],
+  ["healthcare", "Healthcare"],
+  ["trades", "Construction & trades"],
+  ["nonprofit", "Non-profit"],
+  ["other", "Other"],
+];
+const SURVEY_USE_CASES = [
+  ["", "Prefer not to say"],
+  ["personal", "Personal projects"],
+  ["commercial", "Work / commercial"],
+  ["student", "School / student"],
+  ["startup", "Startup / small team"],
+  ["freelance", "Freelance / client work"],
+  ["other", "Other"],
+];
+
+function surveySelect(name, label, options) {
+  return `<label class="cloud-field"><span>${esc(label)}</span><select name="${esc(name)}" data-survey-select="${esc(name)}">${options.map(([value, text]) => `<option value="${esc(value)}">${esc(text)}</option>`).join("")}</select><input class="cloud-survey-other" name="${esc(name)}Other" data-survey-other="${esc(name)}" type="text" maxlength="80" hidden placeholder="Specify (optional)"></label>`;
+}
+
+/** Requests handle, display name, date of birth, and optional survey during first-time account onboarding. @returns {string} Onboarding form. */
 export function usernameView({ displayName = "", username = "", birthDate = "", needsPassword = false } = {}) {
   const today = new Date().toISOString().slice(0, 10);
   return `<section class="cloud-auth cloud-username cloud-onboarding"><ol class="cloud-steps" aria-label="Account setup"><li class="done">Account</li><li aria-current="step">Your profile</li>${needsPassword ? "<li>Password</li>" : ""}</ol>
@@ -58,6 +95,15 @@ export function usernameView({ displayName = "", username = "", birthDate = "", 
           <label class="cloud-field"><span>Display name</span><input name="displayName" autocomplete="name" maxlength="80" value="${esc(displayName)}" required placeholder="Your name"></label>
           <label class="cloud-field"><span>Date of birth</span><input name="birthDate" type="date" autocomplete="bday" min="1900-01-01" max="${today}" value="${esc(birthDate)}" required></label>
         </div>
+        <fieldset class="cloud-survey">
+          <legend>Quick survey <small class="cloud-optional">Optional</small></legend>
+          <p class="cloud-survey-hint">Helps us decide which features to build next.</p>
+          <div class="cloud-survey-grid">
+            ${surveySelect("surveyProfession", "Profession", SURVEY_PROFESSIONS)}
+            ${surveySelect("surveyIndustry", "Industry", SURVEY_INDUSTRIES)}
+            ${surveySelect("surveyUseCase", "Primary use", SURVEY_USE_CASES)}
+          </div>
+        </fieldset>
       </div>
       <p id="cloud-auth-error" role="alert"></p>
       <button class="button primary" type="submit">${needsPassword ? "Continue" : "Finish setup"}</button>
@@ -83,8 +129,34 @@ export function setPasswordView(email, context = "onboarding") {
 export function accountConnectionView() {
   const account = signedInAccount();
   return account
-    ? `<section class="cloud-account-card cloud-account-connected"><div class="cloud-account-summary"><strong>${esc(account.email)}</strong><span>@${esc(account.username || "NOX Archive user")}</span><p data-account-sync-label>${esc(syncLabel())}</p></div><div class="cloud-account-actions"><button class="button secondary" type="button" data-cloud-action="retry">Sync now</button><button class="button secondary" type="button" data-cloud-action="import-guest">Import guest work</button><button class="button secondary" type="button" data-cloud-action="two-factor">Two-factor authentication</button>${account.hasPassword === false ? '<button class="button secondary" type="button" data-cloud-action="set-password">Set email password</button>' : ""}<button class="button secondary" type="button" data-cloud-action="reset-password">Reset password</button><button class="button secondary" type="button" data-cloud-action="signout">Sign out</button></div></section>`
-    : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button></div></section>`;
+    ? `<section class="cloud-account-card cloud-account-connected">
+        <div class="cloud-account-head">
+          <div class="cloud-account-summary"><strong>${esc(account.email)}</strong><span>@${esc(account.username || "NOX Archive user")}</span></div>
+          <div class="cloud-account-head-meta">
+            <span class="cloud-account-sync-pill" data-account-sync-label>${esc(syncLabel())}</span>
+            <button class="button secondary" type="button" data-cloud-action="signout">Sign out</button>
+          </div>
+        </div>
+        <div class="cloud-account-groups">
+          <div class="cloud-account-group">
+            <span class="cloud-account-group-label">Workspace</span>
+            <div class="cloud-account-actions">
+              <button class="button secondary" type="button" data-cloud-action="retry">Sync now</button>
+              <button class="button secondary" type="button" data-cloud-action="import-guest">Import guest work</button>
+              <button class="button secondary" type="button" data-action="export-workspace">Export archive</button>
+            </div>
+          </div>
+          <div class="cloud-account-group">
+            <span class="cloud-account-group-label">Security</span>
+            <div class="cloud-account-actions">
+              <button class="button secondary" type="button" data-cloud-action="two-factor">Two-factor authentication</button>
+              ${account.hasPassword === false ? '<button class="button secondary" type="button" data-cloud-action="set-password">Set email password</button>' : ""}
+              <button class="button secondary" type="button" data-cloud-action="reset-password">Reset password</button>
+            </div>
+          </div>
+        </div>
+      </section>`
+    : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button><button class="button secondary" type="button" data-action="export-workspace">Export archive</button></div></section>`;
 }
 /** Describes a real network phase without implying delivery while offline. @returns {string} Status label. */
 export function syncLabel() {

@@ -6,6 +6,8 @@ import FirstWorkspace from "./home/FirstWorkspace.jsx";
 import HomeBreadcrumb from "../components/home/HomeBreadcrumb.jsx";
 import HomeIcon from "../components/home/HomeIcon.jsx";
 import HomeTabs from "../components/home/HomeTabs.jsx";
+import OnboardingCard from "../components/home/OnboardingCard.jsx";
+import ActivityFeed from "../components/home/ActivityFeed.jsx";
 import ProjectCard from "../components/home/ProjectCard.jsx";
 import TaskRow from "../components/home/TaskRow.jsx";
 import DocumentLink from "../components/home/DocumentLink.jsx";
@@ -43,6 +45,7 @@ export default function Home() {
         </div>
       </section>
       <HomeTabs />
+      <OnboardingCard state={state} />
       <dl className="summary-strip" aria-label="Workspace summary">
         <div><dt>Projects</dt><dd>{state.projects.length}</dd></div>
         <div><dt>Assigned to you</dt><dd>{mine.length}</dd></div>
@@ -74,6 +77,7 @@ export default function Home() {
           {documents.map((note) => <DocumentLink key={note.id} note={note} state={state} />)}
         </section>
       </div>
+      <ActivityFeed state={state} />
     </>
   );
 }

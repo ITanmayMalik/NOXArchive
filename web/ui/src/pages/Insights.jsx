@@ -19,7 +19,7 @@ export default function Insights() {
     { label: "Remaining", index: 0, value: data.remaining },
   ];
   const stats = [
-    ["Total scope", data.total, `${data.count} work items`],
+    ["Total scope", data.total, `${data.count} ${data.count === 1 ? "work item" : "work items"}`],
     ["Completed", data.done, `${percent(data.done, data.total)} of current scope`],
     ["Remaining", data.remaining, "Across unfinished statuses"],
   ];
@@ -112,7 +112,7 @@ export default function Insights() {
 
       <p className="insights-footnote">
         {metric === "points"
-          ? `${data.estimatedCount} of ${data.count} work items have positive story point estimates. Unestimated work contributes 0 points.`
+          ? `${data.estimatedCount} of ${data.count} ${data.count === 1 ? "work item has" : "work items have"} positive story point estimates. Unestimated work contributes 0 points.`
           : "Each work item contributes one unit, regardless of its estimate."}{" "}
         These distribution charts show current saved values.
       </p>

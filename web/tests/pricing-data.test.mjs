@@ -16,10 +16,14 @@ test("sequential launch and annual savings reconcile exactly and do not add perc
   assert.equal(pricingBreakdown(PLANS.free,true).savingPercent,0);
 });
 
- test("Solo preserves first-year and renewal prices and has every feature without a member cap",()=>{
+ test("Solo keeps CA$29.99/mo & CA$299.99/yr, 5 GB pooled storage, 50/project, and excludes Business admin controls",()=>{
   assert.equal(PLANS.solo.monthlyCents,2999);
   assert.equal(pricingBreakdown(PLANS.solo,true).total,29999);
-  assert.equal(PLANS.solo.annualRenewalCents,32599);
-  assert.equal(PLANS.solo.members,null);
+  assert.equal(PLANS.solo.annualRenewalCents,undefined);
+  assert.equal(PLANS.solo.members,50);
   assert.equal(PLANS.solo.projects,null);
+  assert.equal(PLANS.solo.storageBytes,5_000_000_000);
+  assert.equal(PLANS.business.storageBytes,10_000_000_000);
+  assert.equal(PLANS.solo.businessControls,false);
+  assert.equal(PLANS.business.businessControls,true);
  });

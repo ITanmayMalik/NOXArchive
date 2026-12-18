@@ -15,6 +15,7 @@ import Upsell from "./components/welcome/Upsell.jsx";
 import Toasts from "./components/shell/Toasts.jsx";
 import ShellActions from "./components/shell/ShellActions.jsx";
 import PageBoundary from "./components/shell/PageBoundary.jsx";
+import NotFound from "./pages/NotFound.jsx";
 /** Old /note/:id links open the document editor inside Docs. */
 function NoteRedirect() { const { id } = useParams(); return <Navigate to={`/docs?note=${encodeURIComponent(id)}`} replace />; }
 function Shell() {
@@ -36,13 +37,14 @@ function Shell() {
     shortcuts.renderSidebar(); mountAppDownload();
     return subscribe(() => shortcuts.renderSidebar());
   }, []);
-  const crumb = { href: page === "project" ? "/projects" : "/", parent: page === "project" ? "Projects" : "Workspace", name: page === "plans" ? pathname.includes("/compare") ? "Compare plans" : "Plans" : destinations.find((d) => d[0] === active)?.[1] || "Projects" };
+  const knownPage = ["home", "note"].includes(page) || routes.some((r) => r.path.split("/")[0].replace(/\*$/, "") === page) || destinations.some((d) => d[0] === active);
+  const crumb = { href: page === "project" ? "/projects" : "/", parent: page === "project" ? "Projects" : "Workspace", name: page === "plans" ? pathname.includes("/compare") ? "Compare plans" : "Plans" : page === "help" ? "Help & feedback" : knownPage ? (destinations.find((d) => d[0] === active)?.[1] || "Projects") : "Not found" };
   return (
     <LegacyShell crumb={crumb} theme={theme} toggleTheme={toggle} active={active}>
       <Upsell key={page} page={page} />
       <PageBoundary at={pathname}>
       <Suspense fallback={<p className="page-loading" role="status">Loading…</p>}>
-        <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="home" element={<Navigate to="/" replace />} /><Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>
+        <Routes>{routes.map(({ path, el: El }) => <Route key={path} path={path} element={<El />} />)}<Route path="home" element={<Navigate to="/" replace />} /><Route path="note/:id" element={<NoteRedirect />} /><Route path="*" element={<NotFound />} /></Routes>
       </Suspense>
       </PageBoundary>
       <Toasts /><ShellActions /><Welcome />

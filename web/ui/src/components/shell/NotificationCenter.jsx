@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNotifications } from "../../core/notifications.js";
-const label = { commit: "Commit", "pull-request": "Pull request", issue: "Issue", resolved: "Resolved", message: "Message", system: "Update" };
+const label = { commit: "Commit", "pull-request": "Pull request", issue: "Issue", resolved: "Resolved", message: "Message", mention: "Mention", reminder: "Reminder", system: "Update" };
 /** Bell button plus panel: newest first, 20 at a time with "Load more", and Clear all. */
 export default function NotificationCenter() {
   const [open, setOpen] = useState(false);

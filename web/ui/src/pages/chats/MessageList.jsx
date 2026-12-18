@@ -6,7 +6,7 @@ import { markRead } from "./actions.js";
 import { WINDOW_LIMIT, WINDOW_STEP, windowStart, messageSig } from "./logic.js";
 
 /** Scrollable log of messages; windowed above 200 and pinned to the newest message unless the user scrolled up. */
-function MessageList({ channel, messages, allMessages, query, focusId, onQuote, projectDocs }) {
+function MessageList({ channel, messages, allMessages, query, focusId, onQuote, projectDocs, mentionOpts }) {
   const scroller = useRef(null), pinned = useRef(true), prevHeight = useRef(0);
   const [extra, setExtra] = useState(0), [away, setAway] = useState(false), [flash, setFlash] = useState(null);
   const selecting = useChatUi((s) => s.selecting);
@@ -57,7 +57,7 @@ function MessageList({ channel, messages, allMessages, query, focusId, onQuote, 
           {start > 0 && <button type="button" className="button secondary chat-earlier" onClick={earlier}>Show earlier messages ({start})</button>}
           {shown.map((m, i) => {
             const prev = shown[i - 1], parent = m.replyTo ? byId.get(m.replyTo.id) : null;
-            return <MessageRow key={m.id} message={m} sig={messageSig(m)} grouped={!!prev && !m.replyTo && prev.sender === m.sender && prev.time === m.time} parentUnsent={!!parent?.unsentAt} query={query} flash={flash === m.id} onQuote={onQuote} projectDocs={projectDocs} />;
+            return <MessageRow key={m.id} message={m} sig={messageSig(m)} grouped={!!prev && !m.replyTo && prev.sender === m.sender && prev.time === m.time} parentUnsent={!!parent?.unsentAt} query={query} flash={flash === m.id} onQuote={onQuote} projectDocs={projectDocs} mentionOpts={mentionOpts} />;
           })}
         </div>
       </div>

@@ -84,41 +84,163 @@ export const docHref = (doc) =>
 const BEFORE_DOC_TRIGGER = /[\s([{"'“‘,:;]/;
 const AFTER_DOC_TRIGGER = /[\s.,;:!?)\]}>"'”’]/;
 
-/** Splits a message into text, http(s) URLs, and project-scoped `#doc` / `/doc` embed segments. */
-export function messageParts(text, projectDocs = []) {
-  const base = linkParts(text);
-  if (!Array.isArray(projectDocs) || !projectDocs.length) return base;
+/** Collects mentionable people for a channel, plus `@everyone` when `canEveryone` is enabled. */
+export function mentionMembers(workspace, channel, { canEveryone = false, selfName = "" } = {}) {
+  const out = [];
+  const seen = new Set();
+  const add = (rawName, handle = "", extra = {}) => {
+    const name = String(rawName || "").trim();
+    const h = String(handle || "").trim().replace(/^@/, "");
+    const nKey = name.toLowerCase();
+    const hKey = h.toLowerCase();
+    if ((!nKey && !hKey) || (nKey && seen.has(nKey)) || (hKey && seen.has(hKey))) return;
+    if (nKey) seen.add(nKey);
+    if (hKey) seen.add(hKey);
+    out.push({ id: extra.id || hKey || nKey, name: name || h, handle: h, ...extra });
+  };
+  const project = (workspace?.projects || []).find((p) => p.id === channel);
+  const group = (workspace?.groupChats || []).find((g) => g.id === channel);
+  const direct = (workspace?.directs || []).find((d) => d.id === channel);
+  if (project) {
+    for (const cm of project.cloudMembers || []) add(cm?.name || cm?.username, cm?.username || "");
+    for (const m of project.members || []) add(m);
+  }
+  if (group) {
+    for (const m of group.members || []) add(typeof m === "string" ? m : m?.name || m?.username, m?.username || "");
+  }
+  if (direct) add(direct.name || direct.title || direct.username, direct.username || "");
+  if (selfName) {
+    // Allow keeping self out or included? Let's keep others first; if someone wants @themselves it's optional, usually filter out literal "You"
+  }
+  const filtered = out.filter((m) => m.name !== "You" && m.name !== "Unassigned" && m.name !== selfName);
+  if (canEveryone) {
+    filtered.push({ id: "everyone", name: "everyone", handle: "everyone", isEveryone: true });
+  }
+  return filtered;
+}
+
+/** Collects lowercase names and handles that refer to the signed-in / local user. */
+export function selfMentionNames(workspace, account = null) {
+  const names = [
+    workspace?.profile?.displayName,
+    account?.username,
+    account?.displayName,
+  ]
+    .map((v) => String(v || "").trim().toLowerCase().replace(/^@/, ""))
+    .filter((v) => v && v !== "you");
+  return [...new Set(names)];
+}
+
+/** True when `text` contains an explicit `@everyone` mention trigger. */
+export function hasEveryoneMention(text) {
+  const s = String(text ?? "");
+  for (const m of s.matchAll(/@everyone(?![\w])/gi)) {
+    if (m.index === 0 || BEFORE_DOC_TRIGGER.test(s[m.index - 1])) return true;
+  }
+  return false;
+}
+
+/** True when `text` mentions one of `selfNames` (or `@everyone` when `allowEveryone`). */
+export function messageMentionsUser(text, selfNames = [], { allowEveryone = false } = {}) {
+  const s = String(text ?? "");
+  if (!s.includes("@")) return false;
+  if (allowEveryone && hasEveryoneMention(s)) return true;
+  const targets = (Array.isArray(selfNames) ? selfNames : [selfNames])
+    .map((v) => String(v || "").trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+  if (!targets.length) return false;
+  const lower = s.toLowerCase();
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== "@" || (i > 0 && !BEFORE_DOC_TRIGGER.test(s[i - 1]))) continue;
+    for (const key of targets) {
+      if (i + 1 + key.length > s.length) continue;
+      if (!lower.startsWith(key, i + 1)) continue;
+      const end = i + 1 + key.length;
+      if (end < s.length && !AFTER_DOC_TRIGGER.test(s[end])) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Detects an active `@` mention query at the cursor on the current line. */
+export function atMentionQuery(text, cursor) {
+  if (typeof text !== "string" || typeof cursor !== "number" || cursor < 1) return null;
+  for (let i = cursor - 1; i >= 0 && cursor - i <= 42; i--) {
+    const ch = text[i];
+    if (ch === "\n" || ch === "\r") return null;
+    if (ch === "@" && (i === 0 || BEFORE_DOC_TRIGGER.test(text[i - 1]))) {
+      const query = text.slice(i + 1, cursor);
+      if (query.startsWith(" ")) return null;
+      return { trigger: "@", start: i, end: cursor, query };
+    }
+  }
+  return null;
+}
+
+/** Filters mention candidates with prefix matches first. */
+export function filterMentions(members = [], query = "") {
+  if (!Array.isArray(members) || !members.length) return [];
+  const q = String(query || "").trim().toLowerCase().replace(/^@/, "");
+  if (!q) return members.slice(0, 8);
+  const prefix = [], contains = [];
+  for (const m of members) {
+    const name = String(m.name || "").toLowerCase();
+    const handle = String(m.handle || "").toLowerCase();
+    if (name.startsWith(q) || handle.startsWith(q)) prefix.push(m);
+    else if (name.includes(q) || handle.includes(q)) contains.push(m);
+  }
+  return [...prefix, ...contains].slice(0, 8);
+}
+
+/** Splits plain text segments into `@mention` tokens and text when `mentionOpts` is supplied. */
+function splitMentionParts(parts, { mentionPeople = [], selfNames = [], allowEveryone = false } = {}) {
+  const selfSet = new Set((selfNames || []).map((v) => String(v || "").trim().toLowerCase().replace(/^@/, "")).filter(Boolean));
   const entries = [];
   const seen = new Set();
-  for (const doc of projectDocs) {
-    if (doc.folder) {
-      const pathKey = `${doc.folder}/${doc.title}`.toLowerCase();
-      if (!seen.has(pathKey)) { seen.add(pathKey); entries.push({ key: pathKey, len: pathKey.length, doc }); }
-    }
-    const titleKey = doc.title.toLowerCase();
-    if (!seen.has(titleKey)) { seen.add(titleKey); entries.push({ key: titleKey, len: titleKey.length, doc }); }
+  const addKey = (rawKey, isEveryone = false) => {
+    const k = String(rawKey || "").trim().toLowerCase().replace(/^@/, "");
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    entries.push({ key: k, len: k.length, isSelf: selfSet.has(k), isEveryone });
+  };
+  if (allowEveryone) addKey("everyone", true);
+  for (const k of selfSet) addKey(k, false);
+  for (const m of mentionPeople || []) {
+    if (m?.isEveryone && !allowEveryone) continue;
+    if (m?.handle) addKey(m.handle, !!m.isEveryone);
+    if (m?.name) addKey(m.name, !!m.isEveryone);
   }
   entries.sort((a, b) => b.len - a.len);
   const out = [];
-  for (const part of base) {
-    if (part.href) { out.push(part); continue; }
+  for (const part of parts) {
+    if (part.href || part.doc || !part.text?.includes("@")) { out.push(part); continue; }
     const s = part.text, lower = s.toLowerCase();
     let last = 0, i = 0;
     while (i < s.length) {
-      const ch = s[i];
-      if ((ch === "#" || ch === "/") && (i === 0 || BEFORE_DOC_TRIGGER.test(s[i - 1]))) {
+      if (s[i] === "@" && (i === 0 || BEFORE_DOC_TRIGGER.test(s[i - 1]))) {
         let matched = null;
         for (const entry of entries) {
           if (i + 1 + entry.len > s.length) continue;
           if (!lower.startsWith(entry.key, i + 1)) continue;
           const end = i + 1 + entry.len;
           if (end < s.length && !AFTER_DOC_TRIGGER.test(s[end])) continue;
-          matched = { doc: entry.doc, end };
+          matched = { end, isSelf: entry.isSelf || entry.isEveryone, isEveryone: entry.isEveryone };
           break;
+        }
+        if (!matched) {
+          const fallback = /^@([a-z0-9_.-]{2,32})/i.exec(s.slice(i));
+          if (fallback) {
+            const end = i + fallback[0].length;
+            const k = fallback[1].toLowerCase();
+            if (end === s.length || AFTER_DOC_TRIGGER.test(s[end])) {
+              matched = { end, isSelf: selfSet.has(k) || (allowEveryone && k === "everyone"), isEveryone: k === "everyone" };
+            }
+          }
         }
         if (matched) {
           if (i > last) out.push({ text: s.slice(last, i) });
-          out.push({ text: s.slice(i, matched.end), doc: { ...matched.doc, href: docHref(matched.doc) } });
+          out.push({ text: s.slice(i, matched.end), mention: { raw: s.slice(i, matched.end), isSelf: matched.isSelf, isEveryone: matched.isEveryone } });
           last = i = matched.end;
           continue;
         }
@@ -128,6 +250,55 @@ export function messageParts(text, projectDocs = []) {
     if (last < s.length) out.push({ text: s.slice(last) });
   }
   return out;
+}
+
+/** Splits a message into text, http(s) URLs, project-scoped `#doc` embeds, and `@mention` chips. */
+export function messageParts(text, projectDocs = [], mentionOpts = null) {
+  const base = linkParts(text);
+  const withDocs = (() => {
+    if (!Array.isArray(projectDocs) || !projectDocs.length) return base;
+    const entries = [];
+    const seen = new Set();
+    for (const doc of projectDocs) {
+      if (doc.folder) {
+        const pathKey = `${doc.folder}/${doc.title}`.toLowerCase();
+        if (!seen.has(pathKey)) { seen.add(pathKey); entries.push({ key: pathKey, len: pathKey.length, doc }); }
+      }
+      const titleKey = doc.title.toLowerCase();
+      if (!seen.has(titleKey)) { seen.add(titleKey); entries.push({ key: titleKey, len: titleKey.length, doc }); }
+    }
+    entries.sort((a, b) => b.len - a.len);
+    const out = [];
+    for (const part of base) {
+      if (part.href) { out.push(part); continue; }
+      const s = part.text, lower = s.toLowerCase();
+      let last = 0, i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if ((ch === "#" || ch === "/") && (i === 0 || BEFORE_DOC_TRIGGER.test(s[i - 1]))) {
+          let matched = null;
+          for (const entry of entries) {
+            if (i + 1 + entry.len > s.length) continue;
+            if (!lower.startsWith(entry.key, i + 1)) continue;
+            const end = i + 1 + entry.len;
+            if (end < s.length && !AFTER_DOC_TRIGGER.test(s[end])) continue;
+            matched = { doc: entry.doc, end };
+            break;
+          }
+          if (matched) {
+            if (i > last) out.push({ text: s.slice(last, i) });
+            out.push({ text: s.slice(i, matched.end), doc: { ...matched.doc, href: docHref(matched.doc) } });
+            last = i = matched.end;
+            continue;
+          }
+        }
+        i++;
+      }
+      if (last < s.length) out.push({ text: s.slice(last) });
+    }
+    return out;
+  })();
+  return mentionOpts ? splitMentionParts(withDocs, mentionOpts) : withDocs;
 }
 
 /** Detects an active `#` or `/` document mention query at the cursor on the current line. */

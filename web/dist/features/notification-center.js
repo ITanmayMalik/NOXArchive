@@ -7,7 +7,7 @@ import {invitationInbox} from "./invitation-inbox.js";
 import {cancelOutgoingInvitation,activityRecords} from "./workspace-updates.js";
 import {PAGE,readNotifications,markAllRead,markRead,clearNotifications,onNotificationsChange} from "./notification-data.js";
 
-const FEED_ICON={commit:"link","pull-request":"link",issue:"info",resolved:"check",message:"chats"};
+const FEED_ICON={commit:"link","pull-request":"link",issue:"info",resolved:"check",message:"chats",mention:"chats",reminder:"bell"};
 /** Merges local activity with the shared feed (GitHub and chat), newest first. @param {object} state Workspace. @returns {Array<object>} Rows with a common shape. */
 function feedRows(state){
   const local=activityRecords(state).map(item=>({...item,feed:false})),shared=readNotifications().map(item=>({id:item.id,kind:item.kind,title:item.title,detail:item.body,at:item.at,readAt:item.read?item.at:null,href:item.href,actor:item.actor||"Someone",feed:true}));

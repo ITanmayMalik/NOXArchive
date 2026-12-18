@@ -22,6 +22,14 @@
 .td-post { margin-left: auto; }
 .td-card { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
 .td-card > span { padding: 1px 7px; border: 1px solid var(--border); border-radius: 999px; font-size: 11px; }
+.td-comment-wrap { position: relative; }
+.td-mention-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 10; display: grid; gap: 2px; max-height: 180px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgb(8 24 16 / .2); }
+.td-mention-menu button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 4px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 13px; text-align: left; cursor: pointer; }
+.td-mention-menu button:hover, .td-mention-menu button.is-active { background: var(--accent-soft); }
+.td-mention-menu small { color: var(--muted); font-size: 11.5px; }
+.td-everyone-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent); font-size: 12.5px; }
+.td-everyone-confirm span { flex: 1; min-width: 140px; }
+.td-everyone-confirm .button { min-height: 30px; padding: 0 12px; font-size: 12px; }
 .td-card .td-count { border: 0; padding-inline: 2px; color: var(--muted); }
 .td-priority[data-priority="Urgent"] { border-color: #c5352f; color: #c5352f; font-weight: 700; }
 .td-priority[data-priority="High"] { font-weight: 700; }

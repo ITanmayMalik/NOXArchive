@@ -2,15 +2,14 @@ import { describe, it, expect } from "vitest";
 import { limitsFor, usageBytes, checkUpload, meterLabel, MB, GB } from "./storage-limits.js";
 
 describe("limitsFor", () => {
-  it("gives free and guest 50 MB total, 10 MB per file", () => {
-    for (const id of ["free", "guest", "mystery", undefined]) expect(limitsFor(id)).toEqual({ totalBytes: 50 * MB, fileBytes: 10 * MB });
+  it("gives free 200 MB pooled total and guest 50 MB device total, 10 MB per file", () => {
+    for (const id of ["free", "mystery", undefined]) expect(limitsFor(id)).toEqual({ totalBytes: 200 * MB, fileBytes: 10 * MB });
+    expect(limitsFor("guest")).toEqual({ totalBytes: 50 * MB, fileBytes: 10 * MB });
   });
-  it("gives paid plans 5 GB and 50 MB", () => {
-    for (const id of ["premium", "business"]) expect(limitsFor(id)).toEqual({ totalBytes: 5 * GB, fileBytes: 50 * MB });
-  });
-  it("leaves the unlimited plan uncapped with 100 MB files", () => {
-    expect(limitsFor("solo")).toEqual({ totalBytes: null, fileBytes: 100 * MB });
-    expect(limitsFor({ id: "solo" }).totalBytes).toBeNull();
+  it("gives premium 2 GB / 25 MB, business 10 GB / 50 MB, and solo 5 GB / 50 MB", () => {
+    expect(limitsFor("premium")).toEqual({ totalBytes: 2 * GB, fileBytes: 25 * MB });
+    expect(limitsFor("business")).toEqual({ totalBytes: 10 * GB, fileBytes: 50 * MB });
+    expect(limitsFor("solo")).toEqual({ totalBytes: 5 * GB, fileBytes: 50 * MB });
   });
 });
 
@@ -27,17 +26,17 @@ describe("checkUpload", () => {
     const r = checkUpload("free", 0, 11 * MB);
     expect(r.ok).toBe(false); expect(r.reason).toMatch(/per file/);
   });
-  it("rejects when total storage would be exceeded", () => {
-    const r = checkUpload("free", 45 * MB, 6 * MB);
+  it("rejects when pooled workspace storage would be exceeded", () => {
+    const r = checkUpload("free", 195 * MB, 6 * MB);
     expect(r.ok).toBe(false); expect(r.reason).toMatch(/storage limit/);
   });
-  it("never caps total on the unlimited plan", () => expect(checkUpload("solo", 900 * GB, 99 * MB).ok).toBe(true));
+  it("enforces the 5 GB pooled cap on Unlimited Solo", () => expect(checkUpload("solo", 5 * GB - MB, 2 * MB).ok).toBe(false));
   it("rejects empty files", () => expect(checkUpload("premium", 0, 0).ok).toBe(false));
 });
 
 describe("meterLabel", () => {
   it("formats usage against the plan total", () => {
-    expect(meterLabel("free", 12.4 * MB)).toBe("12.4 of 50 MB");
-    expect(meterLabel("premium", 1.5 * GB)).toBe("1.5 of 5 GB");
+    expect(meterLabel("free", 12.4 * MB)).toBe("12.4 of 200 MB");
+    expect(meterLabel("premium", 1.5 * GB)).toBe("1.5 of 2 GB");
   });
 });
