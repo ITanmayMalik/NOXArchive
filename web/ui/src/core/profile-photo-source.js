@@ -1,5 +1,7 @@
 const DB_NAME = "nox-profile-photo-sources";
 const STORE = "sources";
+/** A second copy under a fixed key, so the original is still found if the account key changes (guest to signed in, or a late sign-in). */
+const LATEST = "latest";
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -21,7 +23,9 @@ export async function saveOriginalPhoto(key, file, crop) {
     const db = await openDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put({ blob: file, name: file.name || "Profile photo", type: file.type || "image/jpeg", crop: crop || null, updatedAt: Date.now() }, key);
+      const record = { blob: file, name: file.name || "Profile photo", type: file.type || "image/jpeg", crop: crop || null, updatedAt: Date.now() };
+      tx.objectStore(STORE).put(record, key);
+      tx.objectStore(STORE).put(record, LATEST);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -36,8 +40,13 @@ export async function loadOriginalPhoto(key) {
     const db = await openDb();
     const record = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, "readonly");
-      const req = tx.objectStore(STORE).get(key);
-      req.onsuccess = () => resolve(req.result || null);
+      const store = tx.objectStore(STORE), req = store.get(key);
+      req.onsuccess = () => {
+        if (req.result?.blob) { resolve(req.result); return; }
+        const fallback = store.get(LATEST);
+        fallback.onsuccess = () => resolve(fallback.result || null);
+        fallback.onerror = () => reject(fallback.error);
+      };
       req.onerror = () => reject(req.error);
     });
     db.close();
@@ -55,6 +64,7 @@ export async function deleteOriginalPhoto(key) {
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
       tx.objectStore(STORE).delete(key);
+      tx.objectStore(STORE).delete(LATEST);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });

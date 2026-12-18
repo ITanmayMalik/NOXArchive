@@ -15,12 +15,12 @@ export function bindProfilePhoto(notice) {
   const initials = () => String(getWorkspace().profile?.displayName || "You").split(" ").filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const show = (modal) => { const el = modal?.querySelector(".profile-photo-settings"); if (el) el.outerHTML = profilePhotoEditor(getWorkspace().profilePhoto, initials()); };
   const keep = (value) => update((draft) => { draft.profilePhoto = value; });
-  const choose = async (file, field, initialCrop = null, storeSource = true) => {
+  const choose = async (file, field, initialCrop = null, storeSource = true, note = "") => {
     const mine = ++request, modal = field?.closest("dialog") || document.getElementById("modal");
     const status = () => modal?.querySelector("#profile-photo-status");
     if (status()) status().textContent = "Preparing your photo…";
     try {
-      const cropped = await cropProfilePhotoWithState(file, { initialCrop });
+      const cropped = await cropProfilePhotoWithState(file, { initialCrop, note });
       if (mine !== request) return;
       if (!cropped) { if (status()) status().textContent = "Photo unchanged."; return; }
       if (storeSource) await saveOriginalPhoto(workspaceStorageKey(), file, cropped.crop);
@@ -38,7 +38,7 @@ export function bindProfilePhoto(notice) {
     const photo = profilePhoto(getWorkspace().profilePhoto);
     if (!photo) return;
     const bytes = Uint8Array.from(atob(photo.split(",")[1]), (c) => c.charCodeAt(0));
-    return choose(new File([bytes], "Current profile photo.jpg", { type: "image/jpeg" }), field, null, false);
+    return choose(new File([bytes], "Current profile photo.jpg", { type: "image/jpeg" }), field, null, false, "The original is not saved on this device. Use Change photo to pick it again.");
   };
   const change = (e) => { if (e.target.id === "profile-photo-file" && e.target.files?.[0]) void choose(e.target.files[0], e.target, null, true); };
   const click = (e) => {

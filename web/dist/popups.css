@@ -198,3 +198,8 @@
 :root[data-theme="dark"] dialog#modal .unsaved-guard-actions .unsaved-discard:hover:not(:disabled) { color: #ff8a80; }
 @keyframes unsaved-guard-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { :root body dialog#modal .unsaved-guard { animation: none; } }
+/* Profile is about you: photo, then name and birthday side by side, then a roomy About box. */
+:root body .account-settings-dialog #account-profile-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root body .account-settings-dialog .account-profile-field:has(#account-bio) { grid-column: 1 / -1; }
+:root body .account-settings-dialog #account-bio { min-height: 110px; }
+@media (max-width: 640px) { :root body .account-settings-dialog #account-profile-form { grid-template-columns: minmax(0, 1fr); } }

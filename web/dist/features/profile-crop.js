@@ -45,7 +45,7 @@ function encodeCrop(canvas) {
  * @param {string} options.title Visible dialog heading.
  * @returns {Promise<string|null>} Normalized cropped JPEG, or null when Cancel or Escape is used.
  */
-export async function cropProfilePhotoWithState(file, { title = "Adjust your profile photo", initialCrop = null } = {}) {
+export async function cropProfilePhotoWithState(file, { title = "Adjust your profile photo", initialCrop = null, note = "" } = {}) {
   const bitmap = await cropBitmap(file);
   try {
     return await new Promise((resolve, reject) => {
@@ -57,7 +57,7 @@ export async function cropProfilePhotoWithState(file, { title = "Adjust your pro
       const seedZoom = Number.isFinite(initialCrop?.zoom) ? cropClamp(initialCrop.zoom, 1, 4) : 1;
       const seedH = Number.isFinite(initialCrop?.horizontal) ? cropClamp(initialCrop.horizontal, -100, 100) : 0;
       const seedV = Number.isFinite(initialCrop?.vertical) ? cropClamp(initialCrop.vertical, -100, 100) : 0;
-      dialog.innerHTML = `<div class="profile-crop-heading"><div><h2 id="profile-crop-title">${esc(title)}</h2><p>${esc(file.name)}</p></div><button type="button" class="profile-crop-close" data-crop-action="cancel" aria-label="Cancel photo crop">${icon("close")}</button></div>
+      dialog.innerHTML = `<div class="profile-crop-heading"><div><h2 id="profile-crop-title">${esc(title)}</h2><p>${esc(note || file.name)}</p></div><button type="button" class="profile-crop-close" data-crop-action="cancel" aria-label="Cancel photo crop">${icon("close")}</button></div>
         <div class="profile-crop-content"><div class="profile-crop-stage"><canvas tabindex="0" role="img" aria-label="Full photo preview with circular crop overlay"></canvas></div>
         <p id="profile-crop-instructions">Drag the circle directly on the photo to frame it. Use the slider or scroll to zoom, or arrow keys to nudge.</p>
         <label class="profile-crop-control" for="profile-crop-zoom"><span>Zoom <output id="profile-crop-zoom-value">${Math.round(seedZoom * 100)}%</output></span><input id="profile-crop-zoom" type="range" min="1" max="4" step="0.05" value="${seedZoom}"></label>
