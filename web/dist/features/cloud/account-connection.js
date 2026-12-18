@@ -21,8 +21,9 @@ import {
   setPasswordView,
   syncLabel,
   guestImportView,
+  WIZARD_TIPS as TIP_POOL,
 } from "./auth-view.js";
-import { cleanUsername, usernameProblem } from "./username-rules.js";
+import { cleanUsername, usernameProblem, displayNameProblem } from "./username-rules.js";
 import { authError } from "./auth-errors.js";
 import { createTwoFactor } from "./two-factor.js";
 import "../auth/auth-enhance.js";
@@ -130,7 +131,7 @@ export function createAccountConnection(host) {
     const username = value.trim().toLowerCase(),
       { sdk, db, auth } = client,
       user = auth.currentUser;
-    if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(username))
+    if (usernameProblem(username))
       throw { code: "bulletin/username-invalid" };
     if (!user?.emailVerified) throw Error("Verify your email first.");
     await sdk.runTransaction(db, async (transaction) => {
@@ -547,6 +548,57 @@ export function createAccountConnection(host) {
       busy = false;
     }
   }
+  /** Shows one onboarding step, with its progress and a fresh did-you-know tip. */
+  function showOnboardStep(form, n) {
+    const total = Number(form.dataset.steps);
+    form.dataset.step = String(n);
+    form.querySelectorAll("[data-wizard-step]").forEach((el) => { el.hidden = Number(el.dataset.wizardStep) !== n; });
+    const percent = Math.round((n / total) * 100), root = form.closest(".cloud-wizard");
+    root.querySelector("[data-wizard-percent]").textContent = `${percent}% done`;
+    root.querySelector("[data-wizard-count]").textContent = `Step ${n} of ${total}`;
+    const meter = root.querySelector(".cloud-wizard-meter");
+    meter.setAttribute("aria-valuenow", String(percent)); meter.firstElementChild.style.width = `${percent}%`;
+    const last = n === total, next = form.querySelector("button[type=submit]");
+    next.textContent = last ? next.dataset.finalLabel : "Next";
+    form.querySelector("[data-onboard-back]").hidden = n === 1;
+    form.querySelector("[data-onboard-skip]").hidden = n < 3 || last;
+    form.querySelector("#cloud-auth-error").textContent = "";
+    form.querySelector(`[data-wizard-step="${n}"] input:not([type=hidden]):not([type=radio]):not([type=checkbox])`)?.focus();
+    const tip = TIP_POOL[Math.floor(Math.random() * TIP_POOL.length)];
+    root.querySelector("[data-tip-title]").textContent = tip[0]; root.querySelector("[data-tip-body]").textContent = tip[1];
+  }
+  /** Validates the current onboarding step, then moves forward (dir 1) or back (dir -1). */
+  function onboardStep(form, dir) {
+    const n = Number(form.dataset.step), say = (t, field) => { form.querySelector("#cloud-auth-error").textContent = t; form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid")); if (field) form.querySelector(field)?.setAttribute("aria-invalid", "true"); };
+    if (dir > 0) {
+      if (n === 1) {
+        const name = cleanUsername(form.elements.username.value), problem = usernameProblem(name);
+        if (problem) return say(problem, "[name=username]");
+        if (form.querySelector("#cloud-username-state")?.dataset.tone === "bad") return say(`@${name} is taken`, "[name=username]");
+      }
+      if (n === 2) {
+        const nameProblem = displayNameProblem(form.elements.displayName.value);
+        if (nameProblem) return say(nameProblem, "[name=displayName]");
+        const dob = form.elements.birthDate.value, today = new Date().toISOString().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob < "1900-01-01" || dob > today) return say("Choose your full date of birth.", "[data-dob-part]");
+      }
+    }
+    say("");
+    showOnboardStep(form, Math.max(1, Math.min(Number(form.dataset.steps), n + dir)));
+  }
+  document.addEventListener("click", (event) => {
+    const form = event.target.closest?.("#cloud-username-form");
+    if (!form) return;
+    if (event.target.closest("[data-onboard-back]")) onboardStep(form, -1);
+    else if (event.target.closest("[data-onboard-skip]")) { form.querySelectorAll(`[data-wizard-step="${form.dataset.step}"] input`).forEach((i) => { if (i.type === "radio" || i.type === "checkbox") i.checked = false; else i.value = ""; }); onboardStep(form, 1); }
+  }, true);
+  document.addEventListener("change", (event) => {
+    const part = event.target.closest?.("[data-dob-part]");
+    if (!part) return;
+    const box = part.closest(".cloud-dob"), v = (k) => box.querySelector(`[data-dob-part=${k}]`).value;
+    const [m, d, y] = [v("month"), v("day"), v("year")];
+    box.querySelector("[name=birthDate]").value = m && d && y ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "";
+  }, true);
   let availability = 0;
   /** Keeps the username allowed as it is typed and says whether it is free. */
   function typedUsername(event) {
@@ -587,6 +639,7 @@ export function createAccountConnection(host) {
       return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (form.id === "cloud-username-form" && Number(form.dataset.step) < Number(form.dataset.steps)) { onboardStep(form, 1); return; }
     if (busy || (form.id !== "cloud-username-form" && !form.reportValidity()))
       return;
     busy = true;
@@ -611,16 +664,16 @@ export function createAccountConnection(host) {
         const displayName = String(data.get("displayName") || "").trim();
         const birthDate = String(data.get("birthDate") || "").trim();
         const today = new Date().toISOString().slice(0, 10);
-        if (!displayName) {
+        if (displayNameProblem(displayName)) {
           form.querySelector('[name="displayName"]')?.setAttribute("aria-invalid", "true");
-          throw Error("Enter your display name.");
+          throw Error(displayNameProblem(displayName));
         }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || birthDate < "1900-01-01" || birthDate > today) {
           form.querySelector('[name="birthDate"]')?.setAttribute("aria-invalid", "true");
           throw Error("Enter a valid date of birth.");
         }
         await claimUsername(username);
-        const surveyVal = (field) => String(data.get(field) || "").trim().slice(0, 80);
+        const surveyVal = (field) => data.getAll(field).map((v) => String(v).trim()).filter(Boolean).join(",").slice(0, 120);
         const onboardingSurvey = {
           profession: surveyVal("surveyProfession"),
           professionOther: surveyVal("surveyProfessionOther"),
@@ -812,7 +865,7 @@ export function createAccountConnection(host) {
     if (!select) return;
     const other = select.form?.querySelector?.(`[data-survey-other="${select.dataset.surveySelect}"]`);
     if (!other) return;
-    const show = select.value === "other";
+    const show = select.type === "checkbox" ? (select.value === "other" && select.checked) : select.value === "other";
     other.hidden = !show;
     if (show) other.focus();
   }, true);

@@ -267,3 +267,5 @@ body[data-view="note"] .docs-app.sx-app .sx-title { width: 8rem; }
 .sx-context button:hover:not(:disabled), .sx-context button:focus-visible { background: var(--wash); }
 .sx-chart-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 4px 2px; font-size: 12px; }
 .sx-chart-export button, .sx-chart-export select { min-height: 30px; max-width: 190px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; cursor: pointer; }
+/* Cells a formula under edit points at: one colour per reference, a range shares one colour. */
+.sx-ref { position: absolute; border: 2px solid; box-sizing: border-box; pointer-events: none; z-index: 1; border-radius: 2px; }

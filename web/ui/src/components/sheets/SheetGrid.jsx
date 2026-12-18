@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { colName, cellName, displayText, isError, MAX_ROWS, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "../../pages/sheets/formula.js";
+import { parseRef, colName, cellName, displayText, isError, MAX_ROWS, SHEET_ROWS, MAX_COLS, MAX_TEXT } from "../../pages/sheets/formula.js";
 import { picked, DEFAULT_COLS, setCells, clearRange, setFormat, fillRange, rangeOf, rawAt, colWidth, rangeToTsv, pasteText, keyOf, usedBounds, GROW_STEP, MIN_COL_WIDTH, MAX_COL_WIDTH, borderShadow, fontStack } from "../../pages/sheets/model.js";
 import { ruleStyler, wrappedHeights, overlaps, inRect } from "../../pages/sheets/rules.js";
 import FormulaInput from "./FormulaInput.jsx";
@@ -35,6 +35,21 @@ const Cell = memo(function Cell({ top, left, width, height, text, a, cls, fill, 
 });
 
 /** Cell editor. */
+/** Colours for the cells a formula points at, one per reference so each can be told apart. */
+const REF_COLORS = ["#3b82f6", "#22a06b", "#a855f7", "#e5a50a", "#ec4899", "#14a3b8", "#ef6b4a", "#6366f1"];
+const REF_SCAN = /"(?:[^"]|"")*"|(?<![A-Za-z0-9_.!'])(\$?[A-Za-z]{1,3}\$?\d{1,6})(?::(\$?[A-Za-z]{1,3}\$?\d{1,6}))?(?![A-Za-z0-9_(!])/g;
+/** The cells or ranges named in a formula being typed, each with its own colour (a range is one colour). */
+function formulaRefs(text) {
+  if (typeof text !== "string" || text[0] !== "=") return [];
+  const out = [];
+  for (const m of text.matchAll(REF_SCAN)) {
+    if (m[0][0] === '"') continue;
+    const a = parseRef(m[1]), b = m[2] ? parseRef(m[2]) : a;
+    if (!a || !b) continue;
+    out.push({ r1: Math.min(a.r, b.r), r2: Math.max(a.r, b.r), c1: Math.min(a.c, b.c), c2: Math.max(a.c, b.c), color: REF_COLORS[out.length % REF_COLORS.length] });
+  }
+  return out;
+}
 function Editor({ edit, left, top, width, height, onDone, pointRef, onText }) {
   const el = useRef(null), done = useRef(false);
   const finish = (move) => { if (done.current) return; done.current = true; onDone(el.current.value, move); };
@@ -88,7 +103,8 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
   const root = useRef(null), scroller = useRef(null), at = useRef({ l: 0, t: 0 });
   const colheadIn = useRef(null), gutterIn = useRef(null), topIn = useRef(null), leftIn = useRef(null);
   const [view, setView] = useState({ r0: 0, r1: 40, c0: 0, c1: 14 });
-  const [edit, setEdit] = useState(null);
+  const [edit, setEdit] = useState(null), [liveText, setLiveText] = useState(null);
+  const draftSeen = (t) => { setLiveText(t ?? null); onDraft?.(t); };
   const latest = useRef(); latest.current = { colX, rowY, nRows, nCols, base, fRows, fCols, frozenW, frozenH, sel, data, edit, order, hidden, merges };
 
   const findCol = (x) => slotAt(latest.current.colX, x);
@@ -145,7 +161,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
     viewport: () => { const el = scroller.current, l = latest.current; return { left: el.scrollLeft + l.frozenW, top: el.scrollTop + l.frozenH, width: el.clientWidth, height: el.clientHeight, colX: l.colX, rowTop: (r) => l.rowY[l.order.index(r)] }; } }), [startEdit, ensureVisible]);
 
   const commitEdit = (value, move) => {
-    const { r, c } = edit; setEdit(null); onDraft?.(null);
+    const { r, c } = edit; setEdit(null); setLiveText(null); onDraft?.(null);
     if (value !== null) store.set(setCells(store.get(), [{ r, c, v: value }]));
     if (!move.keepSel) { const g = mergeAt(r, c), o = latest.current.order; select(cellSel(o.step(g && move.dr > 0 ? g.r2 : r, move.dr), stepCol(g && move.dc > 0 ? g.c2 : c, move.dc))); root.current?.focus(); }
   };
@@ -370,8 +386,10 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
   const activeFmt = fmt[keyOf(sel.ar, sel.ac)];
   /** Which pane owns a cell, so the editor and buttons are drawn once. */
   const paneOf = (r, c) => `${r < fRows ? "t" : "b"}${c < fCols ? "l" : "r"}`;
+  const refBoxes = edit ? formulaRefs(liveText ?? edit.initial).map((g) => ({ ...g, box: order.isHidden(g.r1) ? null : box(g.r1, g.r2, g.c1, g.c2) })) : [];
   const overlay = (id) => <>
     {!single && <div className="sx-range" style={box(range.r1, range.r2, range.c1, range.c2)} />}
+    {edit && refBoxes.map((g, i) => (g.box ? <div key={`ref${i}`} className="sx-ref" style={{ ...g.box, borderColor: g.color, background: `color-mix(in srgb, ${g.color} 16%, transparent)` }} /> : null))}
     {activeBox && <div className="sx-active" style={activeBox} />}
     {fillTo && <div className="sx-fill-preview" style={box(fillTo.r1, fillTo.r2, fillTo.c1, fillTo.c2)} />}
     {!edit && paneOf(range.r2, range.c2) === id && !order.isHidden(range.r2) && <div className="sx-fill" title="Drag to fill" style={{ left: colX[range.c2 + 1] - 5, top: rowY[order.index(range.r2) + 1] - 5 }} />}
@@ -380,7 +398,7 @@ export default function SheetGrid({ store, sel, setSel, apiRef, pointRef, pointP
         onClick={(e) => setMenu({ col: c, box: e.currentTarget.getBoundingClientRect() })}>▾</button>))}
     {!edit && activeFmt?.dv && activeBox && paneOf(sel.ar, sel.ac) === id && <button type="button" className="sx-drop" aria-label="Choose a value" aria-haspopup="listbox" style={{ left: activeBox.left + activeBox.width - 20, top: activeBox.top + 3 }}
       onClick={(e) => setChoices({ r: sel.ar, c: sel.ac, options: activeFmt.dv, box: e.currentTarget.getBoundingClientRect() })}>▾</button>}
-    {edit && paneOf(edit.r, edit.c) === id && <Editor key={`${edit.r},${edit.c}`} edit={edit} pointRef={pointRef} onText={onDraft} left={colX[edit.c]} top={rowY[order.index(edit.r)]} width={colX[edit.c + 1] - colX[edit.c]} height={rowY[order.index(edit.r) + 1] - rowY[order.index(edit.r)]} onDone={commitEdit} />}
+    {edit && paneOf(edit.r, edit.c) === id && <Editor key={`${edit.r},${edit.c}`} edit={edit} pointRef={pointRef} onText={draftSeen} left={colX[edit.c]} top={rowY[order.index(edit.r)]} width={colX[edit.c + 1] - colX[edit.c]} height={rowY[order.index(edit.r) + 1] - rowY[order.index(edit.r)]} onDone={commitEdit} />}
   </>;
   const lines = (is, cs) => <>
     {cs.map((c) => <i key={c} className="sx-vline" style={{ left: colX[c + 1] - 1, height: totalH }} />)}
