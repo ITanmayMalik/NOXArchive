@@ -34,7 +34,6 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
         <div className="sidebar-utility-row" aria-label="Workspace tools">
           <div id="app-download-slot"></div>
           <button className="plan-shortcut" data-action="view-plans" aria-label="View plans" title="View plans"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span>Plans</span></button>
-          <button className="plan-shortcut" data-action="view-help" aria-label="Help and feedback" title="Help, changelog and feedback"><Icon name="info" /><span>Help</span></button>
         </div>
         <button className="profile" data-action="settings" title="Account settings">
           <span className="avatar mine" aria-hidden="true"><MyFace /></span
@@ -92,7 +91,6 @@ export default function LegacyShell({ children, crumb, theme, toggleTheme, activ
               <li><a href="/legal/billing.html">Billing</a></li>
               <li><a href="/legal/security.html">Security</a></li>
               <li><a href="/legal/index.html">All policies</a></li>
-              <li><a href="/help">Help &amp; changelog</a></li>
               <li><a href="mailto:info@noxstdio.com">Contact</a></li>
             </ul>
           </nav>

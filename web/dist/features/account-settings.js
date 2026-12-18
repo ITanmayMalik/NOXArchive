@@ -10,6 +10,7 @@ import { morphInto } from "./dom-morph.js";
 let activeSettings = null;
 const tabs = [
   ["profile", "Profile", "note"],
+  ["account", "Account", "lock"],
   ["preferences", "Preferences", "settings"],
   ["plan", "Plan", "star"],
   ["connections", "Connections", "link"],
@@ -21,7 +22,7 @@ const tabs = [
  * @returns {{connected:boolean,login:string,repos:string[],sample:boolean}} Connection summary.
  */
 function githubSummary(state) {
-  const links = (state.projects || []).map((p) => p?.githubRepo).filter((r) => r && /^[A-Za-z0-9._-]{1,100}\/[A-Za-z0-9._-]{1,100}$/.test(String(r.fullName)));
+  const links = (state.projects || []).map((p) => p?.githubRepo).filter((r) => r && r.sample !== true && /^[A-Za-z0-9._-]{1,100}\/[A-Za-z0-9._-]{1,100}$/.test(String(r.fullName)));
   return { connected: links.length > 0, login: String(links.find((r) => r.linkedBy)?.linkedBy || "").slice(0, 39), repos: links.map((r) => r.fullName), sample: links.length > 0 && links.every((r) => r.sample === true) };
 }
 
@@ -77,7 +78,6 @@ function profilePanel(state, draft, pending = null) {
   const today = new Date().toISOString().slice(0, 10);
   return `<section class="account-panel" id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile">
     <header class="account-panel-heading account-profile-heading"><div><h3>Your profile</h3><p>Choose how you appear in NOX Archive.</p></div><span class="account-local-badge">${signedInAccount()?"Account profile":"On this device"}</span></header>
-    ${accountConnectionView()}
     ${profilePhotoEditor(state.profilePhoto,initials(state.profile?.displayName||"You"))}
     <form id="account-profile-form">
       <div class="account-profile-field"><label for="account-display-name">Display name<input id="account-display-name" name="displayName" autocomplete="nickname" maxlength="80" required value="${esc(draft.displayName)}" aria-describedby="account-name-help"></label>
@@ -88,6 +88,17 @@ function profilePanel(state, draft, pending = null) {
       <div class="account-form-footer"><p id="account-profile-status" role="status" aria-live="polite"></p><button class="button primary" type="submit">Save profile</button></div>
     </form>
     ${unsavedGuardMarkup(pending)}
+  </section>`;
+}
+
+/**
+ * Sign-in, sync, workspace and security actions live on their own tab so Profile stays about you.
+ * @returns {string} Account panel markup.
+ */
+function accountPanel() {
+  return `<section class="account-panel" id="account-panel-account" role="tabpanel" aria-labelledby="account-tab-account">
+    <header class="account-panel-heading"><h3>Account</h3><p>Sign-in, sync, backup and security for this workspace.</p></header>
+    ${accountConnectionView()}
   </section>`;
 }
 
@@ -113,7 +124,7 @@ function preferencesPanel(state) {
  * @returns {string} Settings navigation markup.
  */
 function settingsTabs(active) {
-  return `<nav class="account-tabs" aria-label="Account settings"><div role="tablist" aria-label="Account settings" style="display:contents">${tabs.map(([key, label, glyph]) => `<button type="button" role="tab" id="account-tab-${key}" data-account-tab="${key}" aria-selected="${key === active}" tabindex="${key === active ? "0" : "-1"}" ${key===active?`aria-controls="account-panel-${key}"`:""}>${icon(glyph)}<span>${label}</span></button>`).join("")}</div><div class="account-tabs-foot">By The NOX Projects<br><button type="button" class="text-link" data-action="view-help">Help &amp; feedback</button> · <a href="/legal/index.html" target="_blank" rel="noopener">Legal &amp; privacy <span class="sr-only">(opens in a new tab)</span></a></div></nav>`;
+  return `<nav class="account-tabs" aria-label="Account settings"><div role="tablist" aria-label="Account settings" style="display:contents">${tabs.map(([key, label, glyph]) => `<button type="button" role="tab" id="account-tab-${key}" data-account-tab="${key}" aria-selected="${key === active}" tabindex="${key === active ? "0" : "-1"}" ${key===active?`aria-controls="account-panel-${key}"`:""}>${icon(glyph)}<span>${label}</span></button>`).join("")}</div><div class="account-tabs-foot">By The NOX Projects<br><a href="/legal/index.html" target="_blank" rel="noopener">Legal &amp; privacy <span class="sr-only">(opens in a new tab)</span></a></div></nav>`;
 }
 
 /**
@@ -177,7 +188,7 @@ export function openAccountSettings({ state, openDialog, save, onChange, connect
   function paint(focusTab = false) {
     connectionsCleanup?.();
     connectionsCleanup = null;
-    const panel = active === "profile" ? profilePanel(state, draft, pending) : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
+    const panel = active === "profile" ? profilePanel(state, draft, pending) : active === "account" ? accountPanel() : active === "preferences" ? preferencesPanel(state) : active === "plan" ? accountPlanSummary(state) :
       `<section class="account-panel" id="account-panel-connections" role="tabpanel" aria-labelledby="account-tab-connections"><header class="account-panel-heading"><h3>Connections</h3><p>Manage the services you choose to use with NOX Archive.</p></header>${githubRow(state)}${typeof connectionsHtml === "function" ? connectionsHtml() : '<p class="account-field-help">Connection controls are not available in this preview.</p>'}</section>`;
     morphInto(shell, settingsTabs(active) + panel);
     if (active === "connections") {
