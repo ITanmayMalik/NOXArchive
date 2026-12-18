@@ -55,11 +55,9 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
       dialog.setAttribute("aria-describedby", "profile-crop-instructions");
       dialog.tabIndex = -1;
       dialog.innerHTML = `<div class="profile-crop-heading"><div><h2 id="profile-crop-title">${esc(title)}</h2><p>${esc(file.name)}</p></div><button type="button" class="profile-crop-close" data-crop-action="cancel" aria-label="Cancel photo crop">${icon("close")}</button></div>
-        <div class="profile-crop-content"><div class="profile-crop-stage"><canvas role="img" aria-label="Full photo preview with circular crop overlay"></canvas></div>
-        <p id="profile-crop-instructions">Drag the circle to position the crop. Use the sliders or scroll to zoom.</p>
+        <div class="profile-crop-content"><div class="profile-crop-stage"><canvas tabindex="0" role="img" aria-label="Full photo preview with circular crop overlay"></canvas></div>
+        <p id="profile-crop-instructions">Drag the circle directly on the photo to frame it. Use the slider or scroll to zoom, or arrow keys to nudge.</p>
         <label class="profile-crop-control" for="profile-crop-zoom"><span>Zoom <output id="profile-crop-zoom-value">100%</output></span><input id="profile-crop-zoom" type="range" min="1" max="4" step="0.05" value="1"></label>
-        <div class="profile-crop-position"><label class="profile-crop-control" for="profile-crop-horizontal"><span>Horizontal position <output id="profile-crop-horizontal-value">Center</output></span><input id="profile-crop-horizontal" type="range" min="-100" max="100" step="0.1" value="0"></label>
-        <label class="profile-crop-control" for="profile-crop-vertical"><span>Vertical position <output id="profile-crop-vertical-value">Center</output></span><input id="profile-crop-vertical" type="range" min="-100" max="100" step="0.1" value="0"></label></div>
         <p class="profile-crop-error" role="status" aria-live="polite"></p></div>
         <div class="profile-crop-actions"><button type="button" class="profile-crop-reset" data-crop-action="reset">Reset</button><button type="button" class="button secondary" data-crop-action="cancel">Cancel</button><button type="button" class="button primary" data-crop-action="save">Save photo</button></div>`;
       const controller = new AbortController(), signal = controller.signal;
@@ -74,9 +72,6 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
         if (dialog.open) dialog.close();
         dialog.remove(); resolve(result);
       }
-
-      /** Describes a normalized position for keyboard and screen-reader users. @param {number} value Position from -100 to 100. @param {string} low Lower-edge label. @param {string} high Upper-edge label. @returns {string} Readable position. */
-      function positionLabel(value, low, high) { return Math.abs(value) < 0.5 ? "Center" : `${Math.round(Math.abs(value))}% ${value < 0 ? low : high}`; }
 
       /** Computes fitted full-image bounds and circular overlay geometry inside the preview canvas. */
       function stageLayout(crop) {
@@ -117,11 +112,11 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
         context.strokeStyle = "#ffffff";
         context.lineWidth = 2;
         context.stroke();
-        for (const name of ["zoom", "horizontal", "vertical"]) dialog.querySelector(`#profile-crop-${name}`).value = String(state[name]);
-        dialog.querySelector("#profile-crop-horizontal").disabled = crop.width >= bitmap.width - 0.1;
-        dialog.querySelector("#profile-crop-vertical").disabled = crop.height >= bitmap.height - 0.1;
-        const labels = { zoom: `${Math.round(state.zoom * 100)}%`, horizontal: positionLabel(state.horizontal, "left", "right"), vertical: positionLabel(state.vertical, "up", "down") };
-        for (const [name, text] of Object.entries(labels)) { dialog.querySelector(`#profile-crop-${name}-value`).textContent = text; dialog.querySelector(`#profile-crop-${name}`).setAttribute("aria-valuetext", text); }
+        const zoomText = `${Math.round(state.zoom * 100)}%`;
+        const zoomInput = dialog.querySelector("#profile-crop-zoom");
+        zoomInput.value = String(state.zoom);
+        zoomInput.setAttribute("aria-valuetext", zoomText);
+        dialog.querySelector("#profile-crop-zoom-value").textContent = zoomText;
       }
 
       /** Renders the cropped square to a clean 256×256 output canvas without the preview overlay. */
@@ -150,13 +145,21 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
         }
       }
 
-      /** Updates preview positioning or keeps the selected center stable while zooming. @param {Event} event Slider input. */
+      /** Updates zoom while keeping the selected center stable. @param {Event} event Slider input. */
       function input(event) {
-        const name = event.target.id.replace("profile-crop-", "");
-        if (!["zoom", "horizontal", "vertical"].includes(name)) return;
+        if (event.target.id !== "profile-crop-zoom") return;
         const value = Number(event.target.value);
-        if (name === "zoom") Object.assign(state, cropZoomPosition(bitmap.width, bitmap.height, state.zoom, value, state.horizontal, state.vertical));
-        state[name] = cropClamp(value, name === "zoom" ? 1 : -100, name === "zoom" ? 4 : 100); draw();
+        Object.assign(state, cropZoomPosition(bitmap.width, bitmap.height, state.zoom, value, state.horizontal, state.vertical));
+        state.zoom = cropClamp(value, 1, 4); draw();
+      }
+      /** Nudges the crop circle with arrow keys when the canvas is focused. @param {KeyboardEvent} event Key press. */
+      function keyDown(event) {
+        const delta = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        state.horizontal = cropClamp(state.horizontal + delta[0], -100, 100);
+        state.vertical = cropClamp(state.vertical + delta[1], -100, 100);
+        draw();
       }
 
       /** Starts dragging the circle overlay over the full photo; clicking outside recenters the circle. @param {PointerEvent} event Pointer press. */
@@ -210,6 +213,7 @@ export async function cropProfilePhoto(file,{title="Adjust your profile photo"}=
       dialog.addEventListener("close", () => finish(null), { signal });
       window.addEventListener("resize", draw, { signal });
       canvas.addEventListener("wheel", wheel, { passive: false, signal });
+      canvas.addEventListener("keydown", keyDown, { signal });
       canvas.addEventListener("pointerdown", pointerDown, { signal }); canvas.addEventListener("pointermove", pointerMove, { signal }); canvas.addEventListener("pointerup", pointerUp, { signal }); canvas.addEventListener("pointercancel", pointerUp, { signal }); canvas.addEventListener("lostpointercapture", pointerUp, { signal });
       try { document.body.append(dialog); dialog.showModal(); draw(); dialog.focus({ preventScroll: true }); }
       catch (error) { controller.abort(); dialog.remove(); reject(error); }

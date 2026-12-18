@@ -60,7 +60,7 @@ function Options({ m, menu }) {
 }
 
 /** One message. Memoised on a content signature, so menus and selection elsewhere never re-render it. */
-function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQuote }) {
+function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQuote, projectDocs }) {
   const own = m.sender === "You", unsent = !!m.unsentAt, color = own ? "mine" : m.sender === "Maya Chen" ? "peach" : "blue";
   const menu = useChatUi((s) => (s.menu?.id === m.id ? s.menu : null));
   const selecting = useChatUi((s) => s.selecting);
@@ -139,7 +139,7 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
         <div className={`message-bubble ${unsent ? "message-tombstone" : ""}`} dir="auto" onContextMenu={onContext}>
           {unsent ? "You unsent this message." : <>
             {chatImage(m.image) && <a className="message-photo" href={m.image} download="nox-photo" onClick={(e) => e.stopPropagation()}><img src={m.image} alt={`Photo from ${m.sender}`} /></a>}
-            {chatImage(m.image) && m.body === PHOTO_TEXT ? null : <MessageText text={m.body} query={query} />}
+            {chatImage(m.image) && m.body === PHOTO_TEXT ? null : <MessageText text={m.body} query={query} projectDocs={projectDocs} />}
             {youtubeId(m.body) && <YouTube id={youtubeId(m.body)} />}
           </>}
         </div>
@@ -177,4 +177,4 @@ function MessageRow({ message: m, sig, grouped, parentUnsent, query, flash, onQu
     </article>
   );
 }
-export default memo(MessageRow, (a, b) => a.sig === b.sig && a.grouped === b.grouped && a.parentUnsent === b.parentUnsent && a.query === b.query && a.flash === b.flash && a.onQuote === b.onQuote);
+export default memo(MessageRow, (a, b) => a.sig === b.sig && a.grouped === b.grouped && a.parentUnsent === b.parentUnsent && a.query === b.query && a.flash === b.flash && a.onQuote === b.onQuote && a.projectDocs === b.projectDocs);

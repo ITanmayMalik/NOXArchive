@@ -20,3 +20,34 @@ body[data-view="chats"] .message-options { overflow: visible; max-height: none; 
 :root body .chat-thread .thread-identity { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 36px; }
 :root body .chat-thread .thread-identity :is(.thread-title, .thread-title-button) { min-height: 0; height: auto; margin: 0; padding-block: 0; line-height: 1.3; }
 :root body .chat-thread .thread-identity p { margin: 0; line-height: 1.3; }
+
+/* Project-scoped #document embeds in chat messages and composer autocomplete. */
+.composer { position: relative; }
+.chat-doc-embed {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle;
+  padding: 3px 10px 3px 8px; margin: 1px 2px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  color: var(--ink) !important; text-decoration: none !important; font-size: 13px; font-weight: 600; line-height: 1.35;
+}
+.chat-doc-embed:hover { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); border-color: var(--accent); }
+.message.own .chat-doc-embed { background: rgb(255 255 255 / .18); border-color: rgb(255 255 255 / .34); color: inherit !important; }
+.message.own .chat-doc-embed:hover { background: rgb(255 255 255 / .28); }
+.chat-doc-embed svg { width: 14px; height: 14px; flex: none; }
+.chat-doc-embed-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-doc-embed-folder { font-size: 11px; font-weight: 500; opacity: .78; padding-left: 5px; border-left: 1px solid currentColor; white-space: nowrap; }
+.chat-mention-menu {
+  position: absolute; left: 16px; right: 16px; bottom: calc(100% + 8px); z-index: 20;
+  max-height: 240px; overflow-y: auto; padding: 6px;
+  border-radius: 16px; border: 1px solid var(--border); background: var(--surface);
+  box-shadow: 0 18px 44px -16px rgb(8 24 16 / .3), 0 2px 6px rgb(8 24 16 / .08);
+}
+.chat-mention-head { padding: 4px 10px 6px; font-size: 11.5px; font-weight: 650; color: var(--muted); }
+.chat-mention-option {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer;
+}
+.chat-mention-option svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+.chat-mention-option strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+.chat-mention-option small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.chat-mention-option:hover, .chat-mention-option.is-active { background: var(--accent-soft); }

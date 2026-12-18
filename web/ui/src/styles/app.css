@@ -26,15 +26,7 @@ html.theme-waving::view-transition-new(root) { mask-image: var(--wave-mask); mas
 @keyframes nox-toast-in { from { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes nox-toast-out { to { opacity: 0; transform: translateX(.75rem); } }
 
-/* Splash: the logo rises on the card pattern, then the screen opens into the app (transform/opacity/clip only). */
-.nox-splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #142a1d url("/brand/pattern-tile-dark.svg") center / 280px 240px; color: #b6d8a8; cursor: pointer; animation: nox-open .55s cubic-bezier(.7,0,.3,1) 1.65s forwards; }
-.nox-splash img { width: min(360px, 70vw); animation: nox-rise .7s var(--ease-nox) both; }
-.nox-splash p { font-size: 1.05rem; margin: 0; animation: nox-rise .7s var(--ease-nox) .2s both; }
-.nox-splash span { width: 180px; height: 4px; border-radius: 9px; background: #ffffff22; overflow: hidden; }
-.nox-splash span i { display: block; height: 100%; background: #b6d8a8; transform-origin: left; animation: nox-load 1.55s var(--ease-nox) both; }
 @keyframes nox-rise { from { opacity: 0; transform: translateY(22px) scale(.92); } }
-@keyframes nox-load { from { transform: scaleX(0); } }
-@keyframes nox-open { from { clip-path: circle(150% at 50% 50%); } to { clip-path: circle(0 at 50% 50%); } }
 /* Guest notice and plan choice. */
 .nox-popup { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 28px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 90px rgb(0 0 0 / 35%); }
 .nox-popup[open] { display: grid; gap: 12px; animation: nox-rise .3s var(--ease-nox) both; }

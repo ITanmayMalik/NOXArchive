@@ -45,19 +45,45 @@ export function factorView(factors) {
 export function verifyView(email) {
   return `<section class="cloud-auth"><h3>Verify your email</h3><p>We sent a verification link to <strong>${esc(email)}</strong>. Verify your address, then return here.</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="button" data-cloud-action="verified">I have verified my email</button><button class="button secondary" type="button" data-cloud-action="resend">Resend verification email</button><button class="button secondary" type="button" data-cloud-action="signout">Use a different account</button></section>`;
 }
-/** Requests a permanent username for a verified identity that has none. @returns {string} Username form. */
-export function usernameView() {
-  return `<section class="cloud-auth cloud-username"><ol class="cloud-steps" aria-label="Account setup"><li class="done">Account</li><li class="done">Verified</li><li aria-current="step">Username</li></ol>
-    <h3>Pick your username</h3><p>It's how teammates find and invite you. You can't change it later.</p>
-    <form id="cloud-username-form" novalidate><label class="cloud-handle"><span class="sr-only">Username</span><span class="cloud-at" aria-hidden="true">@</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required autofocus placeholder="yourname" aria-describedby="cloud-username-state"></label>
-    <p id="cloud-username-state" class="cloud-username-state" aria-live="polite">3 to 24 letters, numbers or underscores</p><p id="cloud-auth-error" role="alert"></p><button class="button primary" type="submit">Continue</button></form>
+/** Requests handle, display name, and date of birth during first-time account onboarding. @returns {string} Onboarding form. */
+export function usernameView({ displayName = "", username = "", birthDate = "", needsPassword = false } = {}) {
+  const today = new Date().toISOString().slice(0, 10);
+  return `<section class="cloud-auth cloud-username cloud-onboarding"><ol class="cloud-steps" aria-label="Account setup"><li class="done">Account</li><li aria-current="step">Your profile</li>${needsPassword ? "<li>Password</li>" : ""}</ol>
+    <h3>Tell us a bit about you</h3><p>Pick your username and add your details to personalize your workspace.</p>
+    <form id="cloud-username-form" novalidate>
+      <div class="cloud-onboarding-fields">
+        <label class="cloud-field"><span>Username</span><span class="cloud-handle"><span class="cloud-at" aria-hidden="true">@</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" value="${esc(username)}" required autofocus placeholder="yourname" aria-describedby="cloud-username-state"></span></label>
+        <p id="cloud-username-state" class="cloud-username-state" aria-live="polite">3 to 24 letters, numbers or underscores</p>
+        <div class="cloud-onboarding-row">
+          <label class="cloud-field"><span>Display name</span><input name="displayName" autocomplete="name" maxlength="80" value="${esc(displayName)}" required placeholder="Your name"></label>
+          <label class="cloud-field"><span>Date of birth</span><input name="birthDate" type="date" autocomplete="bday" min="1900-01-01" max="${today}" value="${esc(birthDate)}" required></label>
+        </div>
+      </div>
+      <p id="cloud-auth-error" role="alert"></p>
+      <button class="button primary" type="submit">${needsPassword ? "Continue" : "Finish setup"}</button>
+    </form>
     <button class="auth-link cloud-signout" type="button" data-cloud-action="signout">Sign out</button></section>`;
+}
+/** Offers a separate email password for accounts that first signed in via Google. @param {string} email Account email. @param {string} context onboarding or settings. @returns {string} Password setup form. */
+export function setPasswordView(email, context = "onboarding") {
+  const isOnboarding = context === "onboarding";
+  return `<section class="cloud-auth cloud-onboarding cloud-set-password">
+    ${isOnboarding ? '<ol class="cloud-steps" aria-label="Account setup"><li class="done">Account</li><li class="done">Your profile</li><li aria-current="step">Password</li></ol>' : ""}
+    <h3>Set a sign-in password</h3><p>Add a password for <strong>${esc(email)}</strong> so you can sign in with your email directly without needing Google every time.</p>
+    <form id="cloud-link-password-form" data-context="${esc(context)}">
+      <label class="cloud-field"><span>New password</span><span class="auth-password"><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required autofocus placeholder="At least 12 characters"><button type="button" class="auth-reveal" data-auth-reveal aria-label="Show password" aria-pressed="false">Show</button></span></label>
+      <label class="cloud-field"><span>Confirm password</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required placeholder="Type it again"></label>
+      <p id="cloud-auth-error" role="alert"></p>
+      <button class="button primary" type="submit">Save password</button>
+    </form>
+    ${isOnboarding ? '<button class="button secondary cloud-skip-password" type="button" data-cloud-action="skip-onboarding-password">Skip for now</button>' : ""}
+  </section>`;
 }
 /** Renders actual identity and sync status for settings. @returns {string} Public account summary. */
 export function accountConnectionView() {
   const account = signedInAccount();
   return account
-    ? `<section class="cloud-account-card cloud-account-connected"><div class="cloud-account-summary"><strong>${esc(account.email)}</strong><span>@${esc(account.username || "NOX Archive user")}</span><p data-account-sync-label>${esc(syncLabel())}</p></div><div class="cloud-account-actions"><button class="button secondary" type="button" data-cloud-action="retry">Sync now</button><button class="button secondary" type="button" data-cloud-action="import-guest">Import guest work</button><button class="button secondary" type="button" data-cloud-action="two-factor">Two-factor authentication</button><button class="button secondary" type="button" data-cloud-action="signout">Sign out</button></div></section>`
+    ? `<section class="cloud-account-card cloud-account-connected"><div class="cloud-account-summary"><strong>${esc(account.email)}</strong><span>@${esc(account.username || "NOX Archive user")}</span><p data-account-sync-label>${esc(syncLabel())}</p></div><div class="cloud-account-actions"><button class="button secondary" type="button" data-cloud-action="retry">Sync now</button><button class="button secondary" type="button" data-cloud-action="import-guest">Import guest work</button><button class="button secondary" type="button" data-cloud-action="two-factor">Two-factor authentication</button>${account.hasPassword === false ? '<button class="button secondary" type="button" data-cloud-action="set-password">Set email password</button>' : ""}<button class="button secondary" type="button" data-cloud-action="reset-password">Reset password</button><button class="button secondary" type="button" data-cloud-action="signout">Sign out</button></div></section>`
     : `<section class="cloud-account-card cloud-account-invitation"><div class="cloud-account-summary"><strong>Sync across your devices</strong><p>Use your Android account, or get started free.</p></div><div class="cloud-account-actions"><button class="button primary" type="button" data-cloud-action="login">Sign in</button><button class="button secondary" type="button" data-cloud-action="signup">Create account</button></div></section>`;
 }
 /** Describes a real network phase without implying delivery while offline. @returns {string} Status label. */

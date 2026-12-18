@@ -15,12 +15,54 @@ import SheetIcon from "../../components/sheets/SheetIcon.jsx";
 import FileIcon from "../../components/docs/FileIcon.jsx";
 import ProjectMark from "../../components/home/ProjectMark.jsx";
 import { newSheetNote } from "../sheets/create.js";
+import { createEvaluator, displayText, isFormula } from "../sheets/formula.js";
 import { Breadcrumbs, NoteDialog } from "../../components/docs/NoteDialog.jsx";
 
 const VIEWS = [["all", "All files"], ["recent", "Recent"], ["shared", "Shared with you"]];
 const PAGE_SIZE = 10;
 const stored = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
 const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private browsing */ } };
+
+/** Compact read-only spreadsheet table thumbnail shown inside Drive grid cards. */
+function SheetPreview({ note }) {
+  const rows = Array.isArray(note.rows) ? note.rows : note.sheet?.tabs?.[0]?.rows || [];
+  const fmt = note.sheet?.fmt || {};
+  const tabs = Array.isArray(note.sheet?.tabs) ? note.sheet.tabs : null;
+  const book = tabs ? { sheets: tabs.map((t, i) => ({ name: t.name || `Sheet ${i + 1}`, rows: i === 0 ? rows : (t.rows || []), names: t.names })), self: 0 } : undefined;
+  const hasContent = rows.some((r) => Array.isArray(r) && r.some((cell) => String(cell ?? "").trim() !== ""));
+  let evaluator = null;
+  if (hasContent) {
+    try { evaluator = createEvaluator(rows, book); } catch { evaluator = null; }
+  }
+  const rowCount = hasContent ? Math.min(Math.max(rows.length, 4), 5) : 5;
+  const colCount = hasContent
+    ? Math.max(3, Math.min(4, rows.slice(0, rowCount).reduce((m, r) => Math.max(m, Array.isArray(r) ? r.length : 0), 0)))
+    : 4;
+  return (
+    <div className={`drive-sheet-preview${hasContent ? "" : " is-empty"}`}>
+      <table>
+        <tbody>
+          {Array.from({ length: rowCount }, (_, r) => (
+            <tr key={r} className={r === 0 && hasContent ? "is-head" : undefined}>
+              {Array.from({ length: colCount }, (_, c) => {
+                const f = fmt[`${r},${c}`];
+                const raw = rows[r]?.[c] ?? "";
+                let text = "";
+                if (hasContent && raw !== "") {
+                  if (evaluator && (isFormula(raw) || f?.n)) {
+                    try { text = String(displayText(evaluator.value(r, c), f?.n) ?? raw); } catch { text = String(raw); }
+                  } else text = String(raw);
+                }
+                const cls = [f?.b ? "is-bold" : "", f?.a === "r" ? "is-right" : ""].filter(Boolean).join(" ") || undefined;
+                return <td key={c} className={cls}>{text}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Docs laid out like a drive: folders first, then files. Given a project, it shows only that project's. */
 export default function DocsLibrary({ open, project: only = null }) {
@@ -82,7 +124,7 @@ export default function DocsLibrary({ open, project: only = null }) {
   const file = (n) => (
     <article key={n.id} className="drive-file" onContextMenu={(e) => { e.preventDefault(); setDialog({ type: "options", id: n.id }); }} draggable onDragStart={(e) => e.dataTransfer.setData("text/nox-doc", n.id)}>
       <button type="button" className="drive-open" data-action="open-note" onClick={() => open(n.id, n.kind)}>
-        <span className="drive-preview" aria-hidden="true">{n.kind === "sheet" ? icon(n) : <span>{String(n.body || "").slice(0, 320) || "Empty document"}</span>}</span>
+        <span className={`drive-preview${n.kind === "sheet" ? " is-sheet" : ""}`} aria-hidden="true">{n.kind === "sheet" ? <SheetPreview note={n} /> : <span>{String(n.body || "").slice(0, 320) || "Empty document"}</span>}</span>
         <span className="drive-name">{icon(n)}<strong>{libraryTitle(n)}</strong></span>
         <span className="drive-meta">{meta(n)}</span>
       </button>
@@ -121,7 +163,7 @@ export default function DocsLibrary({ open, project: only = null }) {
       {shown.length > 0 && <section aria-label="Folders"><h2 className="drive-heading">Folders</h2><div className="drive-folders">
         {shown.map((f) => <div key={f.key} className="drive-folder-card" onContextMenu={(e) => { e.preventDefault(); setFolderDialog({ type: "options", folder: f }); }}>
           <button type="button" className="drive-folder" onClick={() => goFolder(f.project, f.path)} onDragOver={(e) => { if (e.dataTransfer.types.includes("text/nox-doc")) e.preventDefault(); }} onDrop={(e) => dropOnFolder(e, f)}>
-            <Icon name="projects" />{f.project && !only ? <i className="drive-folder-project"><ProjectMark project={state.projects.find((p) => p.id === f.project)} /></i> : null}<span><strong>{f.name}</strong><small>{f.project ? `${projectName(f.project)} · ` : ""}{f.count} {f.count === 1 ? "file" : "files"}</small></span></button>
+            <span className="drive-folder-glyph" aria-hidden="true"><Icon name="projects" />{f.project && !only ? <i className="drive-folder-project"><ProjectMark project={state.projects.find((p) => p.id === f.project)} /></i> : null}</span><span><strong>{f.name}</strong><small>{f.project ? `${projectName(f.project)} · ` : ""}{f.count} {f.count === 1 ? "file" : "files"}</small></span></button>
           <button type="button" className="icon-button drive-folder-more" aria-label={`Folder options for ${f.name}`} title="Folder options" onClick={() => setFolderDialog({ type: "options", folder: f })}><Icon name="more" /></button>
         </div>)}
       </div></section>}

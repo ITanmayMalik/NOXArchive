@@ -20,7 +20,7 @@ export const useWorkspace = (select = (s) => s) => useSyncExternalStore(subscrib
 export const persist = () => commit();
 
 /** Saves and re-renders after legacy helpers changed the workspace object in place. */
-export const touch = () => { commit(); emit(); };
+export const touch = () => { const ok = commit(); emit(); return ok; };
 /** Re-renders after cloud chat changed the workspace in place (it already cached it, so nothing is saved or uploaded). */
 export const repaint = () => {
   state = { ...state, projects: [...state.projects], directs: [...state.directs], ...(state.groupChats ? { groupChats: [...state.groupChats] } : {}) };

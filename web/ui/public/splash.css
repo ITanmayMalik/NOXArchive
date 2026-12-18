@@ -1,0 +1,34 @@
+/* First-paint app opening splash: light or dark matching the account theme before the workspace paints. */
+html:not([data-splash="on"]) #nox-boot-splash { display: none; }
+html[data-splash="on"] #nox-boot-splash {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f4f7f2 url("/brand/pattern-cards-light.svg") center / 320px 260px;
+  color: #1e3a29;
+  cursor: pointer;
+  transition: background-color 220ms ease, color 220ms ease;
+  animation: nox-boot-open .55s cubic-bezier(.7, 0, .3, 1) 1.4s forwards;
+}
+html[data-theme="dark"][data-splash="on"] #nox-boot-splash {
+  background: #142a1d url("/brand/pattern-tile-dark.svg") center / 280px 240px;
+  color: #b6d8a8;
+}
+#nox-boot-splash .nox-splash-logo { width: min(320px, 70vw); height: auto; animation: nox-boot-rise .65s cubic-bezier(.2, .7, .2, 1) both; }
+#nox-boot-splash .nox-splash-logo-dark { display: none; }
+html[data-theme="dark"] #nox-boot-splash .nox-splash-logo-light { display: none; }
+html[data-theme="dark"] #nox-boot-splash .nox-splash-logo-dark { display: block; }
+#nox-boot-splash p { font-size: 1.05rem; margin: 0; font-weight: 500; letter-spacing: -.01em; animation: nox-boot-rise .65s cubic-bezier(.2, .7, .2, 1) .16s both; }
+#nox-boot-splash span { width: 180px; height: 4px; border-radius: 9px; background: rgba(30, 58, 41, .14); overflow: hidden; }
+html[data-theme="dark"] #nox-boot-splash span { background: rgba(255, 255, 255, .16); }
+#nox-boot-splash span i { display: block; height: 100%; background: #1e3a29; transform-origin: left; animation: nox-boot-load 1.35s cubic-bezier(.2, .7, .2, 1) both; }
+html[data-theme="dark"] #nox-boot-splash span i { background: #b6d8a8; }
+@keyframes nox-boot-rise { from { opacity: 0; transform: translateY(22px) scale(.92); } }
+@keyframes nox-boot-load { from { transform: scaleX(0); } }
+@keyframes nox-boot-open { from { clip-path: circle(150% at 50% 50%); } to { clip-path: circle(0 at 50% 50%); } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-splash="on"] #nox-boot-splash,
+  #nox-boot-splash .nox-splash-logo,
+  #nox-boot-splash p,
+  #nox-boot-splash span i { animation: none !important; }
+}

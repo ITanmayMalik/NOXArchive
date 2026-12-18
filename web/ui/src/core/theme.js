@@ -7,7 +7,7 @@ const read = () => { try { const v = localStorage.getItem(KEY); if (v === "light
 const apply = (t) => { document.documentElement.dataset.theme = t; try { localStorage.setItem(KEY, t); } catch {} };
 
 export const useTheme = create((set) => {
-  const commit = (next) => { apply(next); set({ theme: next }); if (getWorkspace().theme !== next) update((d) => { d.theme = next; }); };
+  const commit = (next) => { apply(next); set({ theme: next }); const w = getWorkspace(); if (w.theme !== next || w.webTheme !== next) update((d) => { d.theme = next; d.webTheme = next; }); };
   return {
     theme: read(),
     /** Flips relative to the latest press, even while earlier waves are still spreading. */
@@ -16,6 +16,13 @@ export const useTheme = create((set) => {
     setTheme(next, origin) { waveTo(next, origin, commit); },
   };
 });
+
+/** Applies the theme saved on the user's synced account without re-writing workspace state. */
+export function syncThemeFromAccount(next) {
+  if (next !== "light" && next !== "dark") return;
+  apply(next);
+  if (useTheme.getState().theme !== next) useTheme.setState({ theme: next });
+}
 
 catchPressesDuringWave("#theme-toggle, .account-theme-card", (hit, origin) => {
   if (hit.id === "theme-toggle") useTheme.getState().toggle(origin);

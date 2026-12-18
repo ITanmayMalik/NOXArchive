@@ -1,4 +1,4 @@
-// Project settings: sidebar-menu dialog matching Account & settings with General, Appearance, Team, and Danger zone.
+// Project settings: sidebar-menu dialog matching Account & settings with General, Team, and Danger zone.
 import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../../core/workspace.js";
@@ -42,7 +42,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const dirty = owner && (draft.name !== savedDraft.name || draft.description !== savedDraft.description || draft.icon !== savedDraft.icon || draft.color !== savedDraft.color);
   dirtyRef.current = dirty;
   const tabs = owner
-    ? [["general", "General", "note"], ["appearance", "Appearance", "star"], ["team", "Team", "users"], ["danger", "Danger zone", "trash"]]
+    ? [["general", "General", "note"], ["team", "Team", "users"], ["danger", "Danger zone", "trash"]]
     : [["general", "General", "note"], ["team", "Team", "users"]];
   const tab = tabs.some(([k]) => k === rawTab) ? rawTab : "general";
 
@@ -103,7 +103,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const generalPanel = owner ? (
     <div className="project-settings-panel">
       <header className="project-panel-heading">
-        <div><h3>General</h3><p>Update your project name and description.</p></div>
+        <div><h3>General</h3><p>Update your project name, description, symbol, and color.</p></div>
       </header>
       <form id="project-settings-form" className="project-settings" onSubmit={submit}>
         <label>
@@ -114,29 +114,6 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
           <span>Description <small className="account-optional">Optional</small></span>
           <textarea name="description" maxLength={2000} rows={4} placeholder="What this project is about" value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })} />
         </label>
-      </form>
-    </div>
-  ) : (
-    <div className="project-settings-panel">
-      <header className="project-panel-heading">
-        <div><h3>General</h3><p>Project details set by the owner.</p></div>
-      </header>
-      <div className="project-settings">
-        <div className="project-appearance-preview">
-          <ProjectMark project={project} />
-          <div><strong>{project.name}</strong><small>{project.description || "No description yet."}</small></div>
-        </div>
-        <p className="muted">Only the project owner (<strong>{ownerLabel}</strong>) can change these settings or delete this project.</p>
-      </div>
-    </div>
-  );
-
-  const appearancePanel = (
-    <div className="project-settings-panel">
-      <header className="project-panel-heading">
-        <div><h3>Appearance</h3><p>Pick a symbol and color for this project.</p></div>
-      </header>
-      <div className="project-settings">
         <div className="project-appearance-preview">
           <span id="project-settings-badge"><ProjectMark project={{ ...project, ...draft }} /></span>
           <div><strong>{draft.name || project.name}</strong><small>{projectIconLabel(draft.icon)} · {draft.color}</small></div>
@@ -158,6 +135,19 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
             ))}
           </div>
         </fieldset>
+      </form>
+    </div>
+  ) : (
+    <div className="project-settings-panel">
+      <header className="project-panel-heading">
+        <div><h3>General</h3><p>Project details set by the owner.</p></div>
+      </header>
+      <div className="project-settings">
+        <div className="project-appearance-preview">
+          <ProjectMark project={project} />
+          <div><strong>{project.name}</strong><small>{project.description || "No description yet."}</small></div>
+        </div>
+        <p className="muted">Only the project owner (<strong>{ownerLabel}</strong>) can change these settings or delete this project.</p>
       </div>
     </div>
   );
@@ -247,8 +237,8 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
     </div>
   );
 
-  const panel = tab === "general" ? generalPanel : tab === "appearance" ? appearancePanel : tab === "team" ? teamPanel : dangerPanel;
-  const canSave = owner && (tab === "general" || tab === "appearance");
+  const panel = tab === "general" ? generalPanel : tab === "team" ? teamPanel : dangerPanel;
+  const canSave = owner && tab === "general";
 
   return (
     <Modal title="Project settings" onClose={onClose} onBeforeClose={() => { if (!dirtyRef.current) return true; setPending({ type: "close" }); return false; }} fixed>

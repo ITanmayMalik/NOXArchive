@@ -4,6 +4,8 @@ import {
   signedInAccount,
   setAccountPlan,
   setSyncPhase,
+  rememberedAccount,
+  rememberAccount,
   rememberedSignIn,
   rememberSignIn,
   workspaceStorageKey,
@@ -11,10 +13,12 @@ import {
 import { firestoreWorkspace } from "./firestore-workspace.js";
 import { createWorkspaceSync } from "./workspace-sync.js";
 import { toNative, importGuestWorkspace } from "./workspace-adapter.js";
+import { seedStarterWorkspace } from "./starter-workspace.js";
 import {
   factorView,
   verifyView,
   usernameView,
+  setPasswordView,
   syncLabel,
   guestImportView,
 } from "./auth-view.js";
@@ -42,7 +46,13 @@ export function createAccountConnection(host) {
     chat = null,
     social = null,
     lastName = "",
-    tabFallback = null;
+    tabFallback = null,
+    pendingOnboarding = null,
+    pendingProfile = null,
+    pendingStarter = null,
+    currentPlanName = "Free";
+  const hasPasswordProvider = (user) =>
+    Boolean(user?.providerData?.some((provider) => provider?.providerId === "password"));
   const twoFactor = createTwoFactor({
     client: () => client,
     dialog: (title, html) => host.openDialog(title, html),
@@ -70,11 +80,16 @@ export function createAccountConnection(host) {
       button.dataset.cloudAction = "account";
       document.querySelector(".top-actions")?.prepend(button);
     }
-    button.textContent = signedInAccount() ? syncLabel() : rememberedSignIn() ? "Signing in..." : "Sign in";
-    button.title = signedInAccount()
-      ? `${signedInAccount().email} · ${syncLabel()}`
-      : "Sign in to sync with Android";
-    button.dataset.phase = signedInAccount() ? "account" : "guest";
+    const signed = signedInAccount();
+    const cached = rememberedAccount();
+    const isRemembered = !signed && (!!cached || rememberedSignIn());
+    button.textContent = signed ? syncLabel() : isRemembered ? "Synced with your account" : "Sign in";
+    button.title = signed
+      ? `${signed.email} · ${syncLabel()}`
+      : cached?.email
+        ? `${cached.email} · Synced with your account`
+        : "Sign in to sync with Android";
+    button.dataset.phase = signed || isRemembered ? "account" : "guest";
   }
   /** Updates a live status independently of the saved document. @param {string} phase Sync phase. */
   function status(phase) {
@@ -148,6 +163,7 @@ export function createAccountConnection(host) {
   function disconnect() {
     clearTimeout(tabFallback);
     tabFallback = null;
+    currentPlanName = "Free";
     engine?.stop();
     engine = null;
     billingOff?.();
@@ -168,7 +184,10 @@ export function createAccountConnection(host) {
         : ++generation;
     try {
       if (!user || !user.emailVerified) {
-        rememberSignIn(false);
+        pendingOnboarding = null;
+        pendingProfile = null;
+        pendingStarter = null;
+        rememberAccount(null);
         disconnect();
         if (currentUid !== null) {
           if ((await host.switchOwner(null, { force: true })) === false) return;
@@ -179,27 +198,43 @@ export function createAccountConnection(host) {
         if (user) host.openDialog("Verify email", verifyView(user.email));
         return;
       }
+      if (
+        pendingOnboarding?.uid === user.uid &&
+        document.querySelector("#cloud-link-password-form")
+      )
+        return;
       const { sdk, db } = client,
+        cached = rememberedAccount(),
+        sameCached = cached?.uid === user.uid && !!cached.username,
         token = await user.getIdTokenResult();
       if (turn !== generation || resolver) return;
-      const identity = await sdk.getDocFromServer(
-        sdk.doc(db, "contextAccounts", user.uid, "identity", "username"),
-      );
-      if (turn !== generation || resolver) return;
-      if (!identity.exists()) {
-        if (desiredUsername) {
-          await claimUsername(desiredUsername);
-          if (turn !== generation) return;
-          return changed(user);
+      let username = sameCached ? cached.username : "";
+      const needsIdentityVerify = sameCached;
+      if (!username) {
+        const identity = await sdk.getDocFromServer(
+          sdk.doc(db, "contextAccounts", user.uid, "identity", "username"),
+        );
+        if (turn !== generation || resolver) return;
+        if (!identity.exists()) {
+          rememberAccount(null);
+          disconnect();
+          host.openDialog(
+            "Welcome to NOX Archive",
+            usernameView({
+              displayName: user.displayName || "",
+              username: desiredUsername || "",
+              needsPassword: !hasPasswordProvider(user),
+            }),
+          );
+          return;
         }
-        disconnect();
-        host.openDialog("Welcome to NOX Archive", usernameView());
-        return;
+        username = identity.data().username;
       }
       const account = {
         uid: user.uid,
         email: user.email,
-        username: identity.data().username,
+        username,
+        hasPassword: hasPasswordProvider(user),
         mfa:
           !!token.claims.firebase?.sign_in_second_factor ||
           !!sdk.multiFactor?.(user)?.enrolledFactors?.some(
@@ -209,16 +244,24 @@ export function createAccountConnection(host) {
       };
       if (currentUid === user.uid) {
         setAccountSession(account);
+        rememberAccount({ ...account, planName: currentPlanName });
         paintStatus();
         return;
       }
       disconnect();
-      if ((await host.switchOwner(account)) === false) {
+      if (
+        (await host.switchOwner(account, {
+          sameRemembered: cached?.uid === user.uid,
+        })) === false
+      ) {
         await sdk.signOut(client.auth);
         return;
       }
       setAccountSession(account);
-      rememberSignIn(true);
+      rememberAccount({
+        ...account,
+        planName: cached?.uid === user.uid && cached.planName ? cached.planName : "Free",
+      });
       currentUid = user.uid;
       if (turn !== generation) return;
       const remote = firestoreWorkspace(client, user.uid);
@@ -232,20 +275,88 @@ export function createAccountConnection(host) {
           if (turn !== generation) return false;
           return host.applyRemote(local, frame);
         },
-        onStatus: status,
+        onStatus: (nextPhase) => {
+          status(nextPhase);
+          if (
+            pendingStarter?.uid === user.uid &&
+            ["synced", "synced-conflicts"].includes(nextPhase)
+          ) {
+            pendingStarter = null;
+            const seededState = host.getState();
+            if (seedStarterWorkspace(seededState)) {
+              host.onChange();
+              engine?.schedule(true);
+            }
+          }
+        },
       });
+      if (pendingProfile?.uid === user.uid) {
+        const currentState = host.getState();
+        currentState.profile = {
+          ...currentState.profile,
+          ...(pendingProfile.displayName
+            ? { displayName: pendingProfile.displayName }
+            : {}),
+          ...(pendingProfile.birthDate
+            ? { birthDate: pendingProfile.birthDate }
+            : {}),
+        };
+        pendingProfile = null;
+        host.onChange();
+      }
       engine.start();
+      if (needsIdentityVerify) {
+        void sdk
+          .getDocFromServer(
+            sdk.doc(db, "contextAccounts", user.uid, "identity", "username"),
+          )
+          .then((identity) => {
+            if (turn !== generation || resolver) return;
+            if (!identity.exists()) {
+              rememberAccount(null);
+              disconnect();
+              host.openDialog(
+                "Welcome to NOX Archive",
+                usernameView({
+                  displayName: user.displayName || "",
+                  username: desiredUsername || "",
+                  needsPassword: !hasPasswordProvider(user),
+                }),
+              );
+              return;
+            }
+            const realName = identity.data().username;
+            if (realName && realName !== account.username) {
+              const updated = { ...signedInAccount(), username: realName };
+              setAccountSession(updated);
+              rememberAccount({ ...updated, planName: currentPlanName });
+              host.onChange();
+            }
+          })
+          .catch(() => {});
+      }
       billingOff = sdk.onSnapshot(
         sdk.doc(db, "billingAccounts", user.uid),
         (snapshot) => {
           if (turn !== generation) return;
           const data = snapshot.data();
-          setAccountPlan(
+          const resolvedPlan =
             data && ["active", "trialing"].includes(data.status)
               ? data.plan
-              : "free",
+              : "free";
+          setAccountPlan(
+            resolvedPlan,
             !!data || !snapshot.metadata?.fromCache,
           );
+          currentPlanName =
+            {
+              free: "Free",
+              premium: "Premium",
+              business: "Business",
+              solo: "Unlimited Solo",
+            }[resolvedPlan] || "Free";
+          if (signedInAccount())
+            rememberAccount({ ...signedInAccount(), planName: currentPlanName });
           host.onChange();
         },
         () => {
@@ -370,6 +481,21 @@ export function createAccountConnection(host) {
       const { sdk, auth } = client;
       if (action === "two-factor") await twoFactor.begin();
       if (action === "two-factor-google") await twoFactor.google();
+      if (action === "set-password") {
+        const user = auth.currentUser;
+        if (!user?.email) throw Error("Sign in again first.");
+        host.openDialog("Set email password", setPasswordView(user.email, "settings"));
+      }
+      if (action === "reset-password") {
+        const email = auth.currentUser?.email || signedInAccount()?.email;
+        if (!email) throw Error("No account email found.");
+        await sdk.sendPasswordResetEmail(auth, email);
+        host.onNotice(`Password reset email sent to ${email}.`);
+      }
+      if (action === "skip-onboarding-password") {
+        pendingOnboarding = null;
+        if (auth.currentUser) await changed(auth.currentUser);
+      }
       if (action === "google") {
         await authorize(() =>
           sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()),
@@ -449,6 +575,7 @@ export function createAccountConnection(host) {
         "cloud-auth-form",
         "cloud-factor-form",
         "cloud-username-form",
+        "cloud-link-password-form",
         "cloud-enroll-form",
         "cloud-reauth-form",
       ].includes(form.id)
@@ -456,7 +583,8 @@ export function createAccountConnection(host) {
       return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (busy || !form.reportValidity()) return;
+    if (busy || (form.id !== "cloud-username-form" && !form.reportValidity()))
+      return;
     busy = true;
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
@@ -472,8 +600,82 @@ export function createAccountConnection(host) {
       } else if (form.id === "cloud-reauth-form") {
         await twoFactor.password(String(data.get("password")));
       } else if (form.id === "cloud-username-form") {
-        await claimUsername(String(data.get("username")));
+        form
+          .querySelectorAll("[aria-invalid]")
+          .forEach((el) => el.removeAttribute("aria-invalid"));
+        const username = String(data.get("username") || "").trim().toLowerCase();
+        const displayName = String(data.get("displayName") || "").trim();
+        const birthDate = String(data.get("birthDate") || "").trim();
+        const today = new Date().toISOString().slice(0, 10);
+        if (!displayName) {
+          form.querySelector('[name="displayName"]')?.setAttribute("aria-invalid", "true");
+          throw Error("Enter your display name.");
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || birthDate < "1900-01-01" || birthDate > today) {
+          form.querySelector('[name="birthDate"]')?.setAttribute("aria-invalid", "true");
+          throw Error("Enter a valid date of birth.");
+        }
+        await claimUsername(username);
+        const user = auth.currentUser;
+        if (user && displayName)
+          await sdk.updateProfile(user, { displayName }).catch(() => {});
+        if (user) {
+          pendingProfile = { uid: user.uid, displayName, birthDate };
+          pendingStarter = { uid: user.uid };
+          if (!hasPasswordProvider(user)) {
+            pendingOnboarding = { uid: user.uid, username, displayName, birthDate };
+            host.openDialog(
+              "Set a sign-in password",
+              setPasswordView(user.email, "onboarding"),
+            );
+            return;
+          }
+        }
+        pendingOnboarding = null;
         await changed(auth.currentUser);
+      } else if (form.id === "cloud-link-password-form") {
+        form
+          .querySelectorAll("[aria-invalid]")
+          .forEach((el) => el.removeAttribute("aria-invalid"));
+        const password = String(data.get("password") || "");
+        const confirm = String(data.get("confirmPassword") || "");
+        const context = form.dataset.context || "onboarding";
+        if (password.length < 12) {
+          form.querySelector('[name="password"]')?.setAttribute("aria-invalid", "true");
+          throw Error("Use at least 12 characters for your password.");
+        }
+        if (password !== confirm) {
+          form.querySelector('[name="confirmPassword"]')?.setAttribute("aria-invalid", "true");
+          throw Error("Passwords do not match.");
+        }
+        const user = auth.currentUser;
+        if (!user?.email) throw Error("Sign in again to set a password.");
+        const credential = sdk.EmailAuthProvider.credential(user.email, password);
+        try {
+          await sdk.linkWithCredential(user, credential);
+        } catch (linkError) {
+          if (linkError?.code === "auth/requires-recent-login") {
+            await authorize(() =>
+              sdk.reauthenticateWithPopup(user, new sdk.GoogleAuthProvider()),
+            );
+            await sdk.linkWithCredential(user, credential);
+          } else throw linkError;
+        }
+        if (context === "onboarding") {
+          pendingOnboarding = null;
+          await changed(auth.currentUser);
+          host.onNotice("Password saved. You can sign in with email or Google.");
+        } else {
+          const current = signedInAccount();
+          if (current) {
+            const nextAccount = { ...current, hasPassword: true };
+            setAccountSession(nextAccount);
+            rememberAccount({ ...nextAccount, planName: currentPlanName });
+          }
+          document.querySelector("#modal")?.close();
+          host.onChange();
+          host.onNotice("Password added. You can sign in with email or Google.");
+        }
       } else if (form.id === "cloud-factor-form") {
         if (!resolver) throw Error("Challenge expired.");
         const assertion = sdk.TotpMultiFactorGenerator.assertionForSignIn(

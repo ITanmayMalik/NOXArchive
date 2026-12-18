@@ -1,4 +1,4 @@
-import {createVaultEnvelope,openVaultEnvelope,encryptVault,TRANSFER_PREFIX,VAULT_MAX_BYTES} from "./vault-crypto.js";
+import {createVaultEnvelope,openVaultEnvelope,encryptVault,decryptVault,parseVaultEnvelope,TRANSFER_PREFIX,VAULT_MAX_BYTES} from "./vault-crypto.js";
 
 /** Validates decrypted records without rendering, logging or retaining diagnostic copies. @param {unknown} value Decrypted JSON. @returns {Array<object>} Bounded Android-compatible records. */
 export function validateSecrets(value){
@@ -45,5 +45,7 @@ export function createVaultSession({getEnvelope,commit}){
   async function transfer(id,transferPassword){return run(async alive=>{const secret=record(id);if(transferPassword.length<12)throw Error("Use a separate transfer password with at least 12 characters.");const encrypted=await createVaultEnvelope(transferPassword,"secret-transfer",JSON.stringify({label:secret.name,value:secret.value}));alive();const text=TRANSFER_PREFIX+encrypted.envelope;if(text.length>65_536)throw Error("This key is too large for an Android-compatible encrypted transfer.");return text;});}
   /** Imports an authenticated Android transfer into the selected environment. @param {string} text Transfer file contents. @param {string} password Transfer password. @param {string} environment Destination environment. @returns {Promise<void>} Saved secret. */
   async function importTransfer(text,password,environment){return run(async alive=>{ready();if(typeof text!=="string"||text.length>65_536||!text.trim().startsWith(TRANSFER_PREFIX))throw Error("Choose a valid encrypted secret transfer file.");const opened=await openVaultEnvelope(password,"secret-transfer",text.trim().slice(TRANSFER_PREFIX.length));alive();const row=payload(opened.plaintext);if(!row||typeof row.label!=="string"||typeof row.value!=="string")throw Error("Invalid encrypted secret transfer.");await write([...entries,{id:crypto.randomUUID(),name:row.label,value:row.value,environment}],alive);});}
-  return {snapshot,lock,unlock,create,add,reveal,plaintext,remove,edit,transfer,importTransfer};
+  /** Reconciles an updated remote/sibling-tab ciphertext without locking when derived key/salt still matches. */
+  async function syncEnvelope(id){if(!key||projectId!==id)return "idle";let saved;try{saved=getEnvelope(id);}catch{lock();return "locked";}if(saved===envelope)return "unchanged";if(!saved){lock();return "locked";}try{const parsed=parseVaultEnvelope(saved);if(!salt||parsed.salt.length!==salt.length||parsed.salt.some((b,i)=>b!==salt[i])){lock();return "locked";}const token=generation,plain=await decryptVault(key,id,saved),records=validateSecrets(payload(plain));if(token!==generation||projectId!==id)return "idle";if(getEnvelope(id)!==saved)return syncEnvelope(id);entries=records;envelope=saved;return "updated";}catch{lock();return "locked";}}
+  return {snapshot,lock,unlock,create,add,reveal,plaintext,remove,edit,transfer,importTransfer,syncEnvelope};
 }
