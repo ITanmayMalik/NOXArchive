@@ -1,5 +1,5 @@
 // Project settings: sidebar-menu dialog matching Account & settings with General, Appearance, Team, and Danger zone.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../../core/workspace.js";
 import { PROJECT_ICONS, PROJECT_COLORS, projectTeammates } from "../../../../dist/features/project-create-data.js";
@@ -28,9 +28,19 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   }));
   const [confirmText, setConfirmText] = useState(""), [error, setError] = useState(""), [email, setEmail] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [pending, setPending] = useState(null);
+  const dirtyRef = useRef(false);
   if (!project) return null;
 
   const owner = canManageLocalProject(project), ownerLabel = ownerName(project);
+  const savedDraft = {
+    name: project.name || "",
+    description: project.description || "",
+    icon: resolveProjectIcon(project.icon) || project.icon || PROJECT_ICONS[0],
+    color: project.color || PROJECT_COLORS[0],
+  };
+  const dirty = owner && (draft.name !== savedDraft.name || draft.description !== savedDraft.description || draft.icon !== savedDraft.icon || draft.color !== savedDraft.color);
+  dirtyRef.current = dirty;
   const tabs = owner
     ? [["general", "General", "note"], ["appearance", "Appearance", "star"], ["team", "Team", "users"], ["danger", "Danger zone", "trash"]]
     : [["general", "General", "note"], ["team", "Team", "users"]];
@@ -40,16 +50,21 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const present = new Set(members.map(memberKey)), addable = projectTeammates({ directs }).filter((n) => !present.has(memberKey(n)));
   const invites = (project.pendingInvites || []).filter((i) => i.status === "pending"), plan = currentPlan();
   const result = (r) => { setError(r.ok ? "" : r.message); return r; };
+  const updateDraft = (patch) => { setDraft({ ...draft, ...patch }); setPending(null); };
 
-  const selectTab = (next) => { setTab(next); setError(""); };
+  const requestTab = (next) => {
+    if (next === tab) { setPending(null); return true; }
+    if (dirtyRef.current) { setPending({ type: "tab", tab: next }); return false; }
+    setTab(next); setError(""); setPending(null);
+    return true;
+  };
   const onTabKey = (e) => {
     if (!(e.key in keys) && e.key !== "Home" && e.key !== "End") return;
     e.preventDefault();
     const index = tabs.findIndex(([k]) => k === tab);
     const targetIndex = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (index + keys[e.key] + tabs.length) % tabs.length;
     const next = tabs[targetIndex][0];
-    selectTab(next);
-    requestAnimationFrame(() => document.getElementById(`${uid}-${next}`)?.focus());
+    if (requestTab(next)) requestAnimationFrame(() => document.getElementById(`${uid}-${next}`)?.focus());
   };
 
   const roleOf = (m) => (memberKey(m) === memberKey(ownerLabel) ? "Owner" : "Member");
@@ -63,7 +78,25 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
 
   const saveDetails = () => {
     const r = result(saveProjectDetails(projectId, draft));
-    if (r.ok) { onClose(); onSaved?.(); }
+    if (r.ok) { dirtyRef.current = false; setPending(null); onClose(); onSaved?.(); }
+  };
+  const requestClose = () => {
+    if (!dirtyRef.current) { document.getElementById("modal")?.close(); return; }
+    setPending({ type: "close" });
+  };
+  const discardAndContinue = () => {
+    const action = pending;
+    setDraft(savedDraft); setError(""); dirtyRef.current = false; setPending(null);
+    if (action?.type === "tab") setTab(action.tab);
+    else document.getElementById("modal")?.close();
+  };
+  const saveAndContinue = () => {
+    const action = pending;
+    const r = result(saveProjectDetails(projectId, draft));
+    if (!r.ok) { setPending(null); return; }
+    dirtyRef.current = false; setPending(null); onSaved?.();
+    if (action?.type === "tab") setTab(action.tab);
+    else onClose();
   };
   const submit = (e) => { e.preventDefault(); saveDetails(); };
 
@@ -75,11 +108,11 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
       <form id="project-settings-form" className="project-settings" onSubmit={submit}>
         <label>
           <span>Project name</span>
-          <input name="name" required maxLength={80} autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <input name="name" required maxLength={80} autoComplete="off" value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })} />
         </label>
         <label>
           <span>Description <small className="account-optional">Optional</small></span>
-          <textarea name="description" maxLength={2000} rows={4} placeholder="What this project is about" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+          <textarea name="description" maxLength={2000} rows={4} placeholder="What this project is about" value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })} />
         </label>
       </form>
     </div>
@@ -112,14 +145,14 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
           <legend className="sr-only">Icon and color</legend>
           <div className="project-icon-grid" role="group" aria-label="Project symbol">
             {PROJECT_ICONS.map((g) => (
-              <button key={g} type="button" aria-label={projectIconLabel(g)} title={projectIconLabel(g)} aria-pressed={g === draft.icon} onClick={() => setDraft({ ...draft, icon: g })}>
+              <button key={g} type="button" aria-label={projectIconLabel(g)} title={projectIconLabel(g)} aria-pressed={g === draft.icon} onClick={() => updateDraft({ icon: g })}>
                 {svgElement(projectIconSvg(g))}
               </button>
             ))}
           </div>
           <div className="project-color-grid" role="group" aria-label="Project color">
             {PROJECT_COLORS.map((c) => (
-              <button key={c} type="button" className={c} aria-label={c} aria-pressed={c === draft.color} onClick={() => setDraft({ ...draft, color: c })}>
+              <button key={c} type="button" className={c} aria-label={c} aria-pressed={c === draft.color} onClick={() => updateDraft({ color: c })}>
                 <span aria-hidden="true"></span>
               </button>
             ))}
@@ -218,7 +251,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
   const canSave = owner && (tab === "general" || tab === "appearance");
 
   return (
-    <Modal title="Project settings" onClose={onClose} fixed>
+    <Modal title="Project settings" onClose={onClose} onBeforeClose={() => { if (!dirtyRef.current) return true; setPending({ type: "close" }); return false; }} fixed>
       <div className="project-settings-shell">
         <nav className="project-settings-nav" aria-label="Project settings">
           <div className="project-settings-nav-head">
@@ -236,7 +269,7 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
                 aria-controls={`${uid}-panel`}
                 aria-selected={k === tab}
                 tabIndex={k === tab ? 0 : -1}
-                onClick={() => selectTab(k)}
+                onClick={() => requestTab(k)}
               >
                 <Icon name={glyph} />
                 <span>{label}</span>
@@ -250,11 +283,27 @@ export default function SettingsDialog({ projectId, initialTab = "general", onCl
             {panel}
           </div>
           <footer className="project-settings-footer">
-            <p id="project-settings-error" role="alert">{error}</p>
-            <div className="project-settings-footer-actions">
-              <button type="button" className="button secondary" onClick={() => document.getElementById("modal").close()}>{canSave ? "Cancel" : "Close"}</button>
-              {canSave && <button type="button" className="button primary" onClick={saveDetails}>Save changes</button>}
-            </div>
+            {pending ? (
+              <div className="unsaved-guard" role="alert">
+                <div className="unsaved-guard-copy">
+                  <strong>Unsaved changes</strong>
+                  <span>{pending.type === "close" ? "Save or discard your edits before closing?" : "Save or discard your edits before switching tabs?"}</span>
+                </div>
+                <div className="unsaved-guard-actions">
+                  <button type="button" className="button ghost" onClick={() => setPending(null)}>Keep editing</button>
+                  <button type="button" className="button secondary unsaved-discard" onClick={discardAndContinue}>Discard</button>
+                  <button type="button" className="button primary" autoFocus onClick={saveAndContinue}>{pending.type === "close" ? "Save & close" : "Save & continue"}</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p id="project-settings-error" role="alert">{error}</p>
+                <div className="project-settings-footer-actions">
+                  <button type="button" className="button secondary" onClick={requestClose}>{canSave ? "Cancel" : "Close"}</button>
+                  {canSave && <button type="button" className="button primary" onClick={saveDetails}>Save changes</button>}
+                </div>
+              </>
+            )}
           </footer>
         </div>
       </div>

@@ -81,7 +81,7 @@ export default function ShellActions() {
       const card = e.target.closest(".account-theme-card"); if (card) { const r = card.getBoundingClientRect(); lastOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
       const el = e.target.closest("[data-action]"); if (!el) return;
       const action = el.dataset.action, inChrome = el.closest(".topbar, .sidebar, .mobile-nav");
-      if (action === "close-modal") document.getElementById("modal")?.close();
+      if (action === "close-modal") { const m = document.getElementById("modal"); if (m && m.dispatchEvent(new Event("cancel", { cancelable: true }))) m.close(); }
       else if (action === "view-plans") { document.getElementById("modal")?.open && document.getElementById("modal").close(); goto("plans"); }
       else if (!inChrome) return; // page buttons with the same names keep their own React handlers
       else if (action === "settings") settings();
