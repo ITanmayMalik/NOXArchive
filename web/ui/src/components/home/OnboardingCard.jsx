@@ -23,7 +23,7 @@ export default function OnboardingCard({ state }) {
   const realProjects = (state.projects || []).filter((p) => !p.cloudChatOnly && !p.isSample && p.name !== "Getting Started");
   const primaryProject = realProjects[0] || sampleProject || state.projects?.[0];
   const primaryId = primaryProject?.id ? encodeURIComponent(primaryProject.id) : "";
-  const invitedSomeone = (state.projects || []).some((p) => (p.members || []).length > 1 || (p.pendingInvites || []).length > 0);
+  const invitedSomeone = (state.projects || []).some((p) => !p.isSample && (p.pendingInvites || []).length > 0);
   const stepsDone = onboarding.steps || {};
 
   const steps = [
@@ -60,12 +60,12 @@ export default function OnboardingCard({ state }) {
         <>
           <div className="nox-onboarding-top">
             <div>
-              <h2>Getting started ({completedCount}/{steps.length})</h2>
-              <p>Complete these quick steps at your own pace. Progress saves automatically.</p>
+              <h2>Getting started</h2>
+              <p>{completedCount === steps.length ? "All set. You can dismiss this." : `${completedCount} of ${steps.length} done`}</p>
             </div>
             <div className="nox-onboarding-controls">
               {sampleProject && <button type="button" className="button secondary" onClick={dropSample}>Remove sample project</button>}
-              <button type="button" className="button secondary" onClick={dismissChecklist}>Dismiss checklist</button>
+              <button type="button" className="nox-onboarding-dismiss" onClick={dismissChecklist}>Dismiss checklist</button>
             </div>
           </div>
           <div className="nox-onboarding-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Onboarding progress">

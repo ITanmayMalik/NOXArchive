@@ -25,7 +25,7 @@ export const content = {
       ]],
     ],
     faqs: [
-      ['Is there a free plan?', 'Yes. You can try locally as a guest or create a free account with up to 5 synced projects, 5 people per project, and project chats. Paid plans (coming soon) unlock unlimited projects, DMs, standalone group chats, and the encrypted vault.'],
+      ['Is there a free plan?', 'Yes. You can try locally as a guest or create a free account with up to 5 synced projects, 5 people per project, and project chats. Paid plans (coming soon) unlock more projects, DMs, standalone group chats, and the encrypted vault.'],
       ['Does it work on phones?', 'There is an Android app, and the web workspace also works in a phone browser.'],
     ],
   },

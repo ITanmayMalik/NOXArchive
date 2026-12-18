@@ -3,7 +3,7 @@ import {planFeatures,planStorageLabel,featureStatus} from "./plan-features.js";
 import {esc} from "../store.js";
 
 function cellText(plan,index,value){
- if(index===0)return plan.id==="guest"?"Unlimited local":plan.projects===null?"Unlimited":`${plan.projects} total`;
+ if(index===0)return plan.id==="guest"?"1 local project":plan.projects===null?"Unlimited":`${plan.projects} total`;
  if(index===1)return plan.id==="guest"?"1 (this device)":plan.perSeat?`Up to ${plan.members} / project · 2–99 seats`:plan.id==="solo"?`Up to ${plan.members} / project (own account)`:`Up to ${plan.members} / project`;
  if(index===2)return `${plan.noteBytes/1_000_000} MB note · ${plan.uploadBytes/1_000_000} MB upload · ${planStorageLabel(plan)}`;
  if(index===4)return plan.id==="free"?"Project chats only":value.included?"Included":"Not included";

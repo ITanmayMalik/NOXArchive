@@ -25,7 +25,7 @@ export function planFeatures(plan){
         ?`Encrypted vault with 2FA · ${plan.vaultKeys} keys/project (contact for more)`
         :`Encrypted vault with 2FA · ${plan.vaultKeys} keys/project total`;
   return [
-    {name:"Projects",label:plan.id==="guest"?"Unlimited local projects (this browser/device only)":plan.projects===null?"Unlimited projects":`${plan.projects} projects total (owned & joined)`,included:true},
+    {name:"Projects",label:plan.id==="guest"?"1 local project (this browser/device only)":plan.projects===null?"Unlimited projects":`${plan.projects} projects total (owned & joined)`,included:true},
     {name:"People",label:peopleLabel,included:true},
     {name:"Notes & storage",label:`${plan.noteBytes/1_000_000} MB/note · ${plan.uploadBytes/1_000_000} MB/upload · ${planStorageLabel(plan)}`,included:true},
     {name:"Core tools",label:"Documents, tasks, sprints, sheets, board & calendar",included:true},

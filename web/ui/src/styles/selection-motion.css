@@ -41,3 +41,6 @@
 :root body .project-workspace .project-workspace-tabs a, :root body .home-tabs a { padding-inline: 14px; }
 /* No rule under a row of tabs; the selected pill is enough. */
 :root body :is(.project-workspace .project-workspace-tabs, .home-tabs, .chat-tabs).nox-slider { border-bottom: 0; }
+
+/* A faint, soft rule under every row of tabs; the sliding indicator sits on top of it. */
+:root body :is(.project-workspace .project-workspace-tabs, .home-tabs, .chat-tabs, .jira-view-tabs) { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--border) 65%, transparent); border-bottom: 0; }

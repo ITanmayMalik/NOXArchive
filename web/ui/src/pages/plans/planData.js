@@ -28,7 +28,7 @@ export const storageLabel = (plan) => planStorageLabel(plan);
 
 /** Comparison cell text across all 5 tiers and 12 checklist rows. */
 export function comparisonCell(plan, rowIndex, feature) {
-  if (rowIndex === 0) return plan.id === "guest" ? "Unlimited local" : plan.projects === null ? "Unlimited" : `${plan.projects} total`;
+  if (rowIndex === 0) return plan.id === "guest" ? "1 local project" : plan.projects === null ? "Unlimited" : `${plan.projects} total`;
   if (rowIndex === 1) return plan.id === "guest" ? "1 (this device)" : plan.perSeat ? `Up to ${plan.members} / project · 2–99 seats` : plan.id === "solo" ? `Up to ${plan.members} / project (own account)` : `Up to ${plan.members} / project`;
   if (rowIndex === 2) return `${plan.noteBytes / 1_000_000} MB note · ${plan.uploadBytes / 1_000_000} MB upload · ${planStorageLabel(plan)}`;
   if (rowIndex === 4) return plan.id === "free" ? "Project chats only" : feature.included ? "Included" : "Not included";

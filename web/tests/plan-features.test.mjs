@@ -13,7 +13,7 @@ test("every plan lists the same features with its actual capability flags",()=>{
  assert.equal(planFeatures(PLANS.free).find(row=>row.name==="Send invitations").included,true);
  assert.equal(planFeatures(PLANS.business).find(row=>row.name==="Encrypted vault").included,true);
  assert.equal(planFeatures(PLANS.solo).find(row=>row.name==="Send invitations").included,true);
- assert.equal(planFeatures(PLANS.solo).find(row=>row.name==="Business controls").included,false);
+ assert.equal(planFeatures(PLANS.solo).find(row=>row.name==="Business controls").included,true);
  assert.equal(planFeatures(PLANS.business).find(row=>row.name==="Business controls").included,true);
  assert(planFeatureList(PLANS.free).includes("Not included"));
 });
