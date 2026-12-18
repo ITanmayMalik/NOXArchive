@@ -26,7 +26,7 @@ service cloud.firestore {
       allow get: if verifiedAccount();
     }
 
-    /** Enforces an atomic three-slot membership ceiling for Free accounts across devices. */
+    /** Enforces an atomic five-slot membership ceiling for Free accounts across devices. */
     function projectSlot(spaceId, uid) {
       return paidAccount(uid)
         || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/0)
@@ -34,12 +34,16 @@ service cloud.firestore {
         || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/1)
           && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/1).data.spaceId == spaceId)
         || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/2)
-          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/2).data.spaceId == spaceId);
+          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/2).data.spaceId == spaceId)
+        || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/3)
+          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/3).data.spaceId == spaceId)
+        || (existsAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/4)
+          && getAfter(/databases/$(database)/documents/contextAccounts/$(uid)/projectSlots/4).data.spaceId == spaceId);
     }
 
     match /contextAccounts/{uid}/projectSlots/{slot} {
       allow get: if owns(uid);
-      allow create, update: if owns(uid) && verifiedAccount() && slot in ['0','1','2']
+      allow create, update: if owns(uid) && verifiedAccount() && slot in ['0','1','2','3','4']
         && request.resource.data.keys().hasOnly(['spaceId'])
         && request.resource.data.spaceId is string
         && existsAfter(linkPath(request.resource.data.spaceId, uid))
