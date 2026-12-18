@@ -1,6 +1,7 @@
 // Generated from dist/index.html: identical markup and class names so the legacy CSS applies unchanged.
 import { MainNav, MobileNav, Icon } from "./ShellParts.jsx";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { bindResizablePanels } from "../../../../dist/features/resizable-panels.js";
 import { demoActive, rememberedAccount, rememberedSignIn, signedInAccount } from "../../../../dist/features/cloud/account-session.js";
 import { currentPlan } from "../../../../dist/features/plans.js";
 import { subscribe, useWorkspace } from "../../core/workspace.js";
@@ -18,6 +19,8 @@ const profileLine = () => {
   return cached?.planName ? `${cached.planName} plan` : rememberedSignIn() ? "Account plan" : "Saved on this device";
 };
 export default function LegacyShell({ children, crumb, theme, toggleTheme, active }) {
+  // The sidebar drag handle works on every page, so it is bound once here, not per screen.
+  useEffect(() => { const r = bindResizablePanels(); window.noxRefreshPanels = r.refresh; return () => { delete window.noxRefreshPanels; r.cleanup(); }; }, []);
   const demo = demoActive();
   const planLine = useSyncExternalStore(subscribe, profileLine);
   return (<>
