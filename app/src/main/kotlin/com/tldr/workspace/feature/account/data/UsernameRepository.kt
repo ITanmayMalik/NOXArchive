@@ -19,8 +19,31 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
 private val Context.usernamePreferences by preferencesDataStore(name = "usernames")
-private val usernameFormat = Regex("[A-Za-z0-9][A-Za-z0-9_]{2,23}")
-internal const val USERNAME_FORMAT_HINT = "Use 3–24 letters, numbers, or underscores, starting with a letter or number."
+private val usernameFormat = Regex("[A-Za-z0-9][A-Za-z0-9_]{3,23}")
+internal const val USERNAME_FORMAT_HINT = "Use 4–24 letters, numbers, or underscores, starting with a letter or number. Capitals are saved as lowercase. Reserved or offensive names are not allowed."
+
+/** Names that look official or could impersonate NOX Archive or its staff. */
+private val reservedNames = setOf(
+    "admin", "administrator", "root", "support", "staff", "moderator", "mod", "system", "official", "security", "help", "owner",
+    "nox", "noxarchive", "noxteam", "team", "billing", "abuse", "postmaster", "webmaster", "hostmaster", "api", "www", "mail",
+    "email", "null", "undefined", "everyone", "here", "channel", "anonymous", "guest", "you", "me", "test", "demo",
+)
+
+/** Slurs and abusive words that must never appear inside a name. */
+private val blockedWords = listOf(
+    "nigger", "nigga", "faggot", "fuck", "shit", "cunt", "bitch", "whore", "rapist", "nazi", "hitler", "kkk", "pedo", "isis",
+    "asshole", "dickhead", "retard",
+)
+
+/** Lowercases and folds look-alike digits so 4dmin and admin are treated alike. */
+private fun squash(value: String): String = value.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+    .replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('4', 'a').replace('5', 's')
+
+/** Whether a name is reserved or abusive, ignoring case and look-alike digits. */
+internal fun isBlockedName(value: String): Boolean {
+    val flat = squash(value)
+    return flat in reservedNames || blockedWords.any { it in flat }
+}
 
 /**
  * Validates a username and converts it to the spelling used throughout NOX Archive.
@@ -28,7 +51,7 @@ internal const val USERNAME_FORMAT_HINT = "Use 3–24 letters, numbers, or under
  * @return Trimmed lowercase username, or null when the input is invalid.
  */
 internal fun normalizeUsername(input: String): String? =
-    input.trim().takeIf(usernameFormat::matches)?.lowercase(Locale.ROOT)
+    input.trim().takeIf { usernameFormat.matches(it) && !isBlockedName(it) }?.lowercase(Locale.ROOT)
 
 internal class UsernameTakenException : IllegalStateException("This username is already reserved.")
 

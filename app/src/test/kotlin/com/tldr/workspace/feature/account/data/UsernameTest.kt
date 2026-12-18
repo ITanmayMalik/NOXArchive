@@ -10,15 +10,24 @@ class UsernameTest {
     fun normalizesToOneSpelling() {
         assertEquals("team_42", normalizeUsername("  TEAM_42 "))
         assertEquals("team_42", normalizeUsername("team_42"))
-        assertEquals("123", normalizeUsername("123"))
+        assertEquals("1234", normalizeUsername("1234"))
     }
 
     /** Uses the same length and ASCII requirements as the Firestore registry. */
     @Test
     fun rejectsInvalidUsernames() {
-        listOf("", "ab", "_team", "has spaces", "two-parts", "Jalapeño", "a/b", "a".repeat(25)).forEach {
+        listOf("", "ab", "abc", "_team", "has spaces", "two-parts", "Jalapeño", "a/b", "a".repeat(25)).forEach {
             assertNull(it, normalizeUsername(it))
         }
         assertEquals("z".repeat(24), normalizeUsername("Z".repeat(24)))
+    }
+
+    /** Refuses reserved, look-alike and abusive names. */
+    @Test
+    fun rejectsReservedAndAbusiveNames() {
+        listOf("admin", "Admin", "4dmin", "noxarchive", "support", "xxfuckxx").forEach {
+            assertNull(it, normalizeUsername(it))
+        }
+        assertEquals("tanmay_malik", normalizeUsername("Tanmay_Malik"))
     }
 }
