@@ -7,6 +7,10 @@ import com.tldr.workspace.feature.chat.data.ChatLink
 import com.tldr.workspace.feature.chat.data.ChatRepository
 import com.tldr.workspace.feature.chat.data.ChatContact
 import com.tldr.workspace.feature.chat.data.UserChatState
+import com.tldr.workspace.feature.chat.data.ConversationInvite
+import com.tldr.workspace.feature.chat.data.InviteBox
+import com.tldr.workspace.feature.chat.data.SocialRepository
+import com.tldr.workspace.feature.chat.data.lookupUsernames
 import com.tldr.workspace.feature.chat.data.directDirectory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +22,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /** Owns the account's chat subscriptions and invite redemption outside the UI. */
-internal class ChatInboxModel(private val repository: ChatRepository, private val uid: String) : ViewModel() {
+internal class ChatInboxModel(
+    private val repository: ChatRepository, private val uid: String, private val username: String = "",
+    private val social: SocialRepository = SocialRepository(),
+) : ViewModel() {
     private val attempt = MutableStateFlow(0)
     private val showDirects = MutableStateFlow(false)
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,6 +36,11 @@ internal class ChatInboxModel(private val repository: ChatRepository, private va
     val directory = combine(links, showDirects, attempt) { result, active, _ -> result?.getOrNull()?.takeIf { active } }
         .flatMapLatest { spaces -> if (spaces == null) flowOf(null) else repository.directDirectory(uid, spaces) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Pending invitations by username; empty while loading or when the account has none. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val invites = attempt.flatMapLatest { social.invites(uid) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null as Result<InviteBox>?)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val chatStates = attempt.flatMapLatest { repository.chatStates(uid) }
@@ -75,6 +87,27 @@ internal class ChatInboxModel(private val repository: ChatRepository, private va
      */
     suspend fun enableProjectChat(identity: ChatIdentity, projectId: String, title: String): String =
         repository.createSpace(identity, projectId, title)
+
+    /** Sends a direct message invitation to an exact username. */
+    suspend fun inviteByName(handle: String): String = social.inviteDirect(uid, username, handle).message
+
+    /**
+     * Creates a standalone group and invites each listed username, up to 20.
+     * @return Group chat ID.
+     */
+    suspend fun createGroup(name: String, people: String): String {
+        val handles = lookupUsernames(people)
+        require(handles.size <= 20) { "Send up to 20 invitations at a time." }
+        val id = social.createGroup(uid, username, name)
+        handles.forEach { runCatching { social.inviteGroup(uid, username, id, it) } }
+        return id
+    }
+
+    /** Accepts an invitation and returns it so the caller can open the conversation. */
+    suspend fun accept(invite: ConversationInvite): ConversationInvite = social.accept(uid, invite.id)
+
+    /** Declines or cancels an invitation. */
+    suspend fun respond(invite: ConversationInvite, status: String) = social.respond(invite.id, status)
 
     /** Reconnects the chat directory after a subscription failure. */
     fun retry() { attempt.update { it + 1 } }

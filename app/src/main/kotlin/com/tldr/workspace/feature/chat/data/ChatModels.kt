@@ -10,6 +10,8 @@ internal data class ChatIdentity(val uid: String, val name: String)
 internal data class ChatLink(
     val id: String, val title: String, val owner: Boolean,
     val lastMessageAt: Instant? = null, val lastSender: String? = null,
+    /** project, group (standalone group chat) or direct (global direct message). */
+    val kind: String = "project",
 )
 internal data class ChatMember(val uid: String, val name: String, val owner: Boolean, val photo: String? = null)
 internal data class DirectChat(

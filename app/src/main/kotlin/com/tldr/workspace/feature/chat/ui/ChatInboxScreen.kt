@@ -61,6 +61,7 @@ private data class InboxThreadTarget(
  * @param deleteForMe Clears and hides a thread for this account only.
  * @param openGroup Opens a project group thread directly.
  * @param openDirect Opens a private thread with the selected member.
+ * @param social Invitations by username and standalone groups.
  */
 @Composable
 internal fun ChatInboxPage(
@@ -70,6 +71,7 @@ internal fun ChatInboxPage(
     startProjectChat: suspend (Project) -> Unit, setArchived: suspend (String, String?, Boolean) -> Unit,
     deleteForMe: suspend (String, String?) -> Unit,
     openGroup: (String, String) -> Unit, openDirect: suspend (ChatContact) -> Unit,
+    social: SocialActions = SocialActions(com.tldr.workspace.feature.chat.data.InviteBox.Empty, { "" }, { _, _ -> "" }, {}, { _, _ -> }),
 ) {
     var directTab by rememberSaveable { mutableStateOf(false) }
     var showArchivedGroups by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +79,8 @@ internal fun ChatInboxPage(
     var joining by rememberSaveable { mutableStateOf(false) }
     var starting by rememberSaveable { mutableStateOf(false) }
     var composing by rememberSaveable { mutableStateOf(false) }
+    var byName by rememberSaveable { mutableStateOf(false) }
+    var newGroup by rememberSaveable { mutableStateOf(false) }
     var menuTarget by remember { mutableStateOf<InboxThreadTarget?>(null) }
     var deletingTarget by remember { mutableStateOf<InboxThreadTarget?>(null) }
     val query = rememberTextFieldState()
@@ -84,7 +88,7 @@ internal fun ChatInboxPage(
     LaunchedEffect(directTab) { observeDirects(directTab) }
     DisposableEffect(Unit) { onDispose { observeDirects(false) } }
 
-    val matchingGroups = links?.getOrNull().orEmpty().filter { it.title.contains(search, ignoreCase = true) }
+    val matchingGroups = links?.getOrNull().orEmpty().filter { it.kind != "direct" && it.title.contains(search, ignoreCase = true) }
         .sortedWith(compareByDescending<ChatLink> { it.lastMessageAt ?: Instant.MIN }.thenBy { it.title.lowercase() })
     val groupBuckets = matchingGroups.groupBy { link ->
         resolveChatVisibility(chatStates[chatStateId(link.id, null)], link.lastMessageAt, link.lastSender, uid)
@@ -134,17 +138,20 @@ internal fun ChatInboxPage(
                         }
                         if (directTab) {
                             FilledTonalButton(onClick = { composing = true }, enabled = !task.busy) { Text("New message") }
+                            ActionMenu("More message actions", !task.busy, listOf(MenuAction("Message by username") { byName = true }))
                         } else {
                             FilledTonalButton(onClick = { if (unenabledProjects.isNotEmpty()) starting = true else joining = true },
                                 enabled = !task.busy) {
                                 Text(if (unenabledProjects.isNotEmpty()) "Start chat" else "Join chat")
                             }
-                            if (unenabledProjects.isNotEmpty()) ActionMenu("More chat actions", !task.busy,
-                                listOf(MenuAction("Join chat") { joining = true }))
+                            ActionMenu("More chat actions", !task.busy, listOfNotNull(
+                                MenuAction("New group") { newGroup = true },
+                                if (unenabledProjects.isNotEmpty()) MenuAction("Join chat") { joining = true } else null))
                         }
                     }
                     ChatTaskError(task)
                 }
+                item { InvitationsCard(social.invites, social, task.busy) { failure, action -> task.run(failure, action) } }
                 if (links == null || (directTab && links.isSuccess && directory == null)) item {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                 }
@@ -196,7 +203,7 @@ internal fun ChatInboxPage(
                     if (showArchivedGroups) {
                         items(archivedGroups, key = { "archived-${it.id}" }) { link ->
                             ConversationRow(
-                                link.title, "Project chat", true, !task.busy,
+                                link.title, if (link.kind == "group") "Group chat" else "Project chat", true, !task.busy,
                                 modifier = Modifier.animateItem(),
                                 lastMessageAt = link.lastMessageAt, archived = true,
                                 longPress = { menuTarget = InboxThreadTarget(link.id, null, link.title, true) },
@@ -205,7 +212,7 @@ internal fun ChatInboxPage(
                     }
                     items(activeGroups, key = { it.id }) { link ->
                         ConversationRow(
-                            link.title, "Project chat", true, !task.busy,
+                            link.title, if (link.kind == "group") "Group chat" else "Project chat", true, !task.busy,
                             modifier = Modifier.animateItem(),
                             lastMessageAt = link.lastMessageAt,
                             longPress = { menuTarget = InboxThreadTarget(link.id, null, link.title, false) },
@@ -257,6 +264,12 @@ internal fun ChatInboxPage(
     if (starting) StartProjectChatSheet(unenabledProjects, dismiss = { starting = false }) { project ->
         startProjectChat(project)
         starting = false
+    }
+    if (byName) MessageByUsernameDialog({ byName = false }, social.inviteByName)
+    if (newGroup) NewGroupDialog({ newGroup = false }) { name, people ->
+        val id = social.createGroup(name, people)
+        newGroup = false
+        openGroup(id, name.trim())
     }
     if (composing) DirectMessageSheet(directory, retry, dismiss = { composing = false }) { contact ->
         openDirect(contact)
