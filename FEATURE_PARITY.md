@@ -45,7 +45,7 @@ These are implementation gaps, not platform exemptions:
 
 - Android guest mode and explicit guest-to-account migration are not equivalent to web's local guest experience.
 - The website has the richer plan comparison and Business seat calculator. Purchased seat assignment/removal and paid access fulfillment remain incomplete; checkout stays disabled.
-- Website username invitations, independent group creation and global DMs need equivalent native entry points and acceptance flows. Native project chats and project-scoped DMs are not a substitute.
+- Android now has username invitations, standalone groups and global DMs in the Chats tab (Message by username, New group, and an Invitations card with Accept, Decline and Cancel), writing the same records as the website. It is in the source only: it needs a new APK release, and it has not been tried on a device or against the live Firestore rules. Group info does not yet offer inviting more people after creation, and Android uses the paid-plan check for every part of it (the website lets Free accounts accept invitations).
 - Web has global Starred, notifications and invitation mailbox controls; native needs equivalent access and state behavior.
 - Web task tables expose sorting, multi-selection and bulk edits; native planning controls need equivalent actions without requiring drag and drop.
 - Native and web document formatting controls differ. Rich HTML is preserved opaquely until native text changes; matching all formatting/edit operations requires a shared document model.

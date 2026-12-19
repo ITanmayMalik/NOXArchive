@@ -402,11 +402,12 @@ internal fun WorkspaceApp(
                                     } else if (key.tab == HubTab.Chats) {
                                         val inbox: ChatInboxModel = viewModel(key = "chat-inbox:${account.uid}",
                                             factory = remember(chat, account.uid) {
-                                                viewModelFactory { initializer { ChatInboxModel(chat, account.uid) } }
+                                                viewModelFactory { initializer { ChatInboxModel(chat, account.uid, username) } }
                                             })
                                         val conversations by inbox.links.collectAsStateWithLifecycle()
                                         val directory by inbox.directory.collectAsStateWithLifecycle()
                                         val chatStates by inbox.chatStates.collectAsStateWithLifecycle()
+                                        val socialInvites by inbox.invites.collectAsStateWithLifecycle()
                                         val existingSpaces = remember(conversations) {
                                             conversations?.getOrNull().orEmpty().map(ChatLink::id).toSet()
                                         }
@@ -436,6 +437,17 @@ internal fun WorkspaceApp(
                                                     val id = inbox.openDirect(chatIdentity, contact)
                                                     actions.open(ChatThreadRoute(contact.space, id, contact.name))
                                                 },
+                                                social = com.tldr.workspace.feature.chat.ui.SocialActions(
+                                                    invites = socialInvites?.getOrNull() ?: com.tldr.workspace.feature.chat.data.InviteBox.Empty,
+                                                    inviteByName = inbox::inviteByName,
+                                                    createGroup = inbox::createGroup,
+                                                    accept = { invite ->
+                                                        val accepted = inbox.accept(invite)
+                                                        if (accepted.kind == "direct") actions.open(ChatThreadRoute(accepted.spaceId, accepted.pairId, accepted.fromUsername))
+                                                        else actions.open(ChatThreadRoute(accepted.spaceId, null, accepted.title))
+                                                    },
+                                                    respond = inbox::respond,
+                                                ),
                                             )
                                         }
                                     } else {

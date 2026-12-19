@@ -633,7 +633,7 @@ private fun linkRecord(title: String, owner: Boolean): Map<String, Any> =
  * @return Chat link, or null when absent.
  */
 private fun DocumentSnapshot.toLink(): ChatLink? =
-    getString("title")?.let { ChatLink(id, it, getBoolean("owner") == true) }
+    getString("title")?.let { ChatLink(id, it, getBoolean("owner") == true, kind = getString("kind") ?: "project") }
 
 /**
  * Reads per-user archive/delete state from its Firestore snapshot.
