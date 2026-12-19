@@ -35,6 +35,10 @@ Both clients offer NOX-themed calendars, reviewed `.ics` import, file export and
 | Open a project | Lands on Summary | Lands on Notes (native tab order differs) |
 | Responsive audit | 320, 375, 768, 1024, 1440 and 1920 px, light and dark, no horizontal overflow or console errors | Not covered by this pass |
 
+## Plan limits and onboarding
+
+Android plan limits now match the website catalogue: guest 1 project, Free 5 projects and 5 people, Premium 15 and 15, Business and Solo unlimited projects with 50 people, and the same note, upload and storage sizes. Android username rules match the web: 4 to 24 characters, capitals saved as lowercase, reserved and abusive names refused. Android onboarding is three steps (username, appearance, tips); date of birth, display name and survey steps are web-only until Android has somewhere to store them.
+
 ## Remaining parity gaps
 
 These are implementation gaps, not platform exemptions:

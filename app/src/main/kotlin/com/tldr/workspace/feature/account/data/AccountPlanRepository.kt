@@ -23,11 +23,11 @@ internal data class PlanLimits(val name: String, val noteBytes: Int, val uploadB
  * @return The published limits.
  */
 internal fun planLimits(tier: String): PlanLimits = when (tier) {
-    "premium" -> PlanLimits("Premium", 4_000_000, 50_000_000L, 5_000_000_000L, 25)
-    "business" -> PlanLimits("Business", 8_000_000, 50_000_000L, 5_000_000_000L, null)
-    "solo" -> PlanLimits("Unlimited Solo", 8_000_000, 100_000_000L, null, null)
+    "premium" -> PlanLimits("Premium", 4_000_000, 25_000_000L, 2_000_000_000L, 15)
+    "business" -> PlanLimits("Business", 8_000_000, 50_000_000L, 10_000_000_000L, 50)
+    "solo" -> PlanLimits("Unlimited Solo", 8_000_000, 50_000_000L, 5_000_000_000L, 50)
     "guest" -> PlanLimits("Guest", 1_000_000, 10_000_000L, 50_000_000L, 1)
-    else -> PlanLimits("Free", 1_000_000, 10_000_000L, 50_000_000L, 10)
+    else -> PlanLimits("Free", 1_000_000, 10_000_000L, 200_000_000L, 5)
 }
 
 /** Resolves the user's own server-owned plan, independently of project ownership. */
@@ -76,7 +76,7 @@ internal class FirebaseAccountPlanRepository @Inject constructor() : AccountPlan
     override suspend fun requireProjectCapacity(ownedIds: List<String>, joining: String?) {
         val user = FirebaseAuth.getInstance().currentUser
         val tier = plan(user?.uid)
-        val limit = when (tier) { "guest" -> 1; "free" -> 3; "premium" -> 10; else -> return }
+        val limit = when (tier) { "guest" -> 1; "free" -> 5; "premium" -> 15; else -> return }
         val ids = ownedIds.filter { it != "personal-documents" }.map { if (user == null) it else "${user.uid}_$it" }.toMutableSet()
         if (user != null) {
             val links = ContextFirestore.database.collection("contextAccounts").document(user.uid)
@@ -97,7 +97,7 @@ internal class FirebaseAccountPlanRepository @Inject constructor() : AccountPlan
         val db = ContextFirestore.database
         val grant = transaction.get(db.collection("billingAccounts").document(uid))
         if (grant.getString("status") in listOf("active", "trialing") && grant.getString("plan") in listOf("premium", "business", "solo")) return {}
-        val slots = (0..2).map { index -> db.collection("contextAccounts").document(uid).collection("projectSlots").document(index.toString()) }
+        val slots = (0..4).map { index -> db.collection("contextAccounts").document(uid).collection("projectSlots").document(index.toString()) }
             .map { ref -> ref to transaction.get(ref) }
         var chosen = slots.firstOrNull { it.second.getString("spaceId") == spaceId || !it.second.exists() }
         if (chosen == null) for (slot in slots) {
@@ -106,7 +106,7 @@ internal class FirebaseAccountPlanRepository @Inject constructor() : AccountPlan
             val closed = if (link.exists()) transaction.get(db.collection("contextProjectClosures").document(old)) else null
             if (!link.exists() || closed?.exists() == true) { chosen = slot; break }
         }
-        val target = requireNotNull(chosen) { "Free allows 3 projects total, including owned and joined projects. Leave a project or upgrade." }.first
+        val target = requireNotNull(chosen) { "Free allows 5 projects total, including owned and joined projects. Leave a project or upgrade." }.first
         return { transaction.set(target, mapOf("spaceId" to spaceId)) }
     }
 
